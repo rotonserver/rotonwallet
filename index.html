@@ -4,10 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Roton Multi-Wallet</title>
-  <script crossorigin src="https://unpkg.com"></script>
-  <script crossorigin src="https://unpkg.com"></script>
-  <script src="https://unpkg.com"></script>
-  <script src="https://cloudflare.com"></script>
+<script>
+  [
+    "https://unpkg.com" + "/react@18/umd/react.production.min.js",
+    "https://unpkg.com" + "/react-dom@18/umd/react-dom.production.min.js",
+    "https://unpkg.com" + "/@babel/standalone/babel.min.js",
+    "https://cloudflare.com" + "/ajax/libs/ethers/6.13.4/ethers.umd.min.js"
+  ].forEach(function(url) {
+    document.write('<script src="' + url + '" crossorigin><\/script>');
+  });
+</script>
 
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
