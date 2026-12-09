@@ -4,253 +4,214 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Roton Multi-Wallet</title>
-  <script>
-    [
-      "https://unpkg.com" + "/react@18/umd/react.production.min.js",
-      "https://unpkg.com" + "/react-dom@18/umd/react-dom.production.min.js",
-      "https://unpkg.com" + "/@babel/standalone/babel.min.js",
-      "https://cloudflare.com" + "/ajax/libs/ethers/6.13.4/ethers.umd.min.js"
-    ].forEach(function(url) {
-      document.write('<script src="' + url + '" crossorigin><\/script>');
-    });
-  </script>
+  <script src="https://jsdelivr.net"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1a202c; margin: 0; padding: 16px; }
-    .container { max-width: 480px; margin: 1.5rem auto; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+    .container { max-width: 480px; margin: 1rem auto; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
     .card { padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 16px; background: #f8fafc; }
     input, textarea, select { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
     button { background: #2563eb; color: #ffffff; border: none; padding: 10px 14px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
     button.secondary { background: #475569; }
     .address-box { word-break: break-all; font-family: monospace; font-size: 13px; background: #edf2f7; padding: 8px; border-radius: 6px; margin-top: 6px; }
-    .row { display: flex; gap: 8px; align-items: center; }
+    .error { color: #dc2626; font-size: 13px; margin-top: 6px; }
   </style>
 </head>
 <body>
-  <div id="root"></div>
+  <div class="container">
+    <h2>Roton Multi-Wallet (Sepolia)</h2>
 
-  <script type="text/babel">
-    const { useState, useEffect } = React;
+    <div class="card">
+      <label><strong>Active Wallet</strong></label>
+      <select id="walletSelect" onchange="switchWallet()"></select>
+      <button type="button" class="secondary" onclick="toggleSecret()" id="secretBtn">Show Secret Backup</button>
+      <div id="secretBox" class="address-box" style="display:none; background:#fff5f5; color:#9b2c2c;"></div>
+    </div>
 
+    <div class="card">
+      <strong id="depositTitle">Deposit Address</strong>
+      <div id="depositAddress" class="address-box">Loading...</div>
+      <button type="button" style="margin-top:8px;" onclick="copyAddress()">Copy Address</button>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0;">Tokens Held</h3>
+      <p><strong>ETH:</strong> <span id="ethBal">0</span></p>
+      <p><strong>USDC:</strong> <span id="usdcBal">0</span></p>
+      <button type="button" class="secondary" onclick="loadBalances()">Refresh Balances</button>
+    </div>
+
+    <form class="card" onsubmit="handleWithdraw(event)">
+      <h3 style="margin-top:0;">Withdraw ETH</h3>
+      <input id="toAddr" placeholder="Recipient 0x address" required />
+      <input id="sendAmt" placeholder="Amount in ETH (e.g. 0.01)" required />
+      <button type="submit">Send ETH</button>
+    </form>
+
+    <form class="card" onsubmit="handleImport(event)" style="border-style:dashed;">
+      <h3 style="margin-top:0;">Import Existing Wallet</h3>
+      <input id="walletLabel" placeholder="Wallet Label (e.g. MetaMask)" />
+      <textarea id="importInput" rows="3" placeholder="Paste 12/24-word recovery phrase OR 0x private key" required></textarea>
+      <button type="submit">Import Wallet</button>
+      <div id="importError" class="error"></div>
+    </form>
+
+    <div id="statusBox" class="card" style="display:none; background:#eff6ff;">
+      <strong>Status:</strong> <span id="statusText" style="word-break:break-all;"></span>
+    </div>
+  </div>
+
+  <script>
     const RPC_URL = "https://" + "https://publicnode.com";
-    const provider = new ethers.JsonRpcProvider(RPC_URL);
-
     const TOKEN_ADDRESS = "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238";
     const ERC20_ABI = [
       "function balanceOf(address owner) view returns (uint256)",
       "function decimals() view returns (uint8)"
     ];
 
-    function MultiWalletUI() {
-      const [wallets, setWallets] = useState([]);
-      const [activeIndex, setActiveIndex] = useState(0);
-      const [showBackup, setShowBackup] = useState(false);
+    let provider = null;
+    let wallets = [];
+    let activeIndex = 0;
+    let showSecret = false;
 
-      const [importInput, setImportInput] = useState("");
-      const [walletLabel, setWalletLabel] = useState("");
-      const [importError, setImportError] = useState("");
-
-      const [ethBalance, setEthBalance] = useState("0");
-      const [tokenBalance, setTokenBalance] = useState("0");
-      const [toAddress, setToAddress] = useState("");
-      const [amount, setAmount] = useState("");
-      const [status, setStatus] = useState("");
-
-      const activeEntry = wallets[activeIndex] || null;
-      const activeWallet = activeEntry?.instance || null;
-
-      useEffect(() => {
-        const defaultWallet = ethers.Wallet.createRandom().connect(provider);
-        setWallets([
-          {
-            label: "Main Wallet",
-            instance: defaultWallet,
-            secret: defaultWallet.mnemonic?.phrase || defaultWallet.privateKey
-          }
-        ]);
-      }, []);
-
-      const handleImportWallet = (e) => {
-        e.preventDefault();
-        setImportError("");
-        const cleaned = importInput.trim();
-
-        try {
-          let imported;
-          if (cleaned.includes(" ")) {
-            imported = ethers.Wallet.fromPhrase(cleaned.toLowerCase()).connect(provider);
-          } else {
-            const formattedKey = cleaned.startsWith("0x") ? cleaned : "0x" + cleaned;
-            imported = new ethers.Wallet(formattedKey, provider);
-          }
-
-          const exists = wallets.some(
-            (w) => w.instance.address.toLowerCase() === imported.address.toLowerCase()
-          );
-          if (exists) {
-            setImportError("This wallet is already added.");
-            return;
-          }
-
-          const newEntry = {
-            label: walletLabel.trim() || "Imported #" + (wallets.length + 1),
-            instance: imported,
-            secret: cleaned
-          };
-
-          const updated = [...wallets, newEntry];
-          setWallets(updated);
-          setActiveIndex(updated.length - 1);
-          setImportInput("");
-          setWalletLabel("");
-          setStatus("Imported " + newEntry.label);
-        } catch (err) {
-          setImportError("Invalid 12/24-word recovery phrase or private key.");
-        }
-      };
-
-      const loadBalances = async () => {
-        if (!activeWallet) return;
-        try {
-          const rawEth = await provider.getBalance(activeWallet.address);
-          setEthBalance(ethers.formatEther(rawEth));
-
-          const tokenContract = new ethers.Contract(TOKEN_ADDRESS, ERC20_ABI, provider);
-          const rawToken = await tokenContract.balanceOf(activeWallet.address);
-          const decimals = await tokenContract.decimals();
-          setTokenBalance(ethers.formatUnits(rawToken, decimals));
-        } catch (err) {
-          console.error("Balance error:", err);
-        }
-      };
-
-      useEffect(() => {
-        loadBalances();
-      }, [activeWallet]);
-
-      const handleWithdraw = async (e) => {
-        e.preventDefault();
-        if (!activeWallet) return;
-        try {
-          setStatus("Sending transaction...");
-          const tx = await activeWallet.sendTransaction({
-            to: toAddress.trim(),
-            value: ethers.parseEther(amount)
-          });
-          await tx.wait();
-          setStatus("Sent! Tx Hash: " + tx.hash);
-          setToAddress("");
-          setAmount("");
-          loadBalances();
-        } catch (err) {
-          setStatus("Error: " + err.message);
-        }
-      };
-
-      const copyAddress = () => {
-        navigator.clipboard.writeText(activeWallet.address);
-        setStatus("Address copied to clipboard!");
-      };
-
-      if (!activeWallet) return <div className="container">Generating wallet...</div>;
-
-      return (
-        <div className="container">
-          <h2>Roton Multi-Wallet (Sepolia)</h2>
-
-          <div className="card">
-            <label><strong>Active Wallet</strong></label>
-            <select
-              value={activeIndex}
-              onChange={(e) => {
-                setActiveIndex(Number(e.target.value));
-                setShowBackup(false);
-              }}
-            >
-              {wallets.map((w, idx) => (
-                <option key={w.instance.address} value={idx}>
-                  {w.label} ({w.instance.address.slice(0, 6)}...{w.instance.address.slice(-4)})
-                </option>
-              ))}
-            </select>
-
-            <div className="row">
-              <button type="button" className="secondary" onClick={() => setShowBackup(!showBackup)}>
-                {showBackup ? "Hide Secret Backup" : "Show Secret Backup"}
-              </button>
-            </div>
-
-            {showBackup && (
-              <div className="address-box" style={{ background: "#fff5f5", color: "#9b2c2c" }}>
-                <strong>Save this offline (never share):</strong><br />
-                {activeEntry.secret}
-              </div>
-            )}
-          </div>
-
-          <div className="card">
-            <strong>Deposit Address ({activeEntry.label})</strong>
-            <div className="address-box">{activeWallet.address}</div>
-            <button type="button" style={{ marginTop: 8 }} onClick={copyAddress}>
-              Copy Address
-            </button>
-          </div>
-
-          <div className="card">
-            <h3 style={{ marginTop: 0 }}>Tokens Held</h3>
-            <p><strong>ETH:</strong> {ethBalance}</p>
-            <p><strong>USDC:</strong> {tokenBalance}</p>
-            <button type="button" className="secondary" onClick={loadBalances}>
-              Refresh Balances
-            </button>
-          </div>
-
-          <form className="card" onSubmit={handleWithdraw}>
-            <h3 style={{ marginTop: 0 }}>Withdraw ETH</h3>
-            <input
-              placeholder="Recipient 0x address"
-              value={toAddress}
-              onChange={(e) => setToAddress(e.target.value)}
-              required
-            />
-            <input
-              placeholder="Amount in ETH (e.g., 0.01)"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              required
-            />
-            <button type="submit">Send ETH</button>
-          </form>
-
-          <form className="card" onSubmit={handleImportWallet} style={{ borderStyle: "dashed" }}>
-            <h3 style={{ marginTop: 0 }}>Import Existing Wallet</h3>
-            <input
-              placeholder="Wallet Label (e.g., MetaMask)"
-              value={walletLabel}
-              onChange={(e) => setWalletLabel(e.target.value)}
-            />
-            <textarea
-              rows="3"
-              placeholder="Paste 12/24-word recovery phrase OR 0x private key"
-              value={importInput}
-              onChange={(e) => setImportInput(e.target.value)}
-              required
-            />
-            <button type="submit">Import Wallet</button>
-            {importError && <p style={{ color: "#dc2626", marginTop: 8 }}>{importError}</p>}
-          </form>
-
-          {status && (
-            <div className="card" style={{ background: "#eff6ff" }}>
-              <strong>Status:</strong> <span style={{ wordBreak: "break-all" }}>{status}</span>
-            </div>
-          )}
-        </div>
-      );
+    function setStatus(msg) {
+      document.getElementById("statusBox").style.display = "block";
+      document.getElementById("statusText").innerText = msg;
     }
 
-    const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(<MultiWalletUI />);
+    function initApp() {
+      if (typeof ethers === "undefined") {
+        setStatus("Error: Ethers library failed to load. Check internet connection.");
+        return;
+      }
+      provider = new ethers.JsonRpcProvider(RPC_URL);
+      const w = ethers.Wallet.createRandom().connect(provider);
+      wallets.push({
+        label: "Main Wallet",
+        instance: w,
+        secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey
+      });
+      renderUI();
+    }
+
+    function renderUI() {
+      const select = document.getElementById("walletSelect");
+      select.innerHTML = "";
+      wallets.forEach((w, i) => {
+        const opt = document.createElement("option");
+        opt.value = i;
+        opt.text = w.label + " (" + w.instance.address.slice(0, 6) + "..." + w.instance.address.slice(-4) + ")";
+        if (i === activeIndex) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      const active = wallets[activeIndex];
+      document.getElementById("depositTitle").innerText = "Deposit Address (" + active.label + ")";
+      document.getElementById("depositAddress").innerText = active.instance.address;
+
+      const secretBox = document.getElementById("secretBox");
+      if (showSecret) {
+        secretBox.style.display = "block";
+        secretBox.innerHTML = "<strong>Save offline (never share):</strong><br>" + active.secret;
+        document.getElementById("secretBtn").innerText = "Hide Secret Backup";
+      } else {
+        secretBox.style.display = "none";
+        document.getElementById("secretBtn").innerText = "Show Secret Backup";
+      }
+
+      loadBalances();
+    }
+
+    function switchWallet() {
+      activeIndex = Number(document.getElementById("walletSelect").value);
+      showSecret = false;
+      renderUI();
+    }
+
+    function toggleSecret() {
+      showSecret = !showSecret;
+      renderUI();
+    }
+
+    function copyAddress() {
+      navigator.clipboard.writeText(wallets[activeIndex].instance.address);
+      setStatus("Address copied to clipboard!");
+    }
+
+    async function loadBalances() {
+      const addr = wallets[activeIndex].instance.address;
+      document.getElementById("ethBal").innerText = "Loading...";
+      document.getElementById("usdcBal").innerText = "Loading...";
+      try {
+        const rawEth = await provider.getBalance(addr);
+        document.getElementById("ethBal").innerText = ethers.formatEther(rawEth);
+
+        const token = new ethers.Contract(TOKEN_ADDRESS, ERC20_ABI, provider);
+        const rawUsdc = await token.balanceOf(addr);
+        const dec = await token.decimals();
+        document.getElementById("usdcBal").innerText = ethers.formatUnits(rawUsdc, dec);
+      } catch (err) {
+        document.getElementById("ethBal").innerText = "0 (RPC error)";
+        document.getElementById("usdcBal").innerText = "0";
+      }
+    }
+
+    function handleImport(e) {
+      e.preventDefault();
+      const errBox = document.getElementById("importError");
+      errBox.innerText = "";
+      const raw = document.getElementById("importInput").value.trim();
+      const label = document.getElementById("walletLabel").value.trim();
+
+      try {
+        let imported;
+        if (raw.includes(" ")) {
+          imported = ethers.Wallet.fromPhrase(raw.toLowerCase()).connect(provider);
+        } else {
+          const key = raw.startsWith("0x") ? raw : "0x" + raw;
+          imported = new ethers.Wallet(key, provider);
+        }
+
+        if (wallets.some(w => w.instance.address.toLowerCase() === imported.address.toLowerCase())) {
+          errBox.innerText = "This wallet is already added.";
+          return;
+        }
+
+        wallets.push({
+          label: label || "Imported #" + (wallets.length + 1),
+          instance: imported,
+          secret: raw
+        });
+        activeIndex = wallets.length - 1;
+        document.getElementById("importInput").value = "";
+        document.getElementById("walletLabel").value = "";
+        setStatus("Imported " + wallets[activeIndex].label);
+        renderUI();
+      } catch (err) {
+        errBox.innerText = "Invalid 12/24-word recovery phrase or private key.";
+      }
+    }
+
+    async function handleWithdraw(e) {
+      e.preventDefault();
+      const to = document.getElementById("toAddr").value.trim();
+      const amt = document.getElementById("sendAmt").value.trim();
+      try {
+        setStatus("Sending transaction...");
+        const tx = await wallets[activeIndex].instance.sendTransaction({
+          to: to,
+          value: ethers.parseEther(amt)
+        });
+        await tx.wait();
+        setStatus("Sent! Tx Hash: " + tx.hash);
+        document.getElementById("toAddr").value = "";
+        document.getElementById("sendAmt").value = "";
+        loadBalances();
+      } catch (err) {
+        setStatus("Error: " + err.message);
+      }
+    }
+
+    window.onload = initApp;
   </script>
 </body>
 </html>
