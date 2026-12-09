@@ -41,7 +41,8 @@
     .modal-scroll-wrap iframe { width: 100%; height: 100%; min-width: 100%; border: none; border-radius: 0; margin: 0; display: block; }
   </style>
 </head>
-<body>
+
+  <body>
   <div class="container">
     <h2>Roton Multi-Chain Wallet</h2>
 
@@ -90,8 +91,8 @@
     </form>
 
     <div class="card">
-      <h3 style="margin-top:0;">dApp Browser</h3>
-      <input id="browserUrl" placeholder="Enter dApp URL (e.g. rotonserver.github.io/ROTON-C)" value="https://defillama.com" />
+      <h3 style="margin-top:0;">dApp Browser (Roton Signer Enabled)</h3>
+      <input id="browserUrl" placeholder="Enter dApp URL" value="https://github.io" />
       <div class="btn-row">
         <button type="button" onclick="openDapp('inline')">Inline Box</button>
         <button type="button" onclick="openDapp('fullscreen')">Full Screen (Fit + Scroll)</button>
@@ -126,7 +127,7 @@
     </div>
   </div>
 
-  <script>
+      <script>
     function buildUrl(host, path) {
       return "https:" + "//" + host + (path || "");
     }
@@ -306,7 +307,8 @@
       }
     }
 
-    function initApp() {
+
+            function initApp() {
       if (typeof ethers === "undefined") {
         setStatus("Error: Ethers library failed to load.");
         return;
@@ -532,7 +534,7 @@
       }
     }
 
-    async function handleWithdraw(e) {
+        async function handleWithdraw(e) {
       e.preventDefault();
       const asset = activeHoldings[Number(document.getElementById("sendAssetSelect").value)];
       const to = document.getElementById("toAddr").value.trim();
@@ -558,10 +560,43 @@
       }
     }
 
+    window.addEventListener("message", async function(event) {
+      if (event.origin !== window.location.origin) return;
+      const msg = event.data;
+      if (!msg || msg.target !== "ROTON_WALLET_BRIDGE") return;
+
+      const reply = (payload) => {
+        event.source.postMessage({ target: "ROTON_SUITE_BRIDGE", id: msg.id, ...payload }, event.origin);
+      };
+
+      try {
+        const active = wallets[activeIndex];
+        if (!active) throw new Error("No active wallet in Roton Wallet");
+
+        if (msg.action === "GET_ACCOUNT") {
+          reply({ address: active.baseWallet.address, chainId: NETWORKS[activeNetIndex].chainId });
+        } else if (msg.action === "SEND_TX") {
+          const reqChainId = Number(msg.chainId || NETWORKS[activeNetIndex].chainId);
+          const net = NETWORKS.find(n => n.chainId === reqChainId) || NETWORKS[activeNetIndex];
+          const rpcProvider = new ethers.JsonRpcProvider(net.rpc);
+
+          setStatus("Roton Wallet signing dApp tx on " + net.name + "...");
+          const signer = active.baseWallet.connect(rpcProvider);
+          const tx = await signer.sendTransaction({
+            to: msg.tx.to,
+            data: msg.tx.data || "0x",
+            value: msg.tx.value ? BigInt(msg.tx.value) : 0n
+          });
+          setStatus("dApp Tx Broadcasted! Hash: " + tx.hash);
+          reply({ hash: tx.hash });
+        }
+      } catch (err) {
+        setStatus("Bridge Error: " + err.message);
+        reply({ error: err.message });
+      }
+    });
+
     if (typeof ethers !== "undefined") initApp();
   </script>
 </body>
 </html>
-
-
-    
