@@ -4,93 +4,37 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Roton Multi-Wallet</title>
-<script>
-  [
-    "https://unpkg.com" + "/react@18/umd/react.production.min.js",
-    "https://unpkg.com" + "/react-dom@18/umd/react-dom.production.min.js",
-    "https://unpkg.com" + "/@babel/standalone/babel.min.js",
-    "https://cloudflare.com" + "/ajax/libs/ethers/6.13.4/ethers.umd.min.js"
-  ].forEach(function(url) {
-    document.write('<script src="' + url + '" crossorigin><\/script>');
-  });
-</script>
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: #f4f6f8;
-      color: #1a202c;
-      margin: 0;
-      padding: 16px;
-    }
-    .container {
-      max-width: 480px;
-      margin: 1.5rem auto;
-      background: #ffffff;
-      padding: 20px;
-      border-radius: 12px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
-    }
-    .card {
-      padding: 12px;
-      border: 1px solid #e2e8f0;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      background: #f8fafc;
-    }
-    input, textarea, select {
-      width: 100%;
-      box-sizing: border-box;
-      padding: 10px;
-      margin-top: 6px;
-      margin-bottom: 10px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 14px;
-    }
-    button {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    button:hover {
-      background: #1d4ed8;
-    }
-    button.secondary {
-      background: #475569;
-    }
-    .address-box {
-      word-break: break-all;
-      font-family: monospace;
-      font-size: 13px;
-      background: #edf2f7;
-      padding: 8px;
-      border-radius: 6px;
-      margin-top: 6px;
-    }
-    .row {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
+  <script>
+    [
+      "https://unpkg.com" + "/react@18/umd/react.production.min.js",
+      "https://unpkg.com" + "/react-dom@18/umd/react-dom.production.min.js",
+      "https://unpkg.com" + "/@babel/standalone/babel.min.js",
+      "https://cloudflare.com" + "/ajax/libs/ethers/6.13.4/ethers.umd.min.js"
+    ].forEach(function(url) {
+      document.write('<script src="' + url + '" crossorigin><\/script>');
+    });
+  </script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1a202c; margin: 0; padding: 16px; }
+    .container { max-width: 480px; margin: 1.5rem auto; background: #ffffff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
+    .card { padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 16px; background: #f8fafc; }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    button { background: #2563eb; color: #ffffff; border: none; padding: 10px 14px; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    button.secondary { background: #475569; }
+    .address-box { word-break: break-all; font-family: monospace; font-size: 13px; background: #edf2f7; padding: 8px; border-radius: 6px; margin-top: 6px; }
+    .row { display: flex; gap: 8px; align-items: center; }
   </style>
 </head>
 <body>
   <div id="root"></div>
 
-
-    <script type="text/babel">
+  <script type="text/babel">
     const { useState, useEffect } = React;
 
-    // Public Sepolia testnet RPC (replace with Mainnet/Polygon RPC when ready)
-    const RPC_URL = "https://publicnode.com";
+    const RPC_URL = "https://" + "https://publicnode.com";
     const provider = new ethers.JsonRpcProvider(RPC_URL);
 
-    // Example ERC-20 token contract (Sepolia USDC)
     const TOKEN_ADDRESS = "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238";
     const ERC20_ABI = [
       "function balanceOf(address owner) view returns (uint256)",
@@ -102,12 +46,10 @@
       const [activeIndex, setActiveIndex] = useState(0);
       const [showBackup, setShowBackup] = useState(false);
 
-      // Import states
       const [importInput, setImportInput] = useState("");
       const [walletLabel, setWalletLabel] = useState("");
       const [importError, setImportError] = useState("");
 
-      // Balances & Withdraw states
       const [ethBalance, setEthBalance] = useState("0");
       const [tokenBalance, setTokenBalance] = useState("0");
       const [toAddress, setToAddress] = useState("");
@@ -117,7 +59,6 @@
       const activeEntry = wallets[activeIndex] || null;
       const activeWallet = activeEntry?.instance || null;
 
-      // 1. Create one default wallet on page load
       useEffect(() => {
         const defaultWallet = ethers.Wallet.createRandom().connect(provider);
         setWallets([
@@ -129,7 +70,6 @@
         ]);
       }, []);
 
-      // 2. Import existing wallet (Seed Phrase OR Private Key)
       const handleImportWallet = (e) => {
         e.preventDefault();
         setImportError("");
@@ -140,7 +80,7 @@
           if (cleaned.includes(" ")) {
             imported = ethers.Wallet.fromPhrase(cleaned.toLowerCase()).connect(provider);
           } else {
-            const formattedKey = cleaned.startsWith("0x") ? cleaned : `0x${cleaned}`;
+            const formattedKey = cleaned.startsWith("0x") ? cleaned : "0x" + cleaned;
             imported = new ethers.Wallet(formattedKey, provider);
           }
 
@@ -153,7 +93,7 @@
           }
 
           const newEntry = {
-            label: walletLabel.trim() || `Imported #${wallets.length + 1}`,
+            label: walletLabel.trim() || "Imported #" + (wallets.length + 1),
             instance: imported,
             secret: cleaned
           };
@@ -163,13 +103,12 @@
           setActiveIndex(updated.length - 1);
           setImportInput("");
           setWalletLabel("");
-          setStatus(`Imported ${newEntry.label}`);
+          setStatus("Imported " + newEntry.label);
         } catch (err) {
           setImportError("Invalid 12/24-word recovery phrase or private key.");
         }
       };
 
-      // 3. Load Native + ERC-20 Balances
       const loadBalances = async () => {
         if (!activeWallet) return;
         try {
@@ -189,7 +128,6 @@
         loadBalances();
       }, [activeWallet]);
 
-      // 4. Withdraw / Send Native Crypto
       const handleWithdraw = async (e) => {
         e.preventDefault();
         if (!activeWallet) return;
@@ -200,12 +138,12 @@
             value: ethers.parseEther(amount)
           });
           await tx.wait();
-          setStatus(`Sent! Tx Hash: ${tx.hash}`);
+          setStatus("Sent! Tx Hash: " + tx.hash);
           setToAddress("");
           setAmount("");
           loadBalances();
         } catch (err) {
-          setStatus(`Error: ${err.message}`);
+          setStatus("Error: " + err.message);
         }
       };
 
@@ -218,9 +156,8 @@
 
       return (
         <div className="container">
-          <h2>Web3 Multi-Wallet (Sepolia)</h2>
+          <h2>Roton Multi-Wallet (Sepolia)</h2>
 
-          {/* WALLET SWITCHER */}
           <div className="card">
             <label><strong>Active Wallet</strong></label>
             <select
@@ -251,7 +188,6 @@
             )}
           </div>
 
-          {/* DEPOSIT SECTION */}
           <div className="card">
             <strong>Deposit Address ({activeEntry.label})</strong>
             <div className="address-box">{activeWallet.address}</div>
@@ -260,7 +196,6 @@
             </button>
           </div>
 
-          {/* TOKENS HELD */}
           <div className="card">
             <h3 style={{ marginTop: 0 }}>Tokens Held</h3>
             <p><strong>ETH:</strong> {ethBalance}</p>
@@ -270,7 +205,6 @@
             </button>
           </div>
 
-          {/* WITHDRAW / SEND */}
           <form className="card" onSubmit={handleWithdraw}>
             <h3 style={{ marginTop: 0 }}>Withdraw ETH</h3>
             <input
@@ -288,7 +222,6 @@
             <button type="submit">Send ETH</button>
           </form>
 
-          {/* IMPORT ANOTHER WALLET */}
           <form className="card" onSubmit={handleImportWallet} style={{ borderStyle: "dashed" }}>
             <h3 style={{ marginTop: 0 }}>Import Existing Wallet</h3>
             <input
