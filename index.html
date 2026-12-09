@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet</title>
+  <title>Roton Multi-Chain Wallet & Trade</title>
   <script>
     (function() {
       var proto = "https:" + "//";
@@ -20,226 +20,333 @@
     })();
   </script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f6f8; color: #1a202c; margin: 0; padding: 12px; }
-    .container { max-width: 500px; margin: 0.5rem auto; background: #ffffff; padding: 18px; border-radius: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08); }
-    .card { padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; margin-bottom: 14px; background: #f8fafc; }
-    input, textarea, select { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px; margin-bottom: 8px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 10px; }
+    .container { max-width: 520px; margin: 0.4rem auto; background: #1e293b; padding: 16px; border-radius: 12px; border: 1px solid #334155; }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px; }
+    .tabs { display: flex; gap: 6px; background: #0f172a; padding: 4px; border-radius: 8px; }
+    .tab-btn { background: transparent; color: #94a3b8; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .tab-btn.active { background: #2563eb; color: #ffffff; }
+    .card { padding: 12px; border: 1px solid #334155; border-radius: 8px; margin-bottom: 12px; background: #0f172a; }
+    input, textarea, select { width: 100%; box-sizing: border-box; padding: 9px; margin-top: 5px; margin-bottom: 8px; border: 1px solid #475569; border-radius: 6px; font-size: 13px; background: #1e293b; color: #f8fafc; }
     button { background: #2563eb; color: #ffffff; border: none; padding: 9px 13px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    button.green { background: #059669; }
+    button.purple { background: #7c3aed; }
     button.secondary { background: #475569; }
     button.danger { background: #dc2626; }
-    .address-box { word-break: break-all; font-family: monospace; font-size: 12px; background: #edf2f7; padding: 8px; border-radius: 6px; margin-top: 6px; }
-    .error { color: #dc2626; font-size: 13px; margin-top: 6px; }
-    .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .token-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
-    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    .inline-scroll { width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
-    iframe { width: 100%; height: 380px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
-    .modal-overlay { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: #ffffff; z-index: 9999; flex-direction: column; }
-    .modal-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: #1e293b; color: #ffffff; }
-    .modal-bar input { margin: 0; padding: 6px 8px; font-size: 13px; flex: 1; }
-    .modal-scroll-wrap { flex: 1; width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
-    .modal-scroll-wrap iframe { width: 100%; height: 100%; min-width: 100%; border: none; border-radius: 0; margin: 0; display: block; }
+    .address-box { word-break: break-all; font-family: monospace; font-size: 12px; background: #1e293b; padding: 8px; border-radius: 6px; margin-top: 6px; border: 1px solid #334155; }
+    .badge { display: inline-block; background: #1d4ed8; color: #dbeafe; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+    .token-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: #1e293b; padding: 8px; border-radius: 6px; font-size: 12px; border: 1px solid #334155; }
+    .console-box { background: #020617; color: #38bdf8; font-family: monospace; font-size: 11px; padding: 10px; border-radius: 6px; height: 140px; overflow-y: auto; border: 1px solid #334155; line-height: 1.4; }
+    .error { color: #f87171; font-size: 12px; margin-top: 4px; }
   </style>
 </head>
-
-  <body>
+<body>
   <div class="container">
-    <h2>Roton Multi-Chain Wallet</h2>
-
-    <div class="card">
-      <label><strong>Select Network</strong> <span id="chainBadge" class="badge">Chain ID: 137</span></label>
-      <select id="networkSelect" onchange="switchNetwork()"></select>
-    </div>
-
-    <div class="card">
-      <label><strong>Active Saved Wallet</strong></label>
-      <select id="walletSelect" onchange="switchWallet()"></select>
-      <div class="btn-row">
-        <button type="button" class="secondary" onclick="toggleSecret()" id="secretBtn">Show Secret</button>
-        <button type="button" class="danger" onclick="deleteCurrentWallet()">Delete Wallet</button>
+    <div class="header-bar">
+      <div>
+        <strong style="font-size:17px;">ROTON Wallet</strong><br/>
+        <span id="headerAddrBadge" class="badge">Initializing...</span>
       </div>
-      <div id="secretBox" class="address-box" style="display:none; background:#fff5f5; color:#9b2c2c;"></div>
-    </div>
-
-    <div class="card">
-      <strong id="depositTitle">Deposit Address</strong>
-      <div id="depositAddress" class="address-box">Loading...</div>
-      <div class="btn-row">
-        <button type="button" onclick="copyAddress()">Copy Address</button>
-        <a id="explorerLink" href="#" target="_blank" style="font-size:13px; color:#2563eb; text-decoration:none; font-weight:600;">Explorer ↗</a>
+      <div class="tabs">
+        <button type="button" id="tabWalletBtn" class="tab-btn active" onclick="switchTab('wallet')">Wallet</button>
+        <button type="button" id="tabTradeBtn" class="tab-btn" onclick="switchTab('trade')">Trade</button>
       </div>
     </div>
 
-    <div class="card">
-      <h3 style="margin-top:0;">Tokens Held (Auto-Detected)</h3>
-      <div id="tokenList">Loading tokens...</div>
-      <div class="btn-row">
-        <button type="button" class="secondary" onclick="loadBalances()">Refresh Balances</button>
+        <!-- ==================== WALLET TAB ==================== -->
+    <div id="walletTab">
+      <div class="card">
+        <label><strong>Select Network</strong> <span id="chainBadge" class="badge">Chain ID: 137</span></label>
+        <select id="networkSelect" onchange="switchNetwork()"></select>
       </div>
-      <div style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:8px;">
-        <input id="customTokenAddr" placeholder="Paste any ERC-20 token 0x contract address" />
-        <button type="button" onclick="addCustomToken()">+ Track Token</button>
+
+      <div class="card">
+        <label><strong>Active Saved Wallet</strong></label>
+        <select id="walletSelect" onchange="switchWallet()"></select>
+        <div class="btn-row">
+          <button type="button" class="secondary" onclick="toggleSecret()" id="secretBtn">Show Secret</button>
+          <button type="button" class="danger" onclick="deleteCurrentWallet()">Delete</button>
+        </div>
+        <div id="secretBox" class="address-box" style="display:none; background:#450a0a; color:#fecaca;"></div>
+      </div>
+
+      <div class="card">
+        <strong id="depositTitle">Deposit Address</strong>
+        <div id="depositAddress" class="address-box">Loading...</div>
+        <div class="btn-row">
+          <button type="button" onclick="copyAddress()">Copy Address</button>
+          <a id="explorerLink" href="#" target="_blank" style="font-size:12px; color:#60a5fa; text-decoration:none; font-weight:600;">Explorer ↗</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0; font-size:15px;">Tokens Held (Auto-Detected)</h3>
+        <div id="tokenList">Loading tokens...</div>
+        <div class="btn-row">
+          <button type="button" class="secondary" onclick="loadBalances()">Refresh Balances</button>
+        </div>
+        <div style="margin-top:10px; border-top:1px dashed #334155; padding-top:8px;">
+          <input id="customTokenAddr" placeholder="Paste ERC-20 token 0x contract address" />
+          <button type="button" onclick="addCustomToken()">+ Track Token</button>
+        </div>
+      </div>
+
+      <form class="card" onsubmit="handleWithdraw(event)">
+        <h3 style="margin-top:0; font-size:15px;">Send / Withdraw</h3>
+        <select id="sendAssetSelect"></select>
+        <input id="toAddr" placeholder="Recipient 0x address" required />
+        <input id="sendAmt" placeholder="Amount (e.g. 0.01)" required />
+        <button type="submit">Send Transaction</button>
+      </form>
+
+      <form class="card" onsubmit="handleImport(event)" style="border-style:dashed;">
+        <h3 style="margin-top:0; font-size:15px;">Import & Save Wallet</h3>
+        <input id="walletLabel" placeholder="Wallet Label (e.g. brownie multi wallet)" />
+        <textarea id="importInput" rows="2" placeholder="Paste 12/24-word recovery phrase OR 0x private key" required></textarea>
+        <button type="submit">Import & Save</button>
+        <div id="importError" class="error"></div>
+      </form>
+    </div>
+
+    <!-- ==================== TRADE TAB ==================== -->
+    <div id="tradeTab" style="display:none;">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:14px;">24h Trending Discovery & P&L</strong>
+          <button type="button" class="green" onclick="syncTrending24h()">Sync 24h Trending</button>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="stat-box"><strong>Swaps / Sell-Backs:</strong><br/><span id="pnlCount">0 / 0</span></div>
+          <div class="stat-box"><strong>Last Trade:</strong><br/><span id="pnlNote">Ready</span></div>
+        </div>
+      </div>
+
+      <!-- HOLD TIMER & PRICE MONITOR -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong style="font-size:14px;">Hold Stop-Timer & Price Exit</strong>
+          <button type="button" class="danger" onclick="forceSellBackNow()">Stop & Sell Now</button>
+        </div>
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="stat-box">Active: <strong id="holdTokenLabel">Idle</strong></div>
+          <div class="stat-box">Timer: <strong id="holdTimerLabel">0s</strong></div>
+          <div class="stat-box">Target Gain %: <input id="targetGainPct" value="3" style="margin:2px 0 0 0; padding:4px;" /></div>
+          <div class="stat-box">Hold (sec): <input id="holdSecInput" value="5" style="margin:2px 0 0 0; padding:4px;" /></div>
+        </div>
+      </div>
+
+      <!-- MANUAL SWAP & AUTO MODULAR STAGES -->
+      <div class="card">
+        <strong style="font-size:14px;">Swap & Automated Stages</strong>
+        <div class="grid-2" style="margin-top:6px;">
+          <div>
+            <label style="font-size:11px;">Chain</label>
+            <select id="tradeChainSelect" onchange="populateTradeTokens()">
+              <option value="56">BSC (56)</option>
+              <option value="137">Polygon (137)</option>
+              <option value="4663">Robinhood (4663)</option>
+              <option value="5000">Mantle (5000)</option>
+              <option value="1">Ethereum (1)</option>
+            </select>
+          </div>
+          <div>
+            <label style="font-size:11px;">Amount In</label>
+            <input id="tradeAmtIn" value="0.001" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label style="font-size:11px;">From Token</label>
+            <select id="tradeFromSelect"></select>
+          </div>
+          <div>
+            <label style="font-size:11px;">To Token (Base + 24h Trending)</label>
+            <select id="tradeToSelect"></select>
+          </div>
+        </div>
+
+        <label style="font-size:12px;"><input type="checkbox" id="autoSellBackChk" checked style="width:auto; margin-right:6px;" />Auto Sell-Back after Hold Timer</label>
+
+        <div class="btn-row">
+          <button type="button" class="green" onclick="executeManualSwap()">Execute Manual Swap</button>
+          <button type="button" class="purple" onclick="runAllStages()">Run Auto Stages (1A→2C)</button>
+        </div>
+
+        <div class="btn-row" style="margin-top:8px;">
+          <button type="button" class="secondary" onclick="runStage('1A')">1A: BSC Base</button>
+          <button type="button" class="secondary" onclick="runStage('1B')">1B: BSC 24h</button>
+          <button type="button" class="secondary" onclick="runStage('2A')">2A: Poly USDC</button>
+          <button type="button" class="secondary" onclick="runStage('2B')">2B: Robinhood</button>
+        </div>
+      </div>
+
+      <!-- WRAP & UNWRAP GAS COIN -->
+      <div class="card">
+        <strong style="font-size:14px;">Wrap / Unwrap Native Gas</strong>
+        <div class="grid-2" style="margin-top:6px;">
+          <select id="wrapChainSelect">
+            <option value="56">BSC (BNB ↔ WBNB)</option>
+            <option value="137">Polygon (POL ↔ WPOL)</option>
+            <option value="4663">Robinhood (ETH ↔ WETH)</option>
+            <option value="5000">Mantle (MNT ↔ WMNT)</option>
+            <option value="1">Ethereum (ETH ↔ WETH)</option>
+          </select>
+          <input id="wrapAmtInput" value="0.001" placeholder="Amount" />
+        </div>
+        <div class="btn-row">
+          <button type="button" class="green" onclick="handleWrapUnwrap(true)">Wrap</button>
+          <button type="button" class="secondary" onclick="handleWrapUnwrap(false)">Unwrap</button>
+        </div>
+      </div>
+
+      <!-- LIVE EXECUTION CONSOLE -->
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:13px;">Live Execution Console</strong>
+          <button type="button" class="secondary" style="padding:4px 8px; font-size:11px;" onclick="clearTradeLog()">Clear</button>
+        </div>
+        <div id="tradeConsole" class="console-box">[SYSTEM] Ready. Active saved wallet signs all trades natively.</div>
       </div>
     </div>
 
-    <form class="card" onsubmit="handleWithdraw(event)">
-      <h3 style="margin-top:0;">Send / Withdraw</h3>
-      <select id="sendAssetSelect"></select>
-      <input id="toAddr" placeholder="Recipient 0x address" required />
-      <input id="sendAmt" placeholder="Amount (e.g. 0.01)" required />
-      <button type="submit">Send Transaction</button>
-    </form>
-
-    <div class="card">
-      <h3 style="margin-top:0;">dApp Browser (Roton Signer Enabled)</h3>
-      <input id="browserUrl" placeholder="Enter dApp URL" value="https://github.io" />
-      <div class="btn-row">
-        <button type="button" onclick="openDapp('inline')">Inline Box</button>
-        <button type="button" onclick="openDapp('fullscreen')">Full Screen (Fit + Scroll)</button>
-        <button type="button" class="secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
-      </div>
-      <div class="inline-scroll">
-        <iframe id="dappFrame" style="display:none;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-      </div>
-    </div>
-
-    <form class="card" onsubmit="handleImport(event)" style="border-style:dashed;">
-      <h3 style="margin-top:0;">Import & Save Wallet</h3>
-      <input id="walletLabel" placeholder="Wallet Label (e.g. brownie multi wallet)" />
-      <textarea id="importInput" rows="3" placeholder="Paste 12/24-word recovery phrase OR 0x private key" required></textarea>
-      <button type="submit">Import & Save</button>
-      <div id="importError" class="error"></div>
-    </form>
-
-    <div id="statusBox" class="card" style="display:none; background:#eff6ff;">
-      <strong>Status:</strong> <span id="statusText" style="word-break:break-all;"></span>
+    <div id="statusBox" class="card" style="display:none; background:#1e3a8a;">
+      <strong>Status:</strong> <span id="statusText" style="word-break:break-all; font-size:12px;"></span>
     </div>
   </div>
 
-  <div id="fullBrowserModal" class="modal-overlay">
-    <div class="modal-bar">
-      <button type="button" class="danger" onclick="closeFullBrowser()">✕ Back</button>
-      <input id="modalUrlInput" placeholder="https://..." />
-      <button type="button" onclick="reloadFullBrowser()">Go</button>
-    </div>
-    <div class="modal-scroll-wrap">
-      <iframe id="fullDappFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-    </div>
-  </div>
 
-      <script>
+    <script>
     function buildUrl(host, path) {
       return "https:" + "//" + host + (path || "");
     }
 
     const NETWORKS = [
       {
-        name: "Polygon Mainnet",
-        chainId: 137,
-        symbol: "POL",
-        rpc: buildUrl("polygon-bor-rpc." + "publicnode.com"),
-        explorer: buildUrl("polygonscan." + "com", "/address/"),
-        tokens: [
-          { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359" },
-          { symbol: "USDC.e", address: "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174" },
-          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F" },
-          { symbol: "WETH", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619" },
-          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270" }
-        ]
-      },
-      {
-        name: "Mantle Mainnet",
-        chainId: 5000,
-        symbol: "MNT",
-        rpc: buildUrl("rpc." + "mantle.xyz"),
-        explorer: buildUrl("mantlescan." + "xyz", "/address/"),
-        tokens: [
-          { symbol: "USDC", address: "0x09Bc4E0D864854c6aFB6eB9A9cdF58aC190D0dF9" },
-          { symbol: "USDT", address: "0x201EBa5CC46D216Ce6DC03F6a759e8E766e956aE" },
-          { symbol: "WETH", address: "0xdEAddEaDdeadDEadDEADDEAddEADDEAddead1111" },
-          { symbol: "mETH", address: "0xcDA86A272531e8640cD7F1a92c01839911B90bb0" }
-        ]
-      },
-      {
-        name: "BNB Smart Chain (BSC)",
+        name: "BSC (BNB Smart Chain)",
         chainId: 56,
         symbol: "BNB",
+        wrapped: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+        routerV2: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+        kyberSlug: "bsc",
+        dexSlug: "bsc",
         rpc: buildUrl("bsc-rpc." + "publicnode.com"),
         explorer: buildUrl("bscscan." + "com", "/address/"),
         tokens: [
-          { symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955" },
-          { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d" },
-          { symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c" }
+          { symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", decimals: 18 },
+          { symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18 },
+          { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
+          { symbol: "CAKE", address: "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82", decimals: 18 }
         ]
       },
       {
-        name: "Ethereum Mainnet",
-        chainId: 1,
-        symbol: "ETH",
-        rpc: buildUrl("ethereum-rpc." + "publicnode.com"),
-        explorer: buildUrl("etherscan." + "io", "/address/"),
+        name: "Polygon Mainnet",
+        chainId: 137,
+        symbol: "POL",
+        wrapped: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+        routerV2: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+        kyberSlug: "polygon",
+        dexSlug: "polygon",
+        rpc: buildUrl("polygon-bor-rpc." + "publicnode.com"),
+        explorer: buildUrl("polygonscan." + "com", "/address/"),
         tokens: [
-          { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" },
-          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7" },
-          { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2" }
-        ]
-      },
-      {
-        name: "Arbitrum One",
-        chainId: 42161,
-        symbol: "ETH",
-        rpc: buildUrl("arbitrum-one-rpc." + "publicnode.com"),
-        explorer: buildUrl("arbiscan." + "io", "/address/"),
-        tokens: [
-          { symbol: "USDC", address: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831" },
-          { symbol: "USDT", address: "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9" }
-        ]
-      },
-      {
-        name: "Manta Pacific Mainnet",
-        chainId: 169,
-        symbol: "ETH",
-        rpc: buildUrl("pacific-rpc." + "manta.network", "/http"),
-        explorer: buildUrl("pacific-explorer." + "manta.network", "/address/"),
-        tokens: [
-          { symbol: "USDC", address: "0xb73603C5d87fA094B7314C74ACE2e64D165016fb" },
-          { symbol: "USDT", address: "0xf417F5A458eC102B90352F697D6e2Ac3A5028851" }
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
+          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
+          { symbol: "WETH", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619", decimals: 18 }
         ]
       },
       {
         name: "Robinhood Chain Mainnet",
         chainId: 4663,
         symbol: "ETH",
+        wrapped: "0x4200000000000000000000000000000000000006",
+        routerV2: "",
+        kyberSlug: "",
+        dexSlug: "robinhood",
         rpc: buildUrl("rpc.mainnet.chain." + "robinhood.com"),
         explorer: buildUrl("explorer.mainnet.chain." + "robinhood.com", "/address/"),
-        tokens: []
+        tokens: [
+          { symbol: "WETH", address: "0x4200000000000000000000000000000000000006", decimals: 18 }
+        ]
       },
       {
-        name: "Robinhood Chain Testnet",
-        chainId: 46630,
+        name: "Mantle Mainnet",
+        chainId: 5000,
+        symbol: "MNT",
+        wrapped: "0x78c1b0C915c4FAA5FffA6CAbf0219DA63d7f4cb8",
+        routerV2: "",
+        kyberSlug: "mantle",
+        dexSlug: "mantle",
+        rpc: buildUrl("rpc." + "mantle.xyz"),
+        explorer: buildUrl("mantlescan." + "xyz", "/address/"),
+        tokens: [
+          { symbol: "WMNT", address: "0x78c1b0C915c4FAA5FffA6CAbf0219DA63d7f4cb8", decimals: 18 },
+          { symbol: "USDC", address: "0x09Bc4E0D864854c6aFB6eB9A9cdF58aC190D0dF9", decimals: 6 },
+          { symbol: "USDT", address: "0x201EBa5CC46D216Ce6DC03F6a759e8E766e956aE", decimals: 6 }
+        ]
+      },
+      {
+        name: "Ethereum Mainnet",
+        chainId: 1,
         symbol: "ETH",
-        rpc: buildUrl("rpc.testnet.chain." + "robinhood.com"),
-        explorer: buildUrl("explorer.testnet.chain." + "robinhood.com", "/address/"),
-        tokens: []
+        wrapped: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        routerV2: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        kyberSlug: "ethereum",
+        dexSlug: "ethereum",
+        rpc: buildUrl("ethereum-rpc." + "publicnode.com"),
+        explorer: buildUrl("etherscan." + "io", "/address/"),
+        tokens: [
+          { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
+          { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 }
+        ]
+      },
+      {
+        name: "Arbitrum One",
+        chainId: 42161,
+        symbol: "ETH",
+        wrapped: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1",
+        routerV2: "",
+        kyberSlug: "arbitrum",
+        dexSlug: "arbitrum",
+        rpc: buildUrl("arbitrum-one-rpc." + "publicnode.com"),
+        explorer: buildUrl("arbiscan." + "io", "/address/"),
+        tokens: [
+          { symbol: "WETH", address: "0x82aF49447D8a07e3bd95BD0d56f35241523fBab1", decimals: 18 },
+          { symbol: "USDC", address: "0xaf88d065e77c8cC2239327C5EDb3A432268e5831", decimals: 6 }
+        ]
       },
       {
         name: "Base Mainnet",
         chainId: 8453,
         symbol: "ETH",
+        wrapped: "0x4200000000000000000000000000000000000006",
+        routerV2: "",
+        kyberSlug: "base",
+        dexSlug: "base",
         rpc: buildUrl("base-rpc." + "publicnode.com"),
         explorer: buildUrl("basescan." + "org", "/address/"),
         tokens: [
-          { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" }
+          { symbol: "WETH", address: "0x4200000000000000000000000000000000000006", decimals: 18 },
+          { symbol: "USDC", address: "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913", decimals: 6 }
         ]
       },
       {
         name: "Ethereum Sepolia (Testnet)",
         chainId: 11155111,
         symbol: "ETH",
+        wrapped: "0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14",
+        routerV2: "",
+        kyberSlug: "",
+        dexSlug: "",
         rpc: buildUrl("ethereum-sepolia-rpc." + "publicnode.com"),
         explorer: buildUrl("sepolia." + "etherscan.io", "/address/"),
         tokens: [
-          { symbol: "USDC", address: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238" }
+          { symbol: "USDC", address: "0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238", decimals: 6 }
         ]
       }
     ];
@@ -248,7 +355,18 @@
       "function balanceOf(address owner) view returns (uint256)",
       "function decimals() view returns (uint8)",
       "function symbol() view returns (string)",
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function approve(address spender, uint256 amount) returns (bool)",
       "function transfer(address to, uint256 amount) returns (bool)"
+    ];
+
+    const WETH_ABI = [
+      "function deposit() payable",
+      "function withdraw(uint256 wad)"
+    ];
+
+    const V2_ROUTER_ABI = [
+      "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline)"
     ];
 
     const STORAGE_WALLETS = "roton_saved_wallets_v1";
@@ -260,10 +378,38 @@
     let activeIndex = 0;
     let showSecret = false;
     let activeHoldings = [];
+    let discoveredTrending = { 56: [], 137: [], 4663: [], 5000: [], 1: [] };
+    let swapCount = 0;
+    let sellBackCount = 0;
+    let holdInterval = null;
+    let pendingSellBack = null;
+
+    function getNetByChainId(cid) {
+      return NETWORKS.find(n => n.chainId === Number(cid)) || NETWORKS[0];
+    }
 
     function setStatus(msg) {
       document.getElementById("statusBox").style.display = "block";
       document.getElementById("statusText").innerText = msg;
+    }
+
+    function logTrade(msg) {
+      const box = document.getElementById("tradeConsole");
+      const time = new Date().toLocaleTimeString();
+      box.innerHTML += `<br/>[${time}] ${msg}`;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function clearTradeLog() {
+      document.getElementById("tradeConsole").innerHTML = "[SYSTEM] Log cleared.";
+    }
+
+    function switchTab(tab) {
+      document.getElementById("walletTab").style.display = tab === "wallet" ? "block" : "none";
+      document.getElementById("tradeTab").style.display = tab === "trade" ? "block" : "none";
+      document.getElementById("tabWalletBtn").classList.toggle("active", tab === "wallet");
+      document.getElementById("tabTradeBtn").classList.toggle("active", tab === "trade");
+      if (tab === "trade") populateTradeTokens();
     }
 
     function saveWalletsToStorage() {
@@ -307,296 +453,48 @@
       }
     }
 
-
-            function initApp() {
-      if (typeof ethers === "undefined") {
-        setStatus("Error: Ethers library failed to load.");
-        return;
-      }
-
-      const netSelect = document.getElementById("networkSelect");
-      netSelect.innerHTML = "";
-      NETWORKS.forEach((n, i) => {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.text = n.name + " (" + n.symbol + ")";
-        netSelect.appendChild(opt);
-      });
-
-      if (!loadWalletsFromStorage()) {
-        const w = ethers.Wallet.createRandom();
-        wallets.push({
-          label: "Main Wallet",
-          baseWallet: w,
-          secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey
-        });
-        saveWalletsToStorage();
-      }
-
-      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc);
-      renderUI();
-    }
-
-    function switchNetwork() {
-      activeNetIndex = Number(document.getElementById("networkSelect").value);
-      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc);
-      setStatus("Switched to " + NETWORKS[activeNetIndex].name);
-      renderUI();
-    }
-
-    function renderUI() {
-      const net = NETWORKS[activeNetIndex];
-      document.getElementById("chainBadge").innerText = "Chain ID: " + net.chainId;
-
-      const select = document.getElementById("walletSelect");
-      select.innerHTML = "";
-      wallets.forEach((w, i) => {
-        const opt = document.createElement("option");
-        opt.value = i;
-        opt.text = w.label + " (" + w.baseWallet.address.slice(0, 6) + "..." + w.baseWallet.address.slice(-4) + ")";
-        if (i === activeIndex) opt.selected = true;
-        select.appendChild(opt);
-      });
-
-      const active = wallets[activeIndex];
-      const addr = active.baseWallet.address;
-      document.getElementById("depositTitle").innerText = "Deposit Address (" + active.label + ")";
-      document.getElementById("depositAddress").innerText = addr;
-      document.getElementById("explorerLink").href = net.explorer + addr;
-
-      const secretBox = document.getElementById("secretBox");
-      if (showSecret) {
-        secretBox.style.display = "block";
-        secretBox.innerHTML = "<strong>Saved locally (never share):</strong><br>" + active.secret;
-        document.getElementById("secretBtn").innerText = "Hide Secret";
-      } else {
-        secretBox.style.display = "none";
-        document.getElementById("secretBtn").innerText = "Show Secret";
-      }
-
-      loadBalances();
-    }
-
-    function switchWallet() {
-      activeIndex = Number(document.getElementById("walletSelect").value);
-      showSecret = false;
-      renderUI();
-    }
-
-    function toggleSecret() {
-      showSecret = !showSecret;
-      renderUI();
-    }
-
-    function deleteCurrentWallet() {
-      if (wallets.length <= 1) {
-        setStatus("Cannot delete the only remaining wallet.");
-        return;
-      }
-      const removed = wallets[activeIndex].label;
-      wallets.splice(activeIndex, 1);
-      activeIndex = 0;
-      saveWalletsToStorage();
-      setStatus("Removed " + removed);
-      renderUI();
-    }
-
-    function copyAddress() {
-      navigator.clipboard.writeText(wallets[activeIndex].baseWallet.address);
-      setStatus("Address copied to clipboard!");
-    }
-
-    async function loadBalances() {
-      const net = NETWORKS[activeNetIndex];
-      const addr = wallets[activeIndex].baseWallet.address;
-      const listEl = document.getElementById("tokenList");
-      const sendSel = document.getElementById("sendAssetSelect");
-      listEl.innerHTML = "Scanning wallet balances...";
-      activeHoldings = [];
-
-      try {
-        const rawNative = await provider.getBalance(addr);
-        const nativeFormatted = ethers.formatEther(rawNative);
-        activeHoldings.push({ symbol: net.symbol, balance: nativeFormatted, isNative: true });
-
-        const candidates = [...net.tokens, ...getCustomTokens(net.chainId)];
-        for (const t of candidates) {
-          try {
-            const contract = new ethers.Contract(t.address, ERC20_ABI, provider);
-            const rawBal = await contract.balanceOf(addr);
-            if (rawBal > 0n) {
-              const dec = await contract.decimals();
-              const sym = t.symbol || (await contract.symbol());
-              activeHoldings.push({
-                symbol: sym,
-                balance: ethers.formatUnits(rawBal, dec),
-                isNative: false,
-                address: t.address,
-                decimals: dec
-              });
-            }
-          } catch (e) {}
-        }
-
-        listEl.innerHTML = activeHoldings.map(h =>
-          `<div class="token-row"><strong>${h.symbol}</strong><span>${h.balance}</span></div>`
-        ).join("");
-
-        sendSel.innerHTML = activeHoldings.map((h, idx) =>
-          `<option value="${idx}">${h.symbol} (Bal: ${h.balance})</option>`
-        ).join("");
-      } catch (err) {
-        listEl.innerHTML = `<span class="error">RPC connection error on ${net.name}</span>`;
-      }
-    }
-
-    async function addCustomToken() {
-      const addrInput = document.getElementById("customTokenAddr").value.trim();
-      if (!ethers.isAddress(addrInput)) {
-        setStatus("Invalid ERC-20 token contract address.");
-        return;
-      }
-      try {
-        const net = NETWORKS[activeNetIndex];
-        const contract = new ethers.Contract(addrInput, ERC20_ABI, provider);
-        const sym = await contract.symbol();
-        saveCustomToken(net.chainId, { symbol: sym, address: addrInput });
-        document.getElementById("customTokenAddr").value = "";
-        setStatus("Added " + sym + " to " + net.name);
-        loadBalances();
-      } catch (err) {
-        setStatus("Could not read token contract on this network.");
-      }
-    }
-
-    function formatDappUrl(raw) {
-      let url = raw.trim();
-      if (!url.startsWith("http")) url = "https:" + "//" + url;
-      return url;
-    }
-
-    function openDapp(mode) {
-      const url = formatDappUrl(document.getElementById("browserUrl").value);
-      if (mode === "tab") {
-        window.open(url, "_blank");
-      } else if (mode === "fullscreen") {
-        document.getElementById("modalUrlInput").value = url;
-        document.getElementById("fullDappFrame").src = url;
-        document.getElementById("fullBrowserModal").style.display = "flex";
-      } else {
-        const frame = document.getElementById("dappFrame");
-        frame.style.display = "block";
-        frame.src = url;
-      }
-    }
-
-    function reloadFullBrowser() {
-      const url = formatDappUrl(document.getElementById("modalUrlInput").value);
-      document.getElementById("browserUrl").value = url;
-      document.getElementById("fullDappFrame").src = url;
-    }
-
-    function closeFullBrowser() {
-      document.getElementById("fullBrowserModal").style.display = "none";
-      document.getElementById("fullDappFrame").src = "about:blank";
-    }
-
-    function handleImport(e) {
-      e.preventDefault();
-      const errBox = document.getElementById("importError");
-      errBox.innerText = "";
-      const raw = document.getElementById("importInput").value.trim();
-      const label = document.getElementById("walletLabel").value.trim();
-
-      try {
-        const imported = raw.includes(" ")
-          ? ethers.Wallet.fromPhrase(raw.toLowerCase())
-          : new ethers.Wallet(raw.startsWith("0x") ? raw : "0x" + raw);
-
-        if (wallets.some(w => w.baseWallet.address.toLowerCase() === imported.address.toLowerCase())) {
-          errBox.innerText = "This wallet is already saved.";
-          return;
-        }
-
-        wallets.push({
-          label: label || "Imported #" + (wallets.length + 1),
-          baseWallet: imported,
-          secret: raw
-        });
-        activeIndex = wallets.length - 1;
-        saveWalletsToStorage();
-        document.getElementById("importInput").value = "";
-        document.getElementById("walletLabel").value = "";
-        setStatus("Imported & saved " + wallets[activeIndex].label);
-        renderUI();
-      } catch (err) {
-        errBox.innerText = "Invalid 12/24-word recovery phrase or private key.";
-      }
-    }
-
-        async function handleWithdraw(e) {
-      e.preventDefault();
-      const asset = activeHoldings[Number(document.getElementById("sendAssetSelect").value)];
-      const to = document.getElementById("toAddr").value.trim();
-      const amt = document.getElementById("sendAmt").value.trim();
-
-      try {
-        const signer = wallets[activeIndex].baseWallet.connect(provider);
-        setStatus("Sending " + amt + " " + asset.symbol + "...");
-        let tx;
-        if (asset.isNative) {
-          tx = await signer.sendTransaction({ to: to, value: ethers.parseEther(amt) });
+          async function runStage(stage) {
+      logTrade(`Running Stage ${stage}...`);
+      if (stage === "1A") {
+        document.getElementById("tradeChainSelect").value = "56";
+        populateTradeTokens();
+        document.getElementById("tradeFromSelect").value = "0";
+        document.getElementById("tradeToSelect").value = "1";
+        await executeManualSwap();
+      } else if (stage === "1B") {
+        await syncTrending24h();
+        document.getElementById("tradeChainSelect").value = "56";
+        populateTradeTokens();
+        const list = window._currentTradeList || [];
+        if (list.length > 4) {
+          document.getElementById("tradeFromSelect").value = "0";
+          document.getElementById("tradeToSelect").value = String(list.length - 1);
+          await executeManualSwap();
         } else {
-          const token = new ethers.Contract(asset.address, ERC20_ABI, signer);
-          tx = await token.transfer(to, ethers.parseUnits(amt, asset.decimals));
+          logTrade("No 24h BSC trending token found yet.");
         }
-        await tx.wait();
-        setStatus("Sent! Tx Hash: " + tx.hash);
-        document.getElementById("toAddr").value = "";
-        document.getElementById("sendAmt").value = "";
-        loadBalances();
-      } catch (err) {
-        setStatus("Error: " + err.message);
+      } else if (stage === "2A") {
+        document.getElementById("tradeChainSelect").value = "137";
+        populateTradeTokens();
+        document.getElementById("tradeFromSelect").value = "1";
+        document.getElementById("tradeToSelect").value = "0";
+        await executeManualSwap();
+      } else if (stage === "2B") {
+        document.getElementById("tradeChainSelect").value = "4663";
+        populateTradeTokens();
+        logTrade("Robinhood (4663) selected. Ready for WETH swap.");
       }
     }
 
-    window.addEventListener("message", async function(event) {
-      if (event.origin !== window.location.origin) return;
-      const msg = event.data;
-      if (!msg || msg.target !== "ROTON_WALLET_BRIDGE") return;
-
-      const reply = (payload) => {
-        event.source.postMessage({ target: "ROTON_SUITE_BRIDGE", id: msg.id, ...payload }, event.origin);
-      };
-
-      try {
-        const active = wallets[activeIndex];
-        if (!active) throw new Error("No active wallet in Roton Wallet");
-
-        if (msg.action === "GET_ACCOUNT") {
-          reply({ address: active.baseWallet.address, chainId: NETWORKS[activeNetIndex].chainId });
-        } else if (msg.action === "SEND_TX") {
-          const reqChainId = Number(msg.chainId || NETWORKS[activeNetIndex].chainId);
-          const net = NETWORKS.find(n => n.chainId === reqChainId) || NETWORKS[activeNetIndex];
-          const rpcProvider = new ethers.JsonRpcProvider(net.rpc);
-
-          setStatus("Roton Wallet signing dApp tx on " + net.name + "...");
-          const signer = active.baseWallet.connect(rpcProvider);
-          const tx = await signer.sendTransaction({
-            to: msg.tx.to,
-            data: msg.tx.data || "0x",
-            value: msg.tx.value ? BigInt(msg.tx.value) : 0n
-          });
-          setStatus("dApp Tx Broadcasted! Hash: " + tx.hash);
-          reply({ hash: tx.hash });
-        }
-      } catch (err) {
-        setStatus("Bridge Error: " + err.message);
-        reply({ error: err.message });
-      }
-    });
+    async function runAllStages() {
+      await runStage("1A");
+      await runStage("2A");
+    }
 
     if (typeof ethers !== "undefined") initApp();
   </script>
 </body>
 </html>
+
+
+      
