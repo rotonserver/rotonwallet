@@ -32,7 +32,13 @@
     .badge { display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
     .token-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
-    iframe { width: 100%; height: 380px; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 8px; background: #fff; }
+    .inline-scroll { width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; }
+    iframe { width: 100%; height: 380px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; }
+    .modal-overlay { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: #ffffff; z-index: 9999; flex-direction: column; }
+    .modal-bar { display: flex; gap: 6px; align-items: center; padding: 8px 10px; background: #1e293b; color: #ffffff; }
+    .modal-bar input { margin: 0; padding: 6px 8px; font-size: 13px; flex: 1; }
+    .modal-scroll-wrap { flex: 1; width: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
+    .modal-scroll-wrap iframe { width: 100%; height: 100%; min-width: 100%; border: none; border-radius: 0; margin: 0; display: block; }
   </style>
 </head>
 <body>
@@ -85,13 +91,15 @@
 
     <div class="card">
       <h3 style="margin-top:0;">dApp Browser</h3>
-      <input id="browserUrl" placeholder="Enter dApp URL (e.g. app.uniswap.org)" value="https://defillama.com" />
+      <input id="browserUrl" placeholder="Enter dApp URL (e.g. rotonserver.github.io/ROTON-C)" value="https://defillama.com" />
       <div class="btn-row">
-        <button type="button" onclick="openDapp(false)">Load Inside App</button>
-        <button type="button" class="secondary" onclick="openDapp(true)">Open Full Tab ↗</button>
+        <button type="button" onclick="openDapp('inline')">Inline Box</button>
+        <button type="button" onclick="openDapp('fullscreen')">Full Screen (Fit + Scroll)</button>
+        <button type="button" class="secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
       </div>
-      <iframe id="dappFrame" style="display:none;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-      <p style="font-size:11px; color:#64748b; margin-bottom:0;">Note: Some sites block embedded frames—use "Open Full Tab" if a site refuses to connect.</p>
+      <div class="inline-scroll">
+        <iframe id="dappFrame" style="display:none;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </div>
     </div>
 
     <form class="card" onsubmit="handleImport(event)" style="border-style:dashed;">
@@ -107,8 +115,18 @@
     </div>
   </div>
 
+  <div id="fullBrowserModal" class="modal-overlay">
+    <div class="modal-bar">
+      <button type="button" class="danger" onclick="closeFullBrowser()">✕ Back</button>
+      <input id="modalUrlInput" placeholder="https://..." />
+      <button type="button" onclick="reloadFullBrowser()">Go</button>
+    </div>
+    <div class="modal-scroll-wrap">
+      <iframe id="fullDappFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+    </div>
+  </div>
 
-    <script>
+  <script>
     function buildUrl(host, path) {
       return "https:" + "//" + host + (path || "");
     }
@@ -449,16 +467,36 @@
       }
     }
 
-    function openDapp(newTab) {
-      let url = document.getElementById("browserUrl").value.trim();
+    function formatDappUrl(raw) {
+      let url = raw.trim();
       if (!url.startsWith("http")) url = "https:" + "//" + url;
-      if (newTab) {
+      return url;
+    }
+
+    function openDapp(mode) {
+      const url = formatDappUrl(document.getElementById("browserUrl").value);
+      if (mode === "tab") {
         window.open(url, "_blank");
+      } else if (mode === "fullscreen") {
+        document.getElementById("modalUrlInput").value = url;
+        document.getElementById("fullDappFrame").src = url;
+        document.getElementById("fullBrowserModal").style.display = "flex";
       } else {
         const frame = document.getElementById("dappFrame");
         frame.style.display = "block";
         frame.src = url;
       }
+    }
+
+    function reloadFullBrowser() {
+      const url = formatDappUrl(document.getElementById("modalUrlInput").value);
+      document.getElementById("browserUrl").value = url;
+      document.getElementById("fullDappFrame").src = url;
+    }
+
+    function closeFullBrowser() {
+      document.getElementById("fullBrowserModal").style.display = "none";
+      document.getElementById("fullDappFrame").src = "about:blank";
     }
 
     function handleImport(e) {
@@ -494,7 +532,6 @@
       }
     }
 
-      
     async function handleWithdraw(e) {
       e.preventDefault();
       const asset = activeHoldings[Number(document.getElementById("sendAssetSelect").value)];
@@ -526,4 +563,5 @@
 </body>
 </html>
 
-      
+
+    
