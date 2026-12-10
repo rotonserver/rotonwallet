@@ -759,6 +759,13 @@
       }
     }
 
+
+    function applyModeUI() {
+  setExecMode(execMode);
+}
+
+
+    
     async function initApp() {
       if (typeof ethers === "undefined") {
         setStatus("Error: ethers.js library failed to load.");
