@@ -52,21 +52,42 @@
       background: #020617;
       color: #f8fafc;
     }
-    button {
+    .ui-btn, button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
       background: #2563eb;
       color: #ffffff;
-      border: none;
+      border: 1px solid #3b82f6;
       padding: 8px 13px;
       border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
       cursor: pointer;
+      user-select: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
-    button:hover { filter: brightness(1.08); }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
-    button.emerald { background: #10b981; color: #020617; }
-    button.secondary { background: #334155; color: #f8fafc; }
-    button.danger { background: #dc2626; color: #ffffff; }
+    .ui-btn:hover, button:hover { filter: brightness(1.08); }
+    .ui-btn:disabled, button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ui-btn-emerald, button.emerald {
+      background: #10b981;
+      color: #020617;
+      border-color: #34d399;
+    }
+    .ui-btn-secondary, button.secondary {
+      background: #1e293b;
+      color: #f8fafc;
+      border-color: #475569;
+    }
+    .ui-btn-danger, button.danger {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
     .badge {
       display: inline-block;
       background: #172554;
@@ -148,8 +169,8 @@
       </div>
       <div class="flex flex-wrap items-center gap-2">
         <span id="headerAddrBadge" class="badge">Initializing...</span>
-        <button id="tab-wallet-btn" type="button" class="emerald" onclick="switchMainView('wallet')">Wallet &amp; dApp</button>
-        <button id="tab-trade-btn" type="button" class="secondary" onclick="switchMainView('trade')">Trading Suite</button>
+        <button id="tab-wallet-btn" type="button" class="ui-btn ui-btn-emerald" onclick="switchMainView('wallet')">Wallet &amp; dApp</button>
+        <button id="tab-trade-btn" type="button" class="ui-btn ui-btn-secondary" onclick="switchMainView('trade')">Trading Suite</button>
       </div>
     </header>
 
@@ -173,8 +194,8 @@
           <label for="walletSelect" class="font-semibold text-sm">Active Saved Wallet (Trade Signer)</label>
           <select id="walletSelect" onchange="switchWallet()"></select>
           <div class="btn-row">
-            <button type="button" class="secondary" onclick="toggleSecret()" id="secretBtn">Show Secret</button>
-            <button type="button" class="danger" onclick="deleteCurrentWallet()">Delete Wallet</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="toggleSecret()" id="secretBtn">Show Secret</button>
+            <button type="button" class="ui-btn ui-btn-danger" onclick="deleteCurrentWallet()">Delete Wallet</button>
           </div>
           <div id="secretBox" class="address-box" style="display:none; background:#450a0a; color:#fecaca;"></div>
         </div>
@@ -183,8 +204,8 @@
           <strong id="depositTitle" class="text-sm">Deposit Address</strong>
           <div id="depositAddress" class="address-box">Loading...</div>
           <div class="btn-row">
-            <button type="button" onclick="copyAddress()">Copy Address</button>
-            <a id="explorerLink" href="#" target="_blank" rel="noopener noreferrer" class="text-xs text-sky-400 font-semibold">Explorer ↗</a>
+            <button type="button" class="ui-btn" onclick="copyAddress()">Copy Address</button>
+            <a id="explorerLink" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">Explorer ↗</a>
           </div>
         </div>
 
@@ -192,11 +213,11 @@
           <h3 class="font-semibold text-sm mb-2">Tokens Held (Auto-Detected)</h3>
           <div id="tokenList" class="text-xs text-slate-300">Loading tokens...</div>
           <div class="btn-row">
-            <button type="button" class="secondary" onclick="refreshAllBalances()">Refresh Balances</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="refreshAllBalances()">Refresh Balances</button>
           </div>
           <div class="mt-3 pt-3 border-t border-dashed border-slate-700">
             <input id="customTokenAddr" placeholder="Paste ERC-20 token 0x contract address" />
-            <button type="button" onclick="addCustomToken()">+ Track Token</button>
+            <button type="button" class="ui-btn" onclick="addCustomToken()">+ Track Token</button>
           </div>
         </div>
       </div>
@@ -207,14 +228,14 @@
           <select id="sendAssetSelect"></select>
           <input id="toAddr" placeholder="Recipient 0x address" required />
           <input id="sendAmt" placeholder="Amount (e.g. 0.01)" required />
-          <button type="submit">Send Transaction</button>
+          <button type="submit" class="ui-btn">Send Transaction</button>
         </form>
 
         <form class="card" onsubmit="handleImport(event)" style="border-style:dashed;">
           <h3 class="font-semibold text-sm mb-2">Import &amp; Save Wallet</h3>
           <input id="walletLabel" placeholder="Wallet Label (e.g. trading signer 1)" />
           <textarea id="importInput" rows="2" placeholder="Paste 12/24-word recovery phrase OR 0x private key" required></textarea>
-          <button type="submit" class="emerald">Import &amp; Save</button>
+          <button type="submit" class="ui-btn ui-btn-emerald">Import &amp; Save</button>
           <div id="importError" class="error-text"></div>
         </form>
 
@@ -222,9 +243,9 @@
           <h3 class="font-semibold text-sm mb-2">dApp Browser</h3>
           <input id="browserUrl" placeholder="Enter dApp URL" value="https://pancakeswap.finance" />
           <div class="btn-row">
-            <button type="button" onclick="openDapp('inline')">Inline Box</button>
-            <button type="button" onclick="openDapp('fullscreen')">Full Screen</button>
-            <button type="button" class="secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
+            <button type="button" class="ui-btn" onclick="openDapp('inline')">Inline Box</button>
+            <button type="button" class="ui-btn" onclick="openDapp('fullscreen')">Full Screen</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
           </div>
           <div class="inline-scroll">
             <iframe id="dappFrame" style="display:none;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
@@ -282,7 +303,7 @@
           <div class="flex items-center gap-2">
             <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
             <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
-            <button id="btn-stop-timer-sell" type="button" disabled class="danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
+            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
           </div>
         </div>
         <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
@@ -300,10 +321,10 @@
             <strong class="text-sm">Mode &amp; Swap Controls</strong>
             <span id="active-mode-badge" class="badge ml-2">MANUAL</span>
           </div>
-          <div class="flex gap-2">
-            <button id="mode-manual-btn" type="button" class="emerald" onclick="setExecMode('manual')">Manual</button>
-            <button id="mode-auto-btn" type="button" class="secondary" onclick="setExecMode('auto')">Automatic Stages</button>
-            <button type="button" class="secondary" onclick="syncLiveTrendingTokens()">Sync 24h Tokens</button>
+          <div class="flex flex-wrap gap-2">
+            <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
+            <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
+            <button id="btn-sync-24h" type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">Sync 24h &amp; Stocks</button>
           </div>
         </div>
 
@@ -352,20 +373,20 @@
             Engine: <strong id="selected-engine-label" class="text-amber-300">—</strong>
           </div>
           <div class="btn-row">
-            <button id="btn-manual-buy" type="button" class="emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
-            <button id="btn-manual-sell" type="button" onclick="handleManualSell()">Sell Back (To → From)</button>
-            <button id="btn-settle-rh-to-poly-usdc" type="button" class="secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+            <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
+            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
           </div>
         </div>
 
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="btn-row">
-            <button id="btn-run-s1a" type="button" class="stage-auto-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base</button>
-            <button id="btn-run-s1b" type="button" class="stage-auto-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B: BSC 24h</button>
-            <button id="btn-run-s2a" type="button" class="stage-auto-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex</button>
-            <button id="btn-run-s2b" type="button" class="stage-auto-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood</button>
-            <button id="btn-run-s2c" type="button" class="stage-auto-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks</button>
-            <button id="btn-run-auto" type="button" class="emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2C)</button>
+            <button id="btn-run-s1a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base</button>
+            <button id="btn-run-s1b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B: BSC 24h</button>
+            <button id="btn-run-s2a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex</button>
+            <button id="btn-run-s2b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood</button>
+            <button id="btn-run-s2c" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks</button>
+            <button id="btn-run-auto" type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2C)</button>
           </div>
         </div>
       </div>
@@ -374,10 +395,10 @@
         <div class="flex flex-wrap justify-between items-center gap-2">
           <strong class="text-sm">Wrap / Unwrap Native Gas</strong>
           <div class="btn-row !mt-0">
-            <button type="button" class="wrap-chain-btn emerald" data-wrap-chain="56" onclick="setWrapChain(56)">BSC (56)</button>
-            <button type="button" class="wrap-chain-btn secondary" data-wrap-chain="137" onclick="setWrapChain(137)">Polygon (137)</button>
-            <button type="button" class="wrap-chain-btn secondary" data-wrap-chain="4663" onclick="setWrapChain(4663)">RH (4663)</button>
-            <button type="button" class="wrap-chain-btn secondary" data-wrap-chain="1" onclick="setWrapChain(1)">ETH (1)</button>
+            <button type="button" class="ui-btn ui-btn-emerald wrap-chain-btn" data-wrap-chain="56" onclick="setWrapChain(56)">BSC (56)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="137" onclick="setWrapChain(137)">Polygon (137)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="4663" onclick="setWrapChain(4663)">RH (4663)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="1" onclick="setWrapChain(1)">ETH (1)</button>
           </div>
         </div>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end text-xs font-mono">
@@ -388,28 +409,41 @@
           </div>
           <div>
             <div class="btn-row !mt-0 !mb-1">
-              <button id="wrap-dir-wrap" type="button" class="secondary" onclick="setWrapDir('wrap')">Wrap</button>
-              <button id="wrap-dir-unwrap" type="button" class="secondary" onclick="setWrapDir('unwrap')">Unwrap</button>
+              <button id="wrap-dir-wrap" type="button" class="ui-btn ui-btn-emerald" onclick="setWrapDir('wrap')">Wrap</button>
+              <button id="wrap-dir-unwrap" type="button" class="ui-btn ui-btn-secondary" onclick="setWrapDir('unwrap')">Unwrap</button>
             </div>
             <label id="wrap-amount-label" for="wrap-amount" class="text-slate-400">BNB Amount</label>
             <input id="wrap-amount" type="text" placeholder="0.001" class="!mb-0" />
           </div>
           <div>
-            <button id="btn-wrap-execute" type="button" class="emerald w-full" onclick="handleWrapClick()">Wrap BNB → WBNB</button>
+            <button id="btn-wrap-execute" type="button" class="ui-btn ui-btn-emerald w-full" onclick="handleWrapClick()">Wrap BNB → WBNB</button>
           </div>
         </div>
       </div>
 
       <div id="manual-tokens-section" class="card space-y-3">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <strong class="text-sm">Swapable Tokens (To Token)</strong>
-          <div class="btn-row !mt-0">
-            <button type="button" class="cat-tab emerald" data-cat="all" onclick="setCategory('all')">All</button>
-            <button type="button" class="cat-tab secondary" data-cat="base" onclick="setCategory('base')">Base</button>
-            <button type="button" class="cat-tab secondary" data-cat="nonbase" onclick="setCategory('nonbase')">24h / Stocks</button>
-            <button type="button" class="cat-tab secondary" data-cat="forex" onclick="setCategory('forex')">Forex</button>
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <strong class="text-sm">Swapable Tokens (To Token)</strong>
+            <div class="btn-row !mt-0">
+              <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
+              <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="base" onclick="setCategory('base')">Base</button>
+              <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="nonbase" onclick="setCategory('nonbase')">24h Trending</button>
+              <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="stocks" onclick="setCategory('stocks')">Tokenised Stocks</button>
+              <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="forex" onclick="setCategory('forex')">Forex</button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
+            <span class="text-xs font-mono text-slate-400">Chain Filter:</span>
+            <button type="button" class="ui-btn ui-btn-emerald chain-tab" data-chain="all" onclick="setChainFilter('all')">All Chains</button>
+            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="56" onclick="setChainFilter(56)">BSC (56)</button>
+            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="137" onclick="setChainFilter(137)">Polygon (137)</button>
+            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="4663" onclick="setChainFilter(4663)">Robinhood (4663)</button>
+            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="1" onclick="setChainFilter(1)">Ethereum (1)</button>
           </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
             <thead class="text-slate-400 font-mono border-b border-slate-800">
@@ -430,7 +464,7 @@
       <div class="card space-y-2">
         <div class="flex justify-between items-center text-xs font-mono">
           <span>P&amp;L: <strong id="pnl-trade-count">0 / 0</strong> · Last: <strong id="pnl-last-delta">0.000000</strong> · Total: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> (<span id="pnl-last-note">No trades yet</span>)</span>
-          <button type="button" class="secondary" onclick="resetPnl()">Reset P&amp;L</button>
+          <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
           <div>[SYSTEM] Merged ROTON Wallet &amp; Trading Suite ready.</div>
@@ -441,9 +475,9 @@
 
   <div id="fullBrowserModal" class="modal-overlay">
     <div class="modal-bar">
-      <button type="button" class="danger" onclick="closeFullBrowser()">✕ Back</button>
+      <button type="button" class="ui-btn ui-btn-danger" onclick="closeFullBrowser()">✕ Back</button>
       <input id="modalUrlInput" placeholder="https://..." />
-      <button type="button" onclick="reloadFullBrowser()">Go</button>
+      <button type="button" class="ui-btn" onclick="reloadFullBrowser()">Go</button>
     </div>
     <div class="modal-scroll-wrap">
       <iframe id="fullDappFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
@@ -455,7 +489,6 @@
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const KS_BASE_URL = "https://aggregator-api.kyberswap.com";
     const CG_ONCHAIN_BASE = "https://api.coingecko.com/api/v3/onchain";
-    const CG_PUBLIC_BASE = "https://api.coingecko.com/api/v3";
     const DEXSCREENER_SEARCH_BASE = "https://api.dexscreener.com/latest/dex/search";
     const GT_PUBLIC_BASE = "https://api.geckoterminal.com/api/v2";
 
@@ -603,8 +636,21 @@
       { id: "to-poly-wpol", category: "base", symbol: "WPOL", address: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", decimals: 18, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2" },
       { id: "to-rh-arrow", category: "nonbase", symbol: "ARROW", address: "0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03", decimals: 18, chainId: 4663, poolAddress: "0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53" },
       { id: "to-poly-jpyc", category: "forex", symbol: "JPYC", address: "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", decimals: 18, chainId: 137, poolAddress: "0xf31aead34d7f7652badc72dfec7d6f4cb6019c98" },
-      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x259803fca7b5e6676b514df306e3eeee8cbf17ca" }
+      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x259803fca7b5e6676b514df306e3eeee8cbf17ca" },
+      { id: "to-eth-usdc", category: "base", symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6, chainId: 1, poolAddress: "" }
     ];
+
+    const TOKENIZED_STOCK_TICKER_RE = /^(GOOGLX|AAPLX|NVDAX|TSLAX|MSFTX|AMZNX|METAX|COINX|MSTRX|SPYX|QQQX|HOODX|NFLXX|PLTRX|BRK\.BX|BGOOGL|BAAPL|BNVDA|BTSLA|BMSFT|BAMZN|BMETA|BCOIN|BMSTR|CSPX|IB01|GOOGLON|AAPLON|NVDAON|TSLAON|MSFTON|AMZNON|METAON)$/i;
+
+    function isDynamicTokenizedStock(symbol, name) {
+      const sym = String(symbol || "").trim().toUpperCase();
+      const full = `${sym} ${String(name || "")}`.toLowerCase();
+      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return false;
+      if (TOKENIZED_STOCK_TICKER_RE.test(sym)) return true;
+      if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity/i.test(full)) return true;
+      if (/^[A-Z]{2,5}(?:X|ON|B)$/.test(sym)) return true;
+      return false;
+    }
 
     const ERC20_ABI = [
       "function balanceOf(address owner) view returns (uint256)",
@@ -622,11 +668,6 @@
     const ROTON_ROUTER_ABI = [
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)"
     ];
-    const UNISWAP_V2_PAIR_ABI = [
-      "function getReserves() view returns (uint112 reserve0, uint112 reserve1, uint32 blockTimestampLast)",
-      "function token0() view returns (address)",
-      "function token1() view returns (address)"
-    ];
 
     let activeNetIndex = 0;
     let provider = null;
@@ -637,6 +678,7 @@
 
     let execMode = "manual";
     let activeCategory = "all";
+    let activeChainFilter = "all";
     let wrapChainId = 56;
     let wrapDirection = "wrap";
     let selectedFromToken = WALLET_FROM_TOKENS[0];
@@ -661,6 +703,16 @@
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...BASE_TO_TOKENS, ...dynamicTrendingTokens];
 
+    async function fetchWithTimeout(url, opts = {}, timeoutMs = 4500) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...opts, signal: ctrl.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     function setStatus(msg) {
       document.getElementById("statusBox").style.display = "block";
       document.getElementById("statusText").textContent = msg;
@@ -680,8 +732,8 @@
       const isWallet = view === "wallet";
       document.getElementById("wallet-view").style.display = isWallet ? "grid" : "none";
       document.getElementById("trade-view").style.display = isWallet ? "none" : "block";
-      document.getElementById("tab-wallet-btn").className = isWallet ? "emerald" : "secondary";
-      document.getElementById("tab-trade-btn").className = isWallet ? "secondary" : "emerald";
+      document.getElementById("tab-wallet-btn").className = isWallet ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      document.getElementById("tab-trade-btn").className = isWallet ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
       if (!isWallet) {
         syncFromDropdownAndSummary();
         renderWrapUi();
@@ -759,13 +811,10 @@
       }
     }
 
-
     function applyModeUI() {
-  setExecMode(execMode);
-}
+      setExecMode(execMode);
+    }
 
-
-    
     async function initApp() {
       if (typeof ethers === "undefined") {
         setStatus("Error: ethers.js library failed to load.");
@@ -1107,14 +1156,23 @@
       document.getElementById("manual-panel").style.display = isAuto ? "none" : "block";
       document.getElementById("manual-tokens-section").style.display = isAuto ? "none" : "block";
       document.getElementById("auto-panel").style.display = isAuto ? "block" : "none";
-      document.getElementById("mode-manual-btn").className = isAuto ? "secondary" : "emerald";
-      document.getElementById("mode-auto-btn").className = isAuto ? "emerald" : "secondary";
+      document.getElementById("mode-manual-btn").className = isAuto ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
+      document.getElementById("mode-auto-btn").className = isAuto ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
     }
 
     function setCategory(cat) {
       activeCategory = cat;
       document.querySelectorAll(".cat-tab").forEach(btn => {
-        btn.className = btn.dataset.cat === cat ? "cat-tab emerald" : "cat-tab secondary";
+        btn.className = btn.dataset.cat === cat ? "ui-btn ui-btn-emerald cat-tab" : "ui-btn ui-btn-secondary cat-tab";
+      });
+      renderTable();
+    }
+
+    function setChainFilter(chainVal) {
+      activeChainFilter = chainVal === "all" ? "all" : Number(chainVal);
+      document.querySelectorAll(".chain-tab").forEach(btn => {
+        const isMatch = String(btn.dataset.chain) === String(activeChainFilter);
+        btn.className = isMatch ? "ui-btn ui-btn-emerald chain-tab" : "ui-btn ui-btn-secondary chain-tab";
       });
       renderTable();
     }
@@ -1122,7 +1180,7 @@
     function setWrapChain(cid) {
       wrapChainId = cid;
       document.querySelectorAll(".wrap-chain-btn").forEach(btn => {
-        btn.className = Number(btn.dataset.wrapChain) === cid ? "wrap-chain-btn emerald" : "wrap-chain-btn secondary";
+        btn.className = Number(btn.dataset.wrapChain) === cid ? "ui-btn ui-btn-emerald wrap-chain-btn" : "ui-btn ui-btn-secondary wrap-chain-btn";
       });
       renderWrapUi();
     }
@@ -1144,6 +1202,8 @@
       document.getElementById("btn-wrap-execute").textContent = wrapDirection === "wrap"
         ? `Wrap ${meta.nativeSymbol} → ${meta.wrappedSymbol}`
         : `Unwrap ${meta.wrappedSymbol} → ${meta.nativeSymbol}`;
+      document.getElementById("wrap-dir-wrap").className = wrapDirection === "wrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      document.getElementById("wrap-dir-unwrap").className = wrapDirection === "unwrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
     }
 
     async function wrapNativeOnChain(chainId, amountWei) {
@@ -1221,7 +1281,7 @@
       if (selectedToToken) {
         document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId].name})`;
         document.getElementById("selected-engine-label").textContent =
-          selectedToToken.chainId !== 4663 && validAddr(selectedToToken.poolAddress) && validAddr(CHAIN_META[selectedToToken.chainId]?.rotonRouter)
+          selectedToToken.chainId !== 4663 && !selectedToToken.isStock && validAddr(selectedToToken.poolAddress) && validAddr(CHAIN_META[selectedToToken.chainId]?.rotonRouter)
             ? "RotonRouter"
             : "KyberSwap";
       }
@@ -1236,19 +1296,44 @@
       logMsg(`[TO TOKEN] Selected ${found.symbol} on ${CHAIN_META[found.chainId].name}.`);
     }
 
+    function matchesCategory(t) {
+      const isStock = Boolean(t.isStock) || isDynamicTokenizedStock(t.symbol, t.name || "");
+      if (activeCategory === "all") return true;
+      if (activeCategory === "stocks") return isStock;
+      if (activeCategory === "nonbase") return t.category === "nonbase" && !isStock;
+      return t.category === activeCategory;
+    }
+
     function renderTable() {
       const tbody = document.getElementById("token-table-body");
-      const rows = getAllToTokens().filter(t => activeCategory === "all" || t.category === activeCategory);
+      const rows = getAllToTokens().filter(t => {
+        const chainOk = activeChainFilter === "all" || Number(t.chainId) === Number(activeChainFilter);
+        return chainOk && matchesCategory(t);
+      });
+
+      if (!rows.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-4 text-center text-slate-400 font-mono">
+              No tokens match the selected chain/category filter. Click "Sync 24h &amp; Stocks" or switch filters.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
       tbody.innerHTML = rows.map(t => {
-        const useRoton = t.chainId !== 4663 && validAddr(t.poolAddress) && validAddr(CHAIN_META[t.chainId]?.rotonRouter);
+        const isStock = Boolean(t.isStock) || isDynamicTokenizedStock(t.symbol, t.name || "");
+        const useRoton = t.chainId !== 4663 && !isStock && validAddr(t.poolAddress) && validAddr(CHAIN_META[t.chainId]?.rotonRouter);
+        const catBadge = isStock ? "STOCK · 24H" : t.trending ? "24H" : t.category.toUpperCase();
         return `
           <tr>
-            <td class="py-2 pr-2 font-mono text-[11px] text-cyan-300">${t.trending ? "24H" : t.category.toUpperCase()}</td>
+            <td class="py-2 pr-2 font-mono text-[11px] ${isStock ? "text-fuchsia-300" : "text-cyan-300"}">${catBadge}</td>
             <td class="py-2 pr-2 font-semibold">${t.symbol}</td>
             <td class="py-2 pr-2 font-mono">${CHAIN_META[t.chainId].name} (${t.chainId})</td>
             <td class="py-2 pr-2 font-mono ${useRoton ? "text-emerald-400" : "text-sky-400"}">${useRoton ? "RotonRouter" : "KyberSwap"}</td>
             <td class="py-2 pr-2 font-mono text-slate-400">${t.poolAddress ? t.poolAddress.slice(0, 8) + "…" : "Auto"}</td>
-            <td class="py-2"><button type="button" onclick="selectToTokenById('${t.id}')">Select</button></td>
+            <td class="py-2"><button type="button" class="ui-btn" onclick="selectToTokenById('${t.id}')">Select</button></td>
           </tr>
         `;
       }).join("");
@@ -1275,12 +1360,12 @@
         amountIn: amountInWei.toString(),
         to: ownerAddr
       });
-      const qRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/routes?${qs.toString()}`, { headers });
+      const qRes = await fetchWithTimeout(`${KS_BASE_URL}/${slug}/api/v1/routes?${qs.toString()}`, { headers }, 8000);
       const qJson = await qRes.json();
       if (!qRes.ok || qJson?.code || !qJson?.data?.routeSummary) {
         throw new Error(qJson?.message || `No KyberSwap route on ${slug}`);
       }
-      const bRes = await fetch(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
+      const bRes = await fetchWithTimeout(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
         method: "POST",
         headers,
         body: JSON.stringify({
@@ -1289,7 +1374,7 @@
           recipient: ownerAddr,
           slippageTolerance: 150
         })
-      });
+      }, 8000);
       const bJson = await bRes.json();
       if (!bRes.ok || bJson?.code || !bJson?.data?.routerAddress) {
         throw new Error(bJson?.message || `KyberSwap build failed on ${slug}`);
@@ -1338,7 +1423,8 @@
       const amountInWei = ethers.parseUnits(amountStr, srcDec);
       if (amountInWei <= 0n) throw new Error("Amount must be greater than 0.");
 
-      const canUseRoton = !forceKyber && chainId !== 4663 && validAddr(toTok.poolAddress) && validAddr(CHAIN_META[chainId]?.rotonRouter);
+      const isStock = Boolean(toTok.isStock) || isDynamicTokenizedStock(toTok.symbol, toTok.name || "");
+      const canUseRoton = !forceKyber && !isStock && chainId !== 4663 && validAddr(toTok.poolAddress) && validAddr(CHAIN_META[chainId]?.rotonRouter);
       let txHash;
       if (canUseRoton) {
         try {
@@ -1385,12 +1471,49 @@
     }
 
     async function syncLiveTrendingTokens() {
+      logMsg("[24H SYNC] Syncing 24h BSC Trending, BSC Tokenised Stocks, and Robinhood Trending...");
       const discovered = [];
       const seen = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
+
+      const stockSearchTerms = ["xstock", "ondo", "nvdaon", "tslaon", "aaplon", "googlon", "tslax", "nvdax", "aaplx", "mstron"];
+      for (const q of stockSearchTerms) {
+        try {
+          const dsRes = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`, {}, 4500);
+          if (!dsRes.ok) continue;
+          const dsJson = await dsRes.json();
+          for (const pair of dsJson?.pairs || []) {
+            if (String(pair?.chainId || "").toLowerCase() !== "bsc") continue;
+            const tokenAddr = pair?.baseToken?.address;
+            const poolAddr = pair?.pairAddress;
+            const symbol = String(pair?.baseToken?.symbol || "").trim();
+            const name = String(pair?.baseToken?.name || "").trim();
+            const liqUsd = Number(pair?.liquidity?.usd || 0);
+            if (!validAddr(tokenAddr) || !symbol || liqUsd < 1000) continue;
+            if (!isDynamicTokenizedStock(symbol, name)) continue;
+            const k = keyFor(56, tokenAddr);
+            if (seen.has(k)) continue;
+            seen.add(k);
+            discovered.push({
+              id: "ds-bsc-stock-" + tokenAddr.slice(2, 10).toLowerCase(),
+              category: "nonbase",
+              trending: true,
+              isStock: true,
+              name,
+              symbol: symbol.toUpperCase(),
+              address: normAddr(tokenAddr),
+              decimals: 18,
+              chainId: 56,
+              poolAddress: validAddr(poolAddr) ? normAddr(poolAddr) : ""
+            });
+          }
+        } catch (_) {}
+        if (discovered.filter(d => d.chainId === 56 && d.isStock).length >= 10) break;
+      }
+
       try {
-        const res = await fetch(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?duration=24h&include=base_token`, {
+        const res = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?duration=24h&include=base_token`, {
           headers: { Accept: "application/json;version=20230203" }
-        });
+        }, 5000);
         if (res.ok) {
           const json = await res.json();
           const incMap = new Map();
@@ -1401,14 +1524,18 @@
             const baseAttr = incMap.get(baseId) || {};
             const addr = baseAttr.address || (baseId ? baseId.replace(/^bsc_/i, "") : null);
             const sym = (baseAttr.symbol || attr.name?.split("/")[0] || "").trim().toUpperCase();
+            const name = String(baseAttr.name || attr.name || "").trim();
             if (!validAddr(addr) || !sym) continue;
             const k = keyFor(56, addr);
             if (seen.has(k)) continue;
             seen.add(k);
+            const stockFlag = isDynamicTokenizedStock(sym, name);
             discovered.push({
               id: "gt-bsc-" + addr.slice(2, 10).toLowerCase(),
               category: "nonbase",
               trending: true,
+              isStock: stockFlag,
+              name,
               symbol: sym,
               address: normAddr(addr),
               decimals: Number(baseAttr.decimals ?? 18),
@@ -1418,8 +1545,43 @@
           }
         }
       } catch (_) {}
-      dynamicTrendingTokens = discovered.slice(0, 8);
-      logMsg(`[24H SYNC] Loaded ${dynamicTrendingTokens.length} trending tokens.`);
+
+      try {
+        const rhRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?duration=24h&include=base_token`, {
+          headers: { Accept: "application/json;version=20230203" }
+        }, 5000);
+        if (rhRes.ok) {
+          const rhJson = await rhRes.json();
+          const incMap = new Map();
+          (rhJson.included || []).forEach(inc => incMap.set(inc.id, inc.attributes || {}));
+          for (const pool of rhJson.data || []) {
+            const attr = pool.attributes || {};
+            const baseId = pool.relationships?.base_token?.data?.id;
+            const baseAttr = incMap.get(baseId) || {};
+            const addr = baseAttr.address || (baseId ? baseId.replace(/^robinhood_/i, "") : null);
+            const sym = (baseAttr.symbol || attr.name?.split("/")[0] || "").trim().toUpperCase();
+            if (!validAddr(addr) || !sym || addr.toLowerCase() === RH_EXIT_TOKEN.address.toLowerCase()) continue;
+            const k = keyFor(4663, addr);
+            if (seen.has(k)) continue;
+            seen.add(k);
+            discovered.push({
+              id: "gt-rh-" + addr.slice(2, 10).toLowerCase(),
+              category: "nonbase",
+              trending: true,
+              isStock: false,
+              symbol: sym,
+              address: normAddr(addr),
+              decimals: Number(baseAttr.decimals ?? 18),
+              chainId: 4663,
+              poolAddress: validAddr(attr.address) ? normAddr(attr.address) : ""
+            });
+          }
+        }
+      } catch (_) {}
+
+      dynamicTrendingTokens = discovered.slice(0, 20);
+      const stockCount = dynamicTrendingTokens.filter(t => t.isStock).length;
+      logMsg(`[24H SYNC] Loaded ${dynamicTrendingTokens.length} tokens (${stockCount} tokenised stocks).`);
       renderTable();
     }
 
@@ -1436,7 +1598,7 @@
 
     async function runStage1BBscNonBaseAndStocks() {
       if (!dynamicTrendingTokens.length) await syncLiveTrendingTokens();
-      const target = dynamicTrendingTokens[0] || BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
+      const target = dynamicTrendingTokens.find(t => t.chainId === 56 && !t.isStock) || BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
       const amt = (document.getElementById("trade-amount").value || "0.0001").trim();
       const bscWbnb = WALLET_FROM_TOKENS.find(t => t.id === "from-bsc-wbnb");
       await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: amt, waitReceipt: true });
@@ -1459,7 +1621,7 @@
 
     async function runStage2BRobinhoodLoop() {
       const amt = (document.getElementById("rh-weth-amount").value || "0.00005").trim();
-      const rhTarget = BASE_TO_TOKENS.find(t => t.id === "to-rh-arrow");
+      const rhTarget = dynamicTrendingTokens.find(t => t.chainId === 4663) || BASE_TO_TOKENS.find(t => t.id === "to-rh-arrow");
       await runSwap({ fromTok: RH_EXIT_TOKEN, toTok: rhTarget, amountStr: amt, waitReceipt: true, forceKyber: true });
       await holdWithPriceAndStopTimer(provider, rhTarget);
       if (document.getElementById("chk-auto-sellback").checked) {
@@ -1468,9 +1630,10 @@
     }
 
     async function runStage2CBscTokenisedStocks() {
+      if (!dynamicTrendingTokens.length) await syncLiveTrendingTokens();
       const amt = (document.getElementById("eth-weth-amount").value || "0.00004").trim();
       const bscWbnb = WALLET_FROM_TOKENS.find(t => t.id === "from-bsc-wbnb");
-      const target = dynamicTrendingTokens[1] || BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
+      const target = dynamicTrendingTokens.find(t => t.chainId === 56 && t.isStock) || BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
       await runSwap({ fromTok: bscWbnb, toTok: target, amountStr: amt, waitReceipt: true, forceKyber: true });
     }
 
