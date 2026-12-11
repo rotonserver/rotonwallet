@@ -156,7 +156,6 @@
     .modal-scroll-wrap { flex: 1; width: 100%; overflow: auto; }
     .modal-scroll-wrap iframe { width: 100%; height: 100%; border: none; border-radius: 0; }
     .error-text { color: #f87171; font-size: 12px; margin-top: 4px; }
-    /* Gemini AI Copilot Drawer / Panel */
     .gemini-chat-box {
       max-height: 260px;
       overflow-y: auto;
@@ -1092,28 +1091,23 @@
     }
 
     function updateTradeInputUsdHints() {
-      // 1A/1B BSC or active From token USD value
       const amtBsc = parseFloat(document.getElementById("trade-amount")?.value || "0") || 0;
       const fromPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap.WBNB || 600;
       const bscUsdEl = document.getElementById("usd-est-bsc");
       if (bscUsdEl) bscUsdEl.textContent = `≈ $${(amtBsc * fromPrice).toFixed(4)}`;
 
-      // 2A Poly USDC
       const amtPoly = parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0;
       const polyUsdEl = document.getElementById("usd-est-poly");
       if (polyUsdEl) polyUsdEl.textContent = `≈ $${(amtPoly * (usdPriceMap.USDC || 1)).toFixed(4)}`;
 
-      // 2B RH WETH/ETH
       const amtRh = parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0;
       const rhUsdEl = document.getElementById("usd-est-rh");
       if (rhUsdEl) rhUsdEl.textContent = `≈ $${(amtRh * (usdPriceMap.WETH || 2000)).toFixed(4)}`;
 
-      // 2C BSC Stock Amt (in WBNB/USDT)
       const amt2c = parseFloat(document.getElementById("eth-weth-amount")?.value || "0") || 0;
       const ethUsdEl = document.getElementById("usd-est-eth");
       if (ethUsdEl) ethUsdEl.textContent = `≈ $${(amt2c * (usdPriceMap.WBNB || 600)).toFixed(4)}`;
 
-      // Manual Summary USD Label (never raw Wei!)
       const sumUsdEl = document.getElementById("summary-usd-label");
       if (sumUsdEl) {
         const activeAmt = selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === "USDC"
@@ -1405,7 +1399,6 @@
       if (!tok) return;
       selectedToToken = tok;
 
-      // Auto-align From token to the same chain if needed
       if (selectedFromToken.chainId !== tok.chainId) {
         const matchIdx = WALLET_FROM_TOKENS.findIndex(f => f.chainId === tok.chainId);
         if (matchIdx >= 0) {
@@ -1518,7 +1511,6 @@
       const seenAddrs = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
 
       try {
-        // 1. Fetch Tokenised Stocks via DexScreener search (Ondo / xStocks on BSC & Polygon)
         for (const query of ["GOOGLON", "AAPLON", "NVDAON", "TSLAON", "xStock"]) {
           const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(query)}`, {}, 5000);
           if (!res.ok) continue;
@@ -1550,7 +1542,6 @@
           }
         }
 
-        // 2. Fetch 24h trending pools on BSC via GeckoTerminal
         const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?page=1`, {}, 5000);
         if (gtRes.ok) {
           const gtJson = await gtRes.json();
@@ -1650,7 +1641,6 @@
           if (activeHoldSession) activeHoldSession.remaining = Math.max(0, remaining);
           document.getElementById("hm-timer").textContent = `${Math.max(0, remaining)}s`;
 
-          // Poll live USD price every 3 seconds to evaluate Target Gain %
           if (tickCount % 3 === 0 && entryPrice > 0) {
             const livePrice = await fetchLiveTokenPriceUsd(tokenObj.chainId, tokenObj.address, tokenObj.symbol);
             if (livePrice > 0) {
@@ -1723,7 +1713,7 @@
           routeSummary,
           sender,
           recipient: sender,
-          slippageTolerance: 150 // 1.5%
+          slippageTolerance: 150
         })
       }, 7000);
       const buildJson = await buildRes.json();
@@ -1757,7 +1747,6 @@
       const cleanAmt = String(humanAmountStr).trim();
       if (!cleanAmt || Number(cleanAmt) <= 0) throw new Error("Swap amount must be greater than 0.");
 
-      // Convert human-readable token amount strictly using resolved decimals (never raw Wei input)
       const rawAmountInWei = ethers.parseUnits(cleanAmt, decIn);
       const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
       const usdEst = Number(cleanAmt) * unitPriceUsd;
@@ -1770,7 +1759,6 @@
       const owner = await signer.getAddress();
       const balBefore = outContract ? await outContract.balanceOf(owner) : await pub.getBalance(owner);
 
-      // Try RotonRouter swapDirect first if poolAddress + rotonRouter are available and tokenIn is ERC-20
       const canUseRotonRouter = Boolean(
         meta.rotonRouter &&
         validAddr(toToken.poolAddress) &&
