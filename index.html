@@ -238,75 +238,72 @@
       </form>
     </div>
 
+    <style>
+      .roton-apk-box {
+        display: inline-flex;
+        flex-direction: column;
+        gap: 8px;
+        padding: 14px 16px;
+        margin: 12px 0;
+        border-radius: 12px;
+        background: #0f172a;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        color: #e2e8f0;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
 
-<style>
-  .roton-apk-box {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 14px 16px;
-    margin: 12px 0;
-    border-radius: 12px;
-    background: #0f172a;
-    border: 1px solid rgba(16, 185, 129, 0.35);
-    color: #e2e8f0;
-    font-family: system-ui, -apple-system, sans-serif;
-  }
+      .roton-apk-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px 18px;
+        border-radius: 8px;
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: #020617;
+        font-weight: 700;
+        font-size: 0.95rem;
+        text-decoration: none;
+        transition: transform 0.15s ease, filter 0.15s ease;
+      }
 
-  .roton-apk-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 10px 18px;
-    border-radius: 8px;
-    background: linear-gradient(135deg, #10b981, #059669);
-    color: #020617;
-    font-weight: 700;
-    font-size: 0.95rem;
-    text-decoration: none;
-    transition: transform 0.15s ease, filter 0.15s ease;
-  }
+      .roton-apk-btn:hover {
+        filter: brightness(1.08);
+        transform: translateY(-1px);
+      }
 
-  .roton-apk-btn:hover {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-  }
+      .roton-apk-meta,
+      .roton-apk-sha {
+        margin: 0;
+        font-size: 0.8rem;
+        color: #94a3b8;
+        word-break: break-all;
+      }
 
-  .roton-apk-meta,
-  .roton-apk-sha {
-    margin: 0;
-    font-size: 0.8rem;
-    color: #94a3b8;
-    word-break: break-all;
-  }
+      .roton-apk-box code {
+        color: #fbbf24;
+        background: rgba(15, 23, 42, 0.9);
+        padding: 2px 5px;
+        border-radius: 4px;
+      }
+    </style>
 
-  .roton-apk-box code {
-    color: #fbbf24;
-    background: rgba(15, 23, 42, 0.9);
-    padding: 2px 5px;
-    border-radius: 4px;
-  }
-</style>
+    <div class="roton-apk-box">
+      <a
+        href="https://github.com/rotonserver/rotonwallet/raw/main/RotonWallet-signed.apk"
+        class="roton-apk-btn"
+        download="RotonWallet-signed.apk"
+        rel="noopener noreferrer"
+      >
+        Download Roton Wallet (Android APK)
+      </a>
+      <p class="roton-apk-meta">
+        Package: <code>store.roton.wallet</code> · Enable <strong>Install unknown apps</strong> in your browser/file manager if prompted.
+      </p>
+      <p class="roton-apk-sha">
+        SHA-256: <code>b2a4bda9205c713a273393b16c4d4e67ecbfcb3fb85a62e2540b115900d46314</code>
+      </p>
+    </div>
 
-<div class="roton-apk-box">
-  <a
-    href="https://github.com/rotonserver/rotonwallet/raw/main/RotonWallet-signed.apk"
-    class="roton-apk-btn"
-    download="RotonWallet-signed.apk"
-    rel="noopener noreferrer"
-  >
-    Download Roton Wallet (Android APK)
-  </a>
-  <p class="roton-apk-meta">
-    Package: <code>store.roton.wallet</code> · Enable <strong>Install unknown apps</strong> in your browser/file manager if prompted.
-  </p>
-  <p class="roton-apk-sha">
-    SHA-256: <code>b2a4bda9205c713a273393b16c4d4e67ecbfcb3fb85a62e2540b115900d46314</code>
-  </p>
-</div>
-
-
-    
     <!-- ==================== WALLET & DAPP VIEW ==================== -->
     <div id="wallet-view" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <div>
@@ -767,7 +764,7 @@
       { id: "to-poly-wpol", category: "base", symbol: "WPOL", address: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", decimals: 18, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2" },
       { id: "to-rh-arrow", category: "nonbase", symbol: "ARROW", address: "0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03", decimals: 18, chainId: 4663, poolAddress: "0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53" },
       { id: "to-poly-jpyc", category: "forex", symbol: "JPYC", address: "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", decimals: 18, chainId: 137, poolAddress: "0xf31aead34d7f7652badc72dfec7d6f4cb6019c98" },
-      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x4e3cd5149f25a7b05e31253324ceb7e0a17dfddd5e3b2d287d2508cd6fc73a88" },
+      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x259803fca7b5e6676b514df306e3eeee8cbf17ca" },
       { id: "to-eth-usdc", category: "base", symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6, chainId: 1, poolAddress: "" }
     ];
 
@@ -1741,7 +1738,7 @@
       });
     }
 
-    // ==================== CORE SWAP ENGINE (HUMAN-READABLE -> WEI -> KYBERSWAP / ROTONROUTER) ====================
+    // ==================== CORE SWAP ENGINE (BALANCE CHECK -> SIMULATION -> RECEIPT CHECK) ====================
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
       if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
       const owner = await signer.getAddress();
@@ -1750,14 +1747,38 @@
       if (allowance < rawAmountWei) {
         logMsg(`Approving ${symbol} spending cap for ${spender.slice(0, 8)}...`);
         const appTx = await erc20.approve(normAddr(spender), ethers.MaxUint256);
-        await appTx.wait();
+        const appReceipt = await appTx.wait();
+        if (!appReceipt || appReceipt.status === 0) {
+          throw new Error(`Approval transaction reverted on-chain: ${appTx.hash}`);
+        }
         logMsg(`Approved ${symbol} spending cap.`);
       }
+    }
+
+    async function checkFromTokenBalance(pub, owner, fromToken, rawAmountInWei, decIn) {
+      const isNative =
+        Boolean(fromToken.isNative) ||
+        !validAddr(fromToken.address) ||
+        fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+
+      const balWei = isNative
+        ? BigInt(await pub.getBalance(owner))
+        : BigInt(await new ethers.Contract(normAddr(fromToken.address), ERC20_ABI, pub).balanceOf(owner));
+
+      if (balWei < rawAmountInWei) {
+        const haveStr = Number(ethers.formatUnits(balWei, decIn)).toFixed(6);
+        const needStr = Number(ethers.formatUnits(rawAmountInWei, decIn)).toFixed(6);
+        throw new Error(
+          `Insufficient ${fromToken.symbol} on ${CHAIN_META[fromToken.chainId]?.name || fromToken.chainId}: have ${haveStr}, need ${needStr}`
+        );
+      }
+      return balWei;
     }
 
     async function executeKyberSwap(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
       const meta = CHAIN_META[chainId];
       if (!meta) throw new Error(`Unsupported KyberSwap chain ${chainId}`);
+      const pub = signer.provider;
       const slug = meta.slug;
       const clientId = document.getElementById("ks-client-id")?.value || "RotonBot";
       const sender = await signer.getAddress();
@@ -1790,14 +1811,26 @@
         throw new Error(buildJson?.message || "KyberSwap route build failed");
       }
 
-      const txReq = {
-        to: normAddr(buildJson.data.routerAddress || routerAddr),
+      const targetRouter = normAddr(buildJson.data.routerAddress || routerAddr);
+      const txValueWei = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase() ? rawAmountInWei : 0n;
+
+      await pub.call({
+        from: sender,
+        to: targetRouter,
         data: buildJson.data.data,
-        value: tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase() ? rawAmountInWei : 0n
-      };
-      const tx = await signer.sendTransaction(txReq);
+        value: txValueWei
+      });
+
+      const tx = await signer.sendTransaction({
+        to: targetRouter,
+        data: buildJson.data.data,
+        value: txValueWei
+      });
       logMsg(`Swap tx submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
       const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) {
+        throw new Error(`KyberSwap transaction reverted on-chain: ${tx.hash}`);
+      }
       return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0) };
     }
 
@@ -1810,6 +1843,7 @@
       const meta = CHAIN_META[chainId];
       const signer = await getSignerForChain(chainId);
       const pub = signer.provider;
+      const owner = await signer.getAddress();
 
       const decIn = await resolveTokenDecimals(pub, fromToken, fromToken.decimals ?? 18);
       const decOut = await resolveTokenDecimals(pub, toToken, toToken.decimals ?? 18);
@@ -1817,26 +1851,32 @@
       if (!cleanAmt || Number(cleanAmt) <= 0) throw new Error("Swap amount must be greater than 0.");
 
       const rawAmountInWei = ethers.parseUnits(cleanAmt, decIn);
+      await checkFromTokenBalance(pub, owner, fromToken, rawAmountInWei, decIn);
+
       const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
       const usdEst = Number(cleanAmt) * unitPriceUsd;
 
       logMsg(`Swapping ${cleanAmt} ${fromToken.symbol} (≈ $${usdEst.toFixed(4)}) → ${toToken.symbol} on ${meta.name}...`);
 
-      const outContract = validAddr(toToken.address) && toToken.address.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()
+      const isOutNative =
+        Boolean(toToken.isNative) ||
+        !validAddr(toToken.address) ||
+        toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const outContract = !isOutNative
         ? new ethers.Contract(normAddr(toToken.address), ERC20_ABI, pub)
         : null;
-      const owner = await signer.getAddress();
-      const balBefore = outContract ? await outContract.balanceOf(owner) : await pub.getBalance(owner);
+      const balBefore = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
 
       const canUseRotonRouter = Boolean(
         meta.rotonRouter &&
         validAddr(toToken.poolAddress) &&
         !fromToken.isNative &&
         fromToken.address.toLowerCase() !== NATIVE_SENTINEL.toLowerCase() &&
-        toToken.address.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()
+        !isOutNative
       );
 
       let usedEngine = "KyberSwap";
+      let receipt = null;
       if (canUseRotonRouter) {
         try {
           await ensureErc20Approval(signer, fromToken.address, meta.rotonRouter, rawAmountInWei, fromToken.symbol);
@@ -1846,20 +1886,41 @@
             normAddr(fromToken.address),
             normAddr(toToken.address),
             rawAmountInWei,
-            0n
+            1n
           );
           logMsg(`RotonRouter swapDirect tx: ${tx.hash}`);
-          await tx.wait();
+          receipt = await tx.wait();
+          if (!receipt || receipt.status === 0) {
+            throw new Error(`RotonRouter swapDirect reverted on-chain: ${tx.hash}`);
+          }
           usedEngine = "RotonRouter";
         } catch (routerErr) {
           logMsg(`RotonRouter fallback to KyberSwap: ${routerErr.shortMessage || routerErr.message}`);
-          await executeKyberSwap(signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol);
+          const kyberRes = await executeKyberSwap(
+            signer,
+            chainId,
+            fromToken.address,
+            toToken.address,
+            rawAmountInWei,
+            fromToken.symbol,
+            toToken.symbol
+          );
+          receipt = kyberRes.receipt;
         }
       } else {
-        await executeKyberSwap(signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol);
+        const kyberRes = await executeKyberSwap(
+          signer,
+          chainId,
+          fromToken.address,
+          toToken.address,
+          rawAmountInWei,
+          fromToken.symbol,
+          toToken.symbol
+        );
+        receipt = kyberRes.receipt;
       }
 
-      const balAfter = outContract ? await outContract.balanceOf(owner) : await pub.getBalance(owner);
+      const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
       const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
       const receivedHuman = ethers.formatUnits(receivedWei, decOut);
 
@@ -1868,7 +1929,7 @@
       renderPnl();
       await refreshAllBalances();
       logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received.`);
-      return { receivedWei, receivedHuman, decOut };
+      return { receipt, receivedWei, receivedHuman, decOut };
     }
 
     async function handleManualBuy() {
@@ -1913,7 +1974,7 @@
         const { provider: pub } = await getWorkingProvider(selectedToToken.chainId);
         const dec = await resolveTokenDecimals(pub, selectedToToken, selectedToToken.decimals ?? 18);
         const c = new ethers.Contract(normAddr(selectedToToken.address), ERC20_ABI, pub);
-        const rawBal = await c.balanceOf(active.baseWallet.address);
+        const rawBal = BigInt(await c.balanceOf(active.baseWallet.address));
         if (rawBal === 0n) {
           logMsg(`No ${selectedToToken.symbol} balance available to sell back.`, true);
           return;
@@ -1937,7 +1998,7 @@
         const { provider: pub } = await getWorkingProvider(4663);
         const arrowTok = BASE_TO_TOKENS.find(t => t.id === "to-rh-arrow");
         const c = new ethers.Contract(normAddr(arrowTok.address), ERC20_ABI, pub);
-        const bal = await c.balanceOf(active.baseWallet.address);
+        const bal = BigInt(await c.balanceOf(active.baseWallet.address));
         if (bal > 0n) {
           await executeUniversalSwap(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, 18));
         } else {
