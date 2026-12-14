@@ -603,7 +603,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Merged ROTON Wallet &amp; Trading Suite ready.</div>
+          <div>[SYSTEM] Corrected ROTON Wallet &amp; Trading Suite ready.</div>
         </div>
       </div>
     </div>
@@ -822,7 +822,6 @@
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
 
-    // Tracks both cumulative per-leg USD estimate deltas AND true round-trip token/USD P&L
     const pnlState = {
       swaps: 0,
       sellBacks: 0,
@@ -846,7 +845,7 @@
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...BASE_TO_TOKENS, ...dynamicTrendingTokens];
 
-    async function fetchWithTimeout(url, opts = {}, timeoutMs = 5500) {
+    async function fetchWithTimeout(url, opts = {}, timeoutMs = 4500) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
@@ -904,7 +903,11 @@
       for (const url of urls) {
         try {
           const p = new ethers.JsonRpcProvider(url, chainId, { staticNetwork: true });
-          await p.getBlockNumber();
+          await fetchWithTimeout(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] })
+          }, 3500);
           return { provider: p, rpcUrl: url };
         } catch (e) {
           lastErr = e;
@@ -991,24 +994,39 @@
       }
       if (activeIndex >= wallets.length) activeIndex = 0;
 
-      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc);
-      renderUI();
+      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
+
+      // Hydrate UI immediately without blocking on slow network calls
+      renderUI({ skipBalances: true });
       renderPnl();
       applyModeUI();
+      syncFromDropdownAndSummary();
+      renderWrapUi();
       renderTable();
       updateTradeInputUsdHints();
-      refreshLiveBaseUsdPrices().catch(() => {});
-      syncLiveTrendingTokens().catch(() => {});
+
+      const active = getActiveSavedWallet();
+      if (active) {
+        const addr = active.baseWallet.address;
+        document.getElementById("headerAddrBadge").textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      }
+
+      // Run background network/RPC syncs without blocking UI readiness
+      Promise.allSettled([
+        refreshAllBalances(),
+        refreshLiveBaseUsdPrices(),
+        syncLiveTrendingTokens()
+      ]).catch(() => {});
     }
 
     function switchNetwork() {
       activeNetIndex = Number(document.getElementById("networkSelect").value);
-      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc);
+      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
       setStatus("Switched to " + NETWORKS[activeNetIndex].name);
       renderUI();
     }
 
-    function renderUI() {
+    function renderUI(opts = {}) {
       const net = NETWORKS[activeNetIndex];
       document.getElementById("chainBadge").textContent = "Chain ID: " + net.chainId;
 
@@ -1033,7 +1051,7 @@
       }
 
       const addr = active.baseWallet.address;
-      badge.textContent = `${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      badge.textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
       if (signerLabel) signerLabel.textContent = `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`;
       document.getElementById("depositTitle").textContent = "Deposit Address (" + active.label + ")";
       document.getElementById("depositAddress").textContent = addr;
@@ -1049,7 +1067,9 @@
         document.getElementById("secretBtn").textContent = "Show Secret";
       }
 
-      refreshAllBalances();
+      if (!opts.skipBalances) {
+        refreshAllBalances();
+      }
     }
 
     function switchWallet() {
@@ -1060,7 +1080,7 @@
 
     function toggleSecret() {
       showSecret = !showSecret;
-      renderUI();
+      renderUI({ skipBalances: true });
     }
 
     function deleteCurrentWallet() {
@@ -1140,7 +1160,7 @@
       }
       const k = keyFor(chainId, tokenAddress);
       try {
-        const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(tokenAddress)}`, {}, 4500);
+        const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(tokenAddress)}`, {}, 4000);
         if (res.ok) {
           const data = await res.json();
           const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
@@ -1166,12 +1186,12 @@
         { chainId: 1, addr: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", syms: ["ETH", "WETH", "WETH Robinhood", "ETH Robinhood"] },
         { chainId: 137, addr: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", syms: ["POL", "WPOL"] }
       ];
-      for (const p of probes) {
+      await Promise.allSettled(probes.map(async (p) => {
         const price = await fetchLiveTokenPriceUsd(p.chainId, p.addr, p.syms[0]);
         if (price > 0) {
           p.syms.forEach(s => { usdPriceMap[s] = price; });
         }
-      }
+      }));
       updateTradeInputUsdHints();
     }
 
@@ -1219,7 +1239,7 @@
         const rawNative = await provider.getBalance(activeAddr);
         activeHoldings.push({ symbol: net.symbol, balance: ethers.formatEther(rawNative), isNative: true });
         const candidates = [...net.tokens, ...getCustomTokens(net.chainId)];
-        for (const t of candidates) {
+        await Promise.allSettled(candidates.map(async (t) => {
           try {
             const c = new ethers.Contract(t.address, ERC20_ABI, provider);
             const rawBal = await c.balanceOf(activeAddr);
@@ -1228,18 +1248,20 @@
               activeHoldings.push({ symbol: t.symbol, balance: ethers.formatUnits(rawBal, dec), isNative: false, address: t.address, decimals: dec });
             }
           } catch (_) {}
-        }
-        listEl.innerHTML = activeHoldings.map(h =>
-          `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(5)}</span></div>`
-        ).join("");
+        }));
+        listEl.innerHTML = activeHoldings.length
+          ? activeHoldings.map(h =>
+              `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(5)}</span></div>`
+            ).join("")
+          : `<div class="text-slate-400">No token balances detected on ${net.name}.</div>`;
         sendSel.innerHTML = activeHoldings.map((h, idx) =>
           `<option value="${idx}">${h.symbol} (Bal: ${Number(h.balance).toFixed(5)})</option>`
         ).join("");
       } catch (_) {
-        listEl.innerHTML = `<span class="error-text">RPC error on ${net.name}</span>`;
+        listEl.innerHTML = `<span class="error-text">RPC timeout/error on ${net.name}</span>`;
       }
 
-      await Promise.all([1, 56, 137, 4663].map(async (cid) => {
+      await Promise.allSettled([1, 56, 137, 4663].map(async (cid) => {
         try {
           const { provider: pub } = await getWorkingProvider(cid);
           const natWei = await pub.getBalance(activeAddr);
@@ -1249,18 +1271,21 @@
             ...getAllToTokens().filter(t => t.chainId === cid)
           ];
           const seen = new Set();
-          for (const tok of tokens) {
-            if (!validAddr(tok.address) || tok.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) continue;
+          const uniqueTokens = tokens.filter(tok => {
+            if (!validAddr(tok.address) || tok.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return false;
             const k = keyFor(cid, tok.address);
-            if (seen.has(k)) continue;
+            if (seen.has(k)) return false;
             seen.add(k);
+            return true;
+          });
+          await Promise.allSettled(uniqueTokens.map(async (tok) => {
             try {
               const dec = await resolveTokenDecimals(pub, tok, tok.decimals ?? 18);
               const c = new ethers.Contract(normAddr(tok.address), ERC20_ABI, pub);
               const bal = await c.balanceOf(activeAddr);
-              heldBalancesMap.set(k, { raw: bal, decimals: dec });
+              heldBalancesMap.set(keyFor(cid, tok.address), { raw: bal, decimals: dec });
             } catch (_) {}
-          }
+          }));
           if (cid === 4663) {
             const st = document.getElementById("bal-rh-status");
             if (st) st.textContent = "RPC: Connected";
@@ -1420,7 +1445,6 @@
       document.getElementById("fullDappFrame").src = "about:blank";
     }
 
-    // ==================== MODE, DROPDOWNS & WRAP UI ====================
     function setExecMode(mode) {
       execMode = mode;
       const isManual = mode === "manual";
@@ -1589,9 +1613,8 @@
       }
     }
 
-    // ==================== BROADENED BSC & MULTI-CHAIN TOKENISED STOCK SYNC ====================
     async function syncLiveTrendingTokens() {
-      logMsg("Syncing live 24h trending tokens & tokenised stocks (pass 1: >=$10k liq, pass 2: >=$1k liq fallback)...");
+      logMsg("Syncing live 24h trending tokens & tokenised stocks...");
       const added = [];
       const seenAddrs = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
 
@@ -1601,10 +1624,10 @@
       ];
 
       async function runStockSearchPass(minLiqUsd) {
-        for (const query of stockQueries) {
+        await Promise.allSettled(stockQueries.map(async (query) => {
           try {
-            const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(query)}`, {}, 5000);
-            if (!res.ok) continue;
+            const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(query)}`, {}, 4500);
+            if (!res.ok) return;
             const data = await res.json();
             const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
             for (const p of pairs) {
@@ -1633,7 +1656,7 @@
               });
             }
           } catch (_) {}
-        }
+        }));
       }
 
       try {
@@ -1643,7 +1666,7 @@
           await runStockSearchPass(1000);
         }
 
-        const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?page=1`, {}, 5000);
+        const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?page=1`, {}, 4500);
         if (gtRes.ok) {
           const gtJson = await gtRes.json();
           const pools = Array.isArray(gtJson?.data) ? gtJson.data : [];
@@ -1686,7 +1709,6 @@
       }
     }
 
-    // ==================== HOLD STOP-TIMER & LIVE PRICE EXIT ====================
     function requestStopTimer() {
       if (!activeHoldSession) return;
       stopTimerRequested = true;
@@ -1775,7 +1797,6 @@
       });
     }
 
-    // ==================== CORE SWAP ENGINE ====================
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
       if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
       const owner = await signer.getAddress();
@@ -1970,7 +1991,6 @@
       pnlState.totalDelta = Number((pnlState.totalDelta + swapDeltaUsd).toFixed(6));
       pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
 
-      // Record open buy leg for round-trip P&L tracking
       pnlState.openBuyPosition = {
         chainId,
         baseSymbol: fromToken.symbol,
@@ -2088,7 +2108,6 @@
       }
     }
 
-    // ==================== AUTOMATIC STAGES (1A - 2C) ====================
     async function runGuardedStage(stageFn) {
       if (busy) {
         logMsg("Execution already in progress. Wait for active swap/timer to finish.", true);
@@ -2189,7 +2208,6 @@
       logMsg("=== All Stages Completed ===");
     }
 
-    // ==================== P&L RENDERING ====================
     function renderPnl() {
       document.getElementById("pnl-trade-count").textContent = `${pnlState.swaps} / ${pnlState.sellBacks}`;
       const lastEl = document.getElementById("pnl-last-delta");
@@ -2219,7 +2237,6 @@
       renderPnl();
     }
 
-    // ==================== GEMINI AI INTEGRATION (models/gemini-3.5-flash-lite) ====================
     function toggleGeminiPanel() {
       const panel = document.getElementById("gemini-ai-panel");
       const btn = document.getElementById("tab-ai-btn");
@@ -2246,8 +2263,7 @@
       const logs = Array.from(document.getElementById("console-log")?.children || [])
         .slice(-10)
         .map(el => el.textContent)
-        .join("
-");
+        .join("\n");
 
       return {
         activeWallet: active ? `${active.label} (${active.baseWallet.address})` : "None",
@@ -2361,8 +2377,6 @@ ${JSON.stringify(snapshot, null, 2)}`;
       await initApp();
     });
   </script>
-
-  <script data-goatcounter="https://roton.goatcounter.com/count"
-        async src="//gc.zgo.at/count.js"></script>
+  <!-- Analytics snippet removed for local/private testing -->
 </body>
 </html>
