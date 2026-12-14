@@ -588,9 +588,19 @@
       </div>
 
       <div class="card space-y-2">
-        <div class="flex justify-between items-center text-xs font-mono">
-          <span>P&amp;L: <strong id="pnl-trade-count">0 / 0</strong> · Last: <strong id="pnl-last-delta">0.000000</strong> · Total: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> (<span id="pnl-last-note">No trades yet</span>)</span>
-          <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
+        <div class="flex flex-col gap-1 text-xs font-mono">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span>
+              Trades (Buy/Sell): <strong id="pnl-trade-count">0 / 0</strong> ·
+              Last Leg Δ$: <strong id="pnl-last-delta">0.000000</strong> ·
+              Leg Δ$ Sum: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong>
+            </span>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
+          </div>
+          <div class="text-slate-300">
+            Round-Trip P&amp;L: <strong id="pnl-roundtrip-summary" class="text-sky-300">No round-trip yet</strong> ·
+            Last Action: <span id="pnl-last-note" class="text-slate-400">No trades yet</span>
+          </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
           <div>[SYSTEM] Merged ROTON Wallet &amp; Trading Suite ready.</div>
@@ -614,7 +624,6 @@
     const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const KS_BASE_URL = "https://aggregator-api.kyberswap.com";
-    const CG_ONCHAIN_BASE = "https://api.coingecko.com/api/v3/onchain";
     const DEXSCREENER_SEARCH_BASE = "https://api.dexscreener.com/latest/dex/search";
     const DEXSCREENER_TOKENS_BASE = "https://api.dexscreener.com/latest/dex/tokens";
     const GT_PUBLIC_BASE = "https://api.geckoterminal.com/api/v2";
@@ -723,14 +732,6 @@
       }
     };
 
-    const POLY_USDC_TOKEN = {
-      id: "poly-usdc-settlement",
-      symbol: "USDC",
-      address: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-      decimals: 6,
-      chainId: 137
-    };
-
     const RH_EXIT_TOKEN = {
       id: "rh-exit-weth",
       symbol: "WETH",
@@ -768,14 +769,14 @@
       { id: "to-eth-usdc", category: "base", symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6, chainId: 1, poolAddress: "" }
     ];
 
-    const TOKENIZED_STOCK_TICKER_RE = /^(GOOGLX|AAPLX|NVDAX|TSLAX|MSFTX|AMZNX|METAX|COINX|MSTRX|SPYX|QQQX|HOODX|NFLXX|PLTRX|BRK\.BX|BGOOGL|BAAPL|BNVDA|BTSLA|BMSFT|BAMZN|BMETA|BCOIN|BMSTR|CSPX|IB01|GOOGLON|AAPLON|NVDAON|TSLAON|MSFTON|AMZNON|METAON)$/i;
+    const TOKENIZED_STOCK_TICKER_RE = /^(GOOGLX|AAPLX|NVDAX|TSLAX|MSFTX|AMZNX|METAX|COINX|MSTRX|SPYX|QQQX|HOODX|NFLXX|PLTRX|BRK\.BX|BGOOGL|BAAPL|BNVDA|BTSLA|BMSFT|BAMZN|BMETA|BCOIN|BMSTR|CSPX|IB01|GOOGLON|AAPLON|NVDAON|TSLAON|MSFTON|AMZNON|METAON|COINON|HOODON|SPY|QQQ|AAPL|TSLA|NVDA|MSFT|GOOGL|AMZN|META|COIN|HOOD)$/i;
 
-    function isDynamicTokenizedStock(symbol, name) {
+    function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
-      const full = `${sym} ${String(name || "")}`.toLowerCase();
-      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return false;
+      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
+      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS)$/.test(sym)) return false;
       if (TOKENIZED_STOCK_TICKER_RE.test(sym)) return true;
-      if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity/i.test(full)) return true;
+      if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity|stock|equities/i.test(full)) return true;
       if (/^[A-Z]{2,5}(?:X|ON|B)$/.test(sym)) return true;
       return false;
     }
@@ -820,7 +821,19 @@
     const nativeBalancesMap = new Map();
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
-    const pnlState = { swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0, lastNote: "No trades yet" };
+
+    // Tracks both cumulative per-leg USD estimate deltas AND true round-trip token/USD P&L
+    const pnlState = {
+      swaps: 0,
+      sellBacks: 0,
+      lastDelta: 0,
+      totalDelta: 0,
+      lastNote: "No trades yet",
+      roundTripsCompleted: 0,
+      lastRoundTripSummary: "No round-trip yet",
+      openBuyPosition: null
+    };
+
     const usdPriceMap = {
       BNB: 600, WBNB: 600, ETH: 2000, WETH: 2000,
       "WETH Robinhood": 2000, "ETH Robinhood": 2000,
@@ -1576,42 +1589,58 @@
       }
     }
 
-    // ==================== LIVE 24H TRENDING & TOKENISED STOCKS ====================
+    // ==================== BROADENED BSC & MULTI-CHAIN TOKENISED STOCK SYNC ====================
     async function syncLiveTrendingTokens() {
-      logMsg("Syncing live 24h trending tokens & tokenised stocks...");
+      logMsg("Syncing live 24h trending tokens & tokenised stocks (pass 1: >=$10k liq, pass 2: >=$1k liq fallback)...");
       const added = [];
       const seenAddrs = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
 
-      try {
-        for (const query of ["GOOGLON", "AAPLON", "NVDAON", "TSLAON", "xStock"]) {
-          const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(query)}`, {}, 5000);
-          if (!res.ok) continue;
-          const data = await res.json();
-          const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
-          for (const p of pairs) {
-            const cid = p.chainId === "bsc" ? 56 : (p.chainId === "polygon" ? 137 : 0);
-            if (!cid) continue;
-            const base = p.baseToken || {};
-            if (!validAddr(base.address)) continue;
-            const k = keyFor(cid, base.address);
-            if (seenAddrs.has(k)) continue;
-            if (!isDynamicTokenizedStock(base.symbol, base.name)) continue;
-            if (Number(p?.liquidity?.usd || 0) < 10000) continue;
+      const stockQueries = [
+        "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON",
+        "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "tokenized stock"
+      ];
 
-            seenAddrs.add(k);
-            const priceUsd = Number(p.priceUsd || 0);
-            if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
-            added.push({
-              id: `dyn-stock-${cid}-${base.address.slice(2, 8)}`,
-              category: "stocks",
-              symbol: base.symbol,
-              address: normAddr(base.address),
-              decimals: 18,
-              chainId: cid,
-              poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
-              priceUsd
-            });
-          }
+      async function runStockSearchPass(minLiqUsd) {
+        for (const query of stockQueries) {
+          try {
+            const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(query)}`, {}, 5000);
+            if (!res.ok) continue;
+            const data = await res.json();
+            const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
+            for (const p of pairs) {
+              const chainStr = String(p.chainId || "").toLowerCase();
+              const cid = chainStr === "bsc" ? 56 : (chainStr === "polygon" ? 137 : 0);
+              if (!cid) continue;
+              const base = p.baseToken || {};
+              if (!validAddr(base.address)) continue;
+              const k = keyFor(cid, base.address);
+              if (seenAddrs.has(k)) continue;
+              if (!isDynamicTokenizedStock(base.symbol, base.name, query)) continue;
+              if (Number(p?.liquidity?.usd || 0) < minLiqUsd) continue;
+
+              seenAddrs.add(k);
+              const priceUsd = Number(p.priceUsd || 0);
+              if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
+              added.push({
+                id: `dyn-stock-${cid}-${base.address.slice(2, 8)}`,
+                category: "stocks",
+                symbol: base.symbol,
+                address: normAddr(base.address),
+                decimals: 18,
+                chainId: cid,
+                poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
+                priceUsd
+              });
+            }
+          } catch (_) {}
+        }
+      }
+
+      try {
+        await runStockSearchPass(10000);
+        const hasBscStockAfterPass1 = added.some(t => t.chainId === 56 && t.category === "stocks");
+        if (!hasBscStockAfterPass1) {
+          await runStockSearchPass(1000);
         }
 
         const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?page=1`, {}, 5000);
@@ -1649,9 +1678,11 @@
       if (added.length > 0) {
         dynamicTrendingTokens = added;
         renderTable();
-        logMsg(`Synced ${added.length} live 24h & tokenised stock pairs.`);
+        const bscStocksCount = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
+        const totalStocksCount = added.filter(t => t.category === "stocks").length;
+        logMsg(`Synced ${added.length} live pairs (BSC tokenised stocks: ${bscStocksCount}, total stocks: ${totalStocksCount}).`);
       } else {
-        logMsg("Trending sync completed (using cached/base lists).");
+        logMsg("Trending sync completed (using cached/base lists; 0 new pairs matched).");
       }
     }
 
@@ -1744,7 +1775,7 @@
       });
     }
 
-    // ==================== CORE SWAP ENGINE (BALANCE CHECK -> SIMULATION -> RECEIPT CHECK) ====================
+    // ==================== CORE SWAP ENGINE ====================
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
       if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
       const owner = await signer.getAddress();
@@ -1933,14 +1964,44 @@
       const outUnitPriceUsd = await fetchLiveTokenPriceUsd(chainId, toToken.address, toToken.symbol);
       const outUsdVal = Number(receivedHuman || 0) * (outUnitPriceUsd || 0);
       const swapDeltaUsd = (usdEst > 0 && outUsdVal > 0) ? (outUsdVal - usdEst) : 0;
+
       pnlState.swaps += 1;
       pnlState.lastDelta = swapDeltaUsd;
       pnlState.totalDelta = Number((pnlState.totalDelta + swapDeltaUsd).toFixed(6));
       pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
+
+      // Record open buy leg for round-trip P&L tracking
+      pnlState.openBuyPosition = {
+        chainId,
+        baseSymbol: fromToken.symbol,
+        targetSymbol: toToken.symbol,
+        entryBaseAmt: Number(cleanAmt),
+        entryUsd: usdEst,
+        entryTargetAmt: Number(receivedHuman)
+      };
+
       renderPnl();
       await refreshAllBalances();
       logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received.`);
-      return { receipt, receivedWei, receivedHuman, decOut };
+      return { receipt, receivedWei, receivedHuman, decOut, usdEst };
+    }
+
+    async function recordSellBackRoundTrip(sellFromToken, sellToToken, soldHumanAmt, receivedBaseHumanAmt) {
+      const exitUsd = Number(receivedBaseHumanAmt || 0) * (await fetchLiveTokenPriceUsd(sellToToken.chainId, sellToToken.address, sellToToken.symbol));
+      const openPos = pnlState.openBuyPosition;
+      if (openPos && openPos.chainId === sellFromToken.chainId && openPos.targetSymbol === sellFromToken.symbol && openPos.baseSymbol === sellToToken.symbol) {
+        const tokenDiff = Number(receivedBaseHumanAmt) - Number(openPos.entryBaseAmt);
+        const usdDiff = (openPos.entryUsd > 0 && exitUsd > 0) ? (exitUsd - openPos.entryUsd) : 0;
+        const pctDiff = openPos.entryBaseAmt > 0 ? ((tokenDiff / openPos.entryBaseAmt) * 100) : 0;
+        pnlState.roundTripsCompleted += 1;
+        pnlState.lastRoundTripSummary = `${tokenDiff >= 0 ? "+" : ""}${tokenDiff.toFixed(6)} ${sellToToken.symbol} (${pctDiff >= 0 ? "+" : ""}${pctDiff.toFixed(2)}%, ${usdDiff >= 0 ? "+" : ""}$${usdDiff.toFixed(5)})`;
+        pnlState.openBuyPosition = null;
+      } else {
+        pnlState.roundTripsCompleted += 1;
+        pnlState.lastRoundTripSummary = `Sold ${Number(soldHumanAmt).toFixed(6)} ${sellFromToken.symbol} → ${Number(receivedBaseHumanAmt).toFixed(6)} ${sellToToken.symbol}`;
+      }
+      pnlState.sellBacks += 1;
+      renderPnl();
     }
 
     async function handleManualBuy() {
@@ -1962,9 +2023,8 @@
         if (autoSell && res.receivedWei > 0n) {
           const reason = await runHoldStopTimerMonitor(selectedToToken, holdSec);
           logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
-          await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
-          pnlState.sellBacks += 1;
-          renderPnl();
+          const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
+          await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
         }
       } catch (err) {
         logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true);
@@ -1991,9 +2051,8 @@
           return;
         }
         const humanBal = ethers.formatUnits(rawBal, dec);
-        await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
+        await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
       } catch (err) {
         logMsg(`Sell-back error: ${err.shortMessage || err.message || err}`, true);
       } finally {
@@ -2017,7 +2076,8 @@
         const c = new ethers.Contract(normAddr(arrowTok.address), ERC20_ABI, pub);
         const bal = BigInt(await c.balanceOf(active.baseWallet.address));
         if (bal > 0n) {
-          await executeUniversalSwap(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec));
+          const sellRes = await executeUniversalSwap(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec));
+          await recordSellBackRoundTrip(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec), sellRes.receivedHuman);
         } else {
           logMsg("No ARROW balance on Robinhood Chain; WETH/ETH ready for bridge settlement.");
         }
@@ -2053,9 +2113,8 @@
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
         await runHoldStopTimerMonitor(toTok, holdSec);
-        await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
       }
     }
 
@@ -2069,9 +2128,8 @@
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
         await runHoldStopTimerMonitor(toTok, holdSec);
-        await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
       }
     }
 
@@ -2084,9 +2142,8 @@
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
         await runHoldStopTimerMonitor(toTok, holdSec);
-        await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
       }
     }
 
@@ -2099,9 +2156,8 @@
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
         await runHoldStopTimerMonitor(toTok, holdSec);
-        await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
       }
     }
 
@@ -2118,9 +2174,8 @@
       const res = await executeUniversalSwap(fromTok, stockTok, amt);
       if (res.receivedWei > 0n) {
         await runHoldStopTimerMonitor(stockTok, holdSec);
-        await executeUniversalSwap(stockTok, fromTok, res.receivedHuman);
-        pnlState.sellBacks += 1;
-        renderPnl();
+        const sellRes = await executeUniversalSwap(stockTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(stockTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
       }
     }
 
@@ -2137,9 +2192,19 @@
     // ==================== P&L RENDERING ====================
     function renderPnl() {
       document.getElementById("pnl-trade-count").textContent = `${pnlState.swaps} / ${pnlState.sellBacks}`;
-      document.getElementById("pnl-last-delta").textContent = pnlState.lastDelta.toFixed(6);
-      document.getElementById("pnl-total-delta").textContent = pnlState.totalDelta.toFixed(6);
+      const lastEl = document.getElementById("pnl-last-delta");
+      lastEl.textContent = pnlState.lastDelta.toFixed(6);
+      lastEl.style.color = pnlState.lastDelta < 0 ? "#f87171" : "#34d399";
+
+      const totEl = document.getElementById("pnl-total-delta");
+      totEl.textContent = pnlState.totalDelta.toFixed(6);
+      totEl.style.color = pnlState.totalDelta < 0 ? "#f87171" : "#34d399";
+
       document.getElementById("pnl-last-note").textContent = pnlState.lastNote;
+      document.getElementById("pnl-roundtrip-summary").textContent =
+        pnlState.roundTripsCompleted > 0
+          ? `#${pnlState.roundTripsCompleted}: ${pnlState.lastRoundTripSummary}`
+          : "No round-trip yet";
     }
 
     function resetPnl() {
@@ -2148,6 +2213,9 @@
       pnlState.lastDelta = 0;
       pnlState.totalDelta = 0;
       pnlState.lastNote = "Reset";
+      pnlState.roundTripsCompleted = 0;
+      pnlState.lastRoundTripSummary = "No round-trip yet";
+      pnlState.openBuyPosition = null;
       renderPnl();
     }
 
@@ -2178,7 +2246,8 @@
       const logs = Array.from(document.getElementById("console-log")?.children || [])
         .slice(-10)
         .map(el => el.textContent)
-        .join("\n");
+        .join("
+");
 
       return {
         activeWallet: active ? `${active.label} (${active.baseWallet.address})` : "None",
@@ -2200,6 +2269,13 @@
           rhWethAmount: document.getElementById("rh-weth-amount")?.value,
           holdSeconds: document.getElementById("hold-seconds")?.value,
           targetGainPct: document.getElementById("target-gain-pct")?.value
+        },
+        pnl: {
+          swaps: pnlState.swaps,
+          sellBacks: pnlState.sellBacks,
+          lastLegDeltaUsd: pnlState.lastDelta,
+          totalLegDeltaUsd: pnlState.totalDelta,
+          lastRoundTripSummary: pnlState.lastRoundTripSummary
         },
         holdTimerStatus: {
           activeToken: document.getElementById("hm-token")?.textContent,
@@ -2288,7 +2364,5 @@ ${JSON.stringify(snapshot, null, 2)}`;
 
   <script data-goatcounter="https://roton.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>
-
-  
 </body>
 </html>
