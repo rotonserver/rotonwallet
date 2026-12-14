@@ -1083,6 +1083,12 @@
         if (Number.isInteger(dec) && dec >= 0 && dec <= 36) {
           tokenDecimalsCache.set(k, dec);
           tokenObj.decimals = dec;
+          const targetLower = normAddr(tokenObj.address).toLowerCase();
+          [...WALLET_FROM_TOKENS, ...BASE_TO_TOKENS, ...dynamicTrendingTokens].forEach(item => {
+            if (Number(item.chainId) === Number(tokenObj.chainId) && String(item.address || "").toLowerCase() === targetLower) {
+              item.decimals = dec;
+            }
+          });
           return dec;
         }
       } catch (_) {}
@@ -1924,7 +1930,12 @@
       const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
       const receivedHuman = ethers.formatUnits(receivedWei, decOut);
 
+      const outUnitPriceUsd = await fetchLiveTokenPriceUsd(chainId, toToken.address, toToken.symbol);
+      const outUsdVal = Number(receivedHuman || 0) * (outUnitPriceUsd || 0);
+      const swapDeltaUsd = (usdEst > 0 && outUsdVal > 0) ? (outUsdVal - usdEst) : 0;
       pnlState.swaps += 1;
+      pnlState.lastDelta = swapDeltaUsd;
+      pnlState.totalDelta = Number((pnlState.totalDelta + swapDeltaUsd).toFixed(6));
       pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
       renderPnl();
       await refreshAllBalances();
@@ -1995,12 +2006,18 @@
       busy = true;
       try {
         const active = getActiveSavedWallet();
+        if (!active) throw new Error("No active saved wallet.");
         const { provider: pub } = await getWorkingProvider(4663);
-        const arrowTok = BASE_TO_TOKENS.find(t => t.id === "to-rh-arrow");
+        const arrowTok = getAllToTokens().find(t => t.id === "to-rh-arrow" || String(t.symbol || "").toUpperCase() === "ARROW");
+        if (!arrowTok || !validAddr(arrowTok.address)) {
+          logMsg("ARROW token configuration not found on Robinhood Chain; WETH/ETH ready for bridge settlement.");
+          return;
+        }
+        const dec = await resolveTokenDecimals(pub, arrowTok, arrowTok.decimals ?? 18);
         const c = new ethers.Contract(normAddr(arrowTok.address), ERC20_ABI, pub);
         const bal = BigInt(await c.balanceOf(active.baseWallet.address));
         if (bal > 0n) {
-          await executeUniversalSwap(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, 18));
+          await executeUniversalSwap(arrowTok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec));
         } else {
           logMsg("No ARROW balance on Robinhood Chain; WETH/ETH ready for bridge settlement.");
         }
