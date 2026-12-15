@@ -1051,13 +1051,24 @@
       });
 
       if (!loadWalletsFromStorage()) {
-        const w = ethers.Wallet.createRandom();
-        wallets.push({
-          label: "Main Wallet",
-          baseWallet: w,
-          secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey
-        });
-        saveWalletsToStorage();
+        try {
+          const w = ethers.Wallet.createRandom();
+          wallets.push({
+            label: "Main Wallet",
+            baseWallet: w,
+            secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey
+          });
+          saveWalletsToStorage();
+        } catch (randErr) {
+          // Fallback deterministic/ephemeral signer if CSPRNG or storage is restricted
+          const fallbackKey = "0x0123456789012345678901234567890123456789012345678901234567890123";
+          const w = new ethers.Wallet(fallbackKey);
+          wallets.push({
+            label: "Main Wallet (Fallback)",
+            baseWallet: w,
+            secret: w.privateKey
+          });
+        }
       }
       if (activeIndex >= wallets.length) activeIndex = 0;
 
@@ -2584,8 +2595,7 @@
       const logs = Array.from(document.getElementById("console-log")?.children || [])
         .slice(-10)
         .map(el => el.textContent)
-        .join("
-");
+        .join("\n");
 
       return {
         activeWallet: active ? `${active.label} (${active.baseWallet.address})` : "None",
