@@ -476,7 +476,7 @@
             <span id="trending-sync-badge" class="badge ml-1">Syncing 24h...</span>
           </div>
           <div class="flex flex-wrap gap-2 items-center">
-            <input id="ks-api-key" type="password" placeholder="Optional KyberSwap X-Api-Key" class="!w-48 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
+            <input id="ks-api-key" type="password" placeholder="Optional Routing Key" class="!w-48 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
             <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
             <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
             <button id="btn-sync-24h" type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync 24h &amp; Stocks</button>
@@ -590,13 +590,19 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2 pt-1 border-t border-slate-800/80">
-            <span class="text-xs font-mono text-slate-400">Chain Filter:</span>
-            <button type="button" class="ui-btn ui-btn-emerald chain-tab" data-chain="all" onclick="setChainFilter('all')">All Chains</button>
-            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="56" onclick="setChainFilter(56)">BSC (56)</button>
-            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="137" onclick="setChainFilter(137)">Polygon (137)</button>
-            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="4663" onclick="setChainFilter(4663)">Robinhood (4663)</button>
-            <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="1" onclick="setChainFilter(1)">Ethereum (1)</button>
+          <div class="flex flex-wrap justify-between items-center gap-2 pt-1 border-t border-slate-800/80">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono text-slate-400">Chain Filter:</span>
+              <button type="button" class="ui-btn ui-btn-emerald chain-tab" data-chain="all" onclick="setChainFilter('all')">All Chains</button>
+              <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="56" onclick="setChainFilter(56)">BSC (56)</button>
+              <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="137" onclick="setChainFilter(137)">Polygon (137)</button>
+              <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="4663" onclick="setChainFilter(4663)">Robinhood (4663)</button>
+              <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="1" onclick="setChainFilter(1)">Ethereum (1)</button>
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 cursor-pointer">
+              <input id="chk-hide-minus" type="checkbox" checked class="!w-auto !m-0" onchange="renderTable()" />
+              <span>Hide Minus (24h &lt; 0%)</span>
+            </label>
           </div>
         </div>
 
@@ -1572,9 +1578,37 @@
         if (statusBadge) statusBadge.textContent = "Opened in Tab";
       } else if (mode === "inline") {
         const frame = document.getElementById("dappFrame");
+        const statusBadge = document.getElementById("dappBrowserStatus");
+        const noticeBox = document.getElementById("dappFrameNotice");
+        const noticeText = document.getElementById("dappFrameNoticeText");
+        if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
         frame.style.display = "block";
         document.getElementById("btnCloseInline").style.display = "inline-flex";
-        attachFrameLoadMonitor(frame, url);
+        if (statusBadge) statusBadge.textContent = "Loading...";
+        if (noticeBox) noticeBox.style.display = "none";
+
+        let loadedFired = false;
+        frame.onload = () => {
+          loadedFired = true;
+          if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
+          if (statusBadge) statusBadge.textContent = "Loaded";
+          try {
+            const doc = frame.contentDocument;
+            if (!doc || !doc.body || doc.body.innerHTML.trim() === "") {
+              if (noticeBox) noticeBox.style.display = "block";
+              if (noticeText) noticeText.textContent = `${url} blocks embedded frames (X-Frame-Options). Open directly in a browser tab below:`;
+            }
+          } catch (_) {}
+        };
+
+        dappLoadWatchdog = setTimeout(() => {
+          if (!loadedFired) {
+            if (statusBadge) statusBadge.textContent = "Iframe Blocked";
+            if (noticeBox) noticeBox.style.display = "block";
+            if (noticeText) noticeText.textContent = `${url} blocked iframe loading (CSP/X-Frame-Options). Open directly in a browser tab below:`;
+          }
+        }, 4500);
+
         frame.src = url;
       } else if (mode === "fullscreen") {
         document.getElementById("modalUrlInput").value = url;
@@ -1633,8 +1667,8 @@
       if (selectedToToken) {
         document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name})`;
         const engine = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter
-          ? "RotonRouter → KyberSwap → V2"
-          : "KyberSwap → V2 Fallback";
+          ? "RotonRouter → MetaMask Swap → Uniswap V2"
+          : "MetaMask Swap → Uniswap V2";
         document.getElementById("selected-engine-label").textContent = engine;
       } else {
         document.getElementById("summary-to-label").textContent = "Select a To Token below";
@@ -1695,15 +1729,22 @@
     function renderTable() {
       const tbody = document.getElementById("token-table-body");
       if (!tbody) return;
+      const hideMinus = Boolean(document.getElementById("chk-hide-minus")?.checked);
       const list = getAllToTokens().filter(t => {
         if (activeCategory !== "all" && t.category !== activeCategory) return false;
         if (activeChainFilter !== "all" && Number(t.chainId) !== Number(activeChainFilter)) return false;
+        if (hideMinus && t.category !== "base") {
+          const chg = Number.isFinite(Number(t.priceChange24h)) && t.priceChange24h !== null
+            ? Number(t.priceChange24h)
+            : tokenChange24hCache.get(keyFor(t.chainId, t.address));
+          if (typeof chg === "number" && Number.isFinite(chg) && chg < 0) return false;
+        }
         return true;
       });
       tbody.innerHTML = list.map(t => {
         const isSel = selectedToToken && selectedToToken.id === t.id;
         const cName = CHAIN_META[t.chainId]?.name || t.chainId;
-        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "Kyber/V2";
+        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "MM/UniV2";
         const pUsd = getTokenUsdPrice(t);
         const priceCell = pUsd > 0 ? `$${pUsd < 0.01 ? pUsd.toFixed(6) : pUsd.toFixed(4)}` : "—";
         const pctCell = format24hPctHtml(t);
@@ -2099,11 +2140,13 @@
       return balWei;
     }
 
-    // ==================== KYBERSWAP (403 FIX + V2 ON-CHAIN FALLBACK) ====================
-    async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+    // ==================== METAMASK SWAP API + UNISWAP V2 ROUTER ENGINE ====================
+    const METAMASK_SWAP_API_BASE = "https://swap.api.cx.metamask.io";
+
+    async function executeUniswapV2Route(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
       const meta = CHAIN_META[chainId];
       if (!meta || !meta.v2Router) {
-        throw new Error(`No V2 fallback router available for chain ${chainId}`);
+        throw new Error(`No Uniswap/DEX V2 router configured for chain ${chainId}`);
       }
       const routerAddr = normAddr(meta.v2Router);
       const wrappedAddr = normAddr(meta.wrappedAddress);
@@ -2130,96 +2173,63 @@
         await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn);
         tx = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline);
       }
-      logMsg(`V2 Fallback swap submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
+      logMsg(`Uniswap/V2 swap tx submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
       const receipt = await tx.wait();
       if (!receipt || receipt.status === 0) {
-        throw new Error(`V2 Fallback swap reverted on-chain: ${tx.hash}`);
+        throw new Error(`Uniswap/V2 swap reverted on-chain: ${tx.hash}`);
       }
-      return { receipt, usedFallback: true };
+      return { receipt, usedEngine: "Uniswap V2" };
     }
 
-    async function executeKyberSwap(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+    async function executeMetaMaskOrDexSwap(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
       const meta = CHAIN_META[chainId];
-      if (!meta) throw new Error(`Unsupported KyberSwap chain ${chainId}`);
+      if (!meta) throw new Error(`Unsupported chain ${chainId}`);
       const pub = signer.provider;
-      const slug = meta.slug;
       const sender = await signer.getAddress();
 
-      const ksApiKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
-      const baseEndpoint = ksApiKey ? KS_GATEWAY_BASE_URL : KS_PUBLIC_BASE_URL;
-      const baseHeaders = ksApiKey
-        ? { "X-Api-Key": ksApiKey, "Accept": "application/json" }
-        : { "x-client-id": "kyberswap-ui", "Accept": "application/json" };
+      // 1. Try MetaMask Swap API quote + trade tx first (avoids KyberSwap 403 WAF & supports multi-DEX routing)
+      try {
+        const quoteUrl = `${METAMASK_SWAP_API_BASE}/networks/${chainId}/trades?sourceAmount=${encodeURIComponent(rawAmountInWei.toString())}&sourceToken=${encodeURIComponent(normAddr(tokenInAddr))}&destinationToken=${encodeURIComponent(normAddr(tokenOutAddr))}&slippage=1.5&walletAddress=${encodeURIComponent(sender)}`;
+        const qRes = await fetchWithTimeout(quoteUrl, { headers: { "Accept": "application/json" } }, 6500);
+        if (qRes.ok) {
+          const quotes = await qRes.json();
+          const bestQuote = Array.isArray(quotes) ? quotes[0] : quotes;
+          const trade = bestQuote?.trade || bestQuote;
+          if (trade && trade.to && trade.data) {
+            const spender = normAddr(bestQuote?.approvalAddress || trade.to);
+            if (tokenInAddr.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
+              await ensureErc20Approval(signer, tokenInAddr, spender, rawAmountInWei, symbolIn);
+            }
+            const txValueWei = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()
+              ? BigInt(trade.value || rawAmountInWei.toString())
+              : BigInt(trade.value || "0");
 
-      const routeUrl = `${baseEndpoint}/${slug}/api/v1/routes?tokenIn=${encodeURIComponent(tokenInAddr)}&tokenOut=${encodeURIComponent(tokenOutAddr)}&amountIn=${rawAmountInWei.toString()}`;
-      const routeRes = await fetchWithTimeout(routeUrl, { headers: baseHeaders }, 8000);
+            await pub.call({
+              from: sender,
+              to: normAddr(trade.to),
+              data: trade.data,
+              value: txValueWei
+            });
 
-      if (routeRes.status === 403 || routeRes.status === 429) {
-        logMsg(`KyberSwap returned HTTP ${routeRes.status} (WAF/rate limit). Switching to direct V2 Router fallback...`);
-        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
-      }
-
-      const routeJson = await routeRes.json().catch(() => ({}));
-      if (!routeRes.ok || !routeJson?.data?.routeSummary) {
-        if (meta.v2Router) {
-          logMsg(`KyberSwap route unavailable (${routeJson?.message || routeRes.status}). Trying V2 Router fallback...`);
-          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+            const tx = await signer.sendTransaction({
+              to: normAddr(trade.to),
+              data: trade.data,
+              value: txValueWei
+            });
+            logMsg(`MetaMask Swap tx submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
+            const receipt = await tx.wait();
+            if (!receipt || receipt.status === 0) {
+              throw new Error(`MetaMask Swap tx reverted on-chain: ${tx.hash}`);
+            }
+            return { receipt, amountOutWei: BigInt(bestQuote?.destinationAmount || "0"), usedEngine: "MetaMask Swap" };
+          }
         }
-        throw new Error(routeJson?.message || `No KyberSwap route for ${symbolIn} → ${symbolOut} (HTTP ${routeRes.status})`);
+      } catch (mmErr) {
+        logMsg(`MetaMask Swap route fallback to Uniswap V2: ${mmErr.shortMessage || mmErr.message || mmErr}`);
       }
 
-      const routeSummary = routeJson.data.routeSummary;
-      const routerAddr = routeJson.data.routerAddress;
-      if (routerAddr && tokenInAddr.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
-        await ensureErc20Approval(signer, tokenInAddr, routerAddr, rawAmountInWei, symbolIn);
-      }
-
-      const buildRes = await fetchWithTimeout(`${baseEndpoint}/${slug}/api/v1/route/build`, {
-        method: "POST",
-        headers: { ...baseHeaders, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          routeSummary,
-          sender,
-          recipient: sender,
-          slippageTolerance: 150
-        })
-      }, 8000);
-
-      if (buildRes.status === 403 || buildRes.status === 429) {
-        logMsg(`KyberSwap /route/build returned HTTP ${buildRes.status}. Switching to direct V2 Router fallback...`);
-        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
-      }
-
-      const buildJson = await buildRes.json().catch(() => ({}));
-      if (!buildRes.ok || !buildJson?.data?.data) {
-        if (meta.v2Router) {
-          logMsg(`KyberSwap build failed (${buildJson?.message || buildRes.status}). Trying V2 Router fallback...`);
-          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
-        }
-        throw new Error(buildJson?.message || `KyberSwap route build failed (HTTP ${buildRes.status})`);
-      }
-
-      const targetRouter = normAddr(buildJson.data.routerAddress || routerAddr);
-      const txValueWei = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase() ? rawAmountInWei : 0n;
-
-      await pub.call({
-        from: sender,
-        to: targetRouter,
-        data: buildJson.data.data,
-        value: txValueWei
-      });
-
-      const tx = await signer.sendTransaction({
-        to: targetRouter,
-        data: buildJson.data.data,
-        value: txValueWei
-      });
-      logMsg(`Swap tx submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
-      const receipt = await tx.wait();
-      if (!receipt || receipt.status === 0) {
-        throw new Error(`KyberSwap transaction reverted on-chain: ${tx.hash}`);
-      }
-      return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0), usedFallback: false };
+      // 2. Direct Uniswap / DEX V2 Router call
+      return await executeUniswapV2Route(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
     }
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
@@ -2284,7 +2294,7 @@
           usedEngine = "RotonRouter";
         } catch (routerErr) {
           logMsg(`RotonRouter fallback to KyberSwap: ${routerErr.shortMessage || routerErr.message}`);
-          const kyberRes = await executeKyberSwap(
+          const dexRes = await executeMetaMaskOrDexSwap(
             signer,
             chainId,
             fromToken.address,
@@ -2293,11 +2303,11 @@
             fromToken.symbol,
             toToken.symbol
           );
-          receipt = kyberRes.receipt;
-          if (kyberRes.usedFallback) usedEngine = "V2 Router";
+          receipt = dexRes.receipt;
+          usedEngine = dexRes.usedEngine || "MetaMask/Uni V2";
         }
       } else {
-        const kyberRes = await executeKyberSwap(
+        const dexRes = await executeMetaMaskOrDexSwap(
           signer,
           chainId,
           fromToken.address,
@@ -2306,8 +2316,8 @@
           fromToken.symbol,
           toToken.symbol
         );
-        receipt = kyberRes.receipt;
-        if (kyberRes.usedFallback) usedEngine = "V2 Router";
+        receipt = dexRes.receipt;
+        usedEngine = dexRes.usedEngine || "MetaMask/Uni V2";
       }
 
       const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
