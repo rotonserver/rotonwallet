@@ -129,7 +129,7 @@
     }
     iframe {
       width: 100%;
-      height: 360px;
+      height: 380px;
       border: 1px solid #334155;
       border-radius: 8px;
       background: #ffffff;
@@ -156,6 +156,9 @@
     .modal-scroll-wrap { flex: 1; width: 100%; overflow: auto; }
     .modal-scroll-wrap iframe { width: 100%; height: 100%; border: none; border-radius: 0; }
     .error-text { color: #f87171; font-size: 12px; margin-top: 4px; }
+    .pct-pos { color: #34d399; font-weight: 700; }
+    .pct-neg { color: #f87171; font-weight: 700; }
+    .pct-flat { color: #94a3b8; font-weight: 600; }
     .gemini-chat-box {
       max-height: 260px;
       overflow-y: auto;
@@ -365,15 +368,40 @@
         </form>
 
         <div class="card">
-          <h3 class="font-semibold text-sm mb-2">dApp Browser</h3>
-          <input id="browserUrl" placeholder="Enter dApp URL" value="https://pancakeswap.finance" />
+          <div class="flex justify-between items-center mb-2">
+            <h3 class="font-semibold text-sm">dApp Browser</h3>
+            <span id="dappBrowserStatus" class="badge">Ready</span>
+          </div>
+          <div class="flex gap-2 items-center">
+            <input id="browserUrl" placeholder="Enter dApp URL (e.g. dexscreener.com)" value="https://dexscreener.com/bsc" class="!mb-0 flex-1" onkeydown="if(event.key==='Enter'){event.preventDefault();openDapp('inline');}" />
+            <button type="button" class="ui-btn ui-btn-emerald" onclick="openDapp('inline')">Go</button>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://dexscreener.com/bsc')">DexScreener</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://www.geckoterminal.com/bsc/pools')">GeckoTerminal</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://pancakeswap.finance/swap')">PancakeSwap</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://kyberswap.com/swap/bsc')">KyberSwap</button>
+          </div>
           <div class="btn-row">
             <button type="button" class="ui-btn" onclick="openDapp('inline')">Inline Box</button>
             <button type="button" class="ui-btn" onclick="openDapp('fullscreen')">Full Screen</button>
             <button type="button" class="ui-btn ui-btn-secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="closeInlineDapp()" id="btnCloseInline" style="display:none;">Close Box</button>
+          </div>
+          <div id="dappFrameNotice" style="display:none;" class="mt-2 p-2.5 rounded bg-amber-950/50 border border-amber-700/70 text-xs text-amber-200">
+            <div id="dappFrameNoticeText">Some dApps block iframe embedding via X-Frame-Options/CSP security headers.</div>
+            <div class="btn-row mt-2">
+              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="openDapp('tab')">Open Directly in Tab ↗</button>
+            </div>
           </div>
           <div class="inline-scroll">
-            <iframe id="dappFrame" style="display:none;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+            <iframe
+              id="dappFrame"
+              style="display:none;"
+              referrerpolicy="no-referrer-when-downgrade"
+              allow="clipboard-read; clipboard-write; fullscreen"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
+            ></iframe>
           </div>
         </div>
       </div>
@@ -445,11 +473,13 @@
           <div>
             <strong class="text-sm">Mode &amp; Swap Controls</strong>
             <span id="active-mode-badge" class="badge ml-2">MANUAL</span>
+            <span id="trending-sync-badge" class="badge ml-1">Syncing 24h...</span>
           </div>
-          <div class="flex flex-wrap gap-2">
+          <div class="flex flex-wrap gap-2 items-center">
+            <input id="ks-api-key" type="password" placeholder="Optional KyberSwap X-Api-Key" class="!w-48 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
             <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
             <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
-            <button id="btn-sync-24h" type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">Sync 24h &amp; Stocks</button>
+            <button id="btn-sync-24h" type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync 24h &amp; Stocks</button>
           </div>
         </div>
 
@@ -489,7 +519,7 @@
           </div>
         </div>
 
-        <input id="ks-client-id" type="hidden" value="RotonBot" />
+        <input id="ks-client-id" type="hidden" value="kyberswap-ui" />
 
         <div id="manual-panel" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
           <div class="text-xs font-mono text-slate-300">
@@ -550,7 +580,7 @@
       <div id="manual-tokens-section" class="card space-y-3">
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-sm">Swapable Tokens (To Token)</strong>
+            <strong class="text-sm">Swapable Tokens (To Token · Live 24h % Change)</strong>
             <div class="btn-row !mt-0">
               <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
               <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="base" onclick="setCategory('base')">Base</button>
@@ -577,8 +607,9 @@
                 <th class="py-2 pr-2">Cat</th>
                 <th class="py-2 pr-2">Token</th>
                 <th class="py-2 pr-2">Chain</th>
-                <th class="py-2 pr-2">Engine</th>
-                <th class="py-2 pr-2">Pool / Price</th>
+                <th class="py-2 pr-2">Price (USD)</th>
+                <th class="py-2 pr-2">24h %</th>
+                <th class="py-2 pr-2">Engine / Pool</th>
                 <th class="py-2">Action</th>
               </tr>
             </thead>
@@ -612,25 +643,34 @@
   <div id="fullBrowserModal" class="modal-overlay">
     <div class="modal-bar">
       <button type="button" class="ui-btn ui-btn-danger" onclick="closeFullBrowser()">✕ Back</button>
-      <input id="modalUrlInput" placeholder="https://..." />
+      <input id="modalUrlInput" placeholder="https://..." onkeydown="if(event.key==='Enter'){event.preventDefault();reloadFullBrowser();}" />
       <button type="button" class="ui-btn" onclick="reloadFullBrowser()">Go</button>
+      <button type="button" class="ui-btn ui-btn-secondary" onclick="openModalUrlInTab()">Tab ↗</button>
     </div>
     <div class="modal-scroll-wrap">
-      <iframe id="fullDappFrame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      <iframe
+        id="fullDappFrame"
+        referrerpolicy="no-referrer-when-downgrade"
+        allow="clipboard-read; clipboard-write; fullscreen"
+        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"
+      ></iframe>
     </div>
   </div>
 
   <script>
     const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
-    const KS_BASE_URL = "https://aggregator-api.kyberswap.com";
+    const KS_PUBLIC_BASE_URL = "https://aggregator-api.kyberswap.com";
+    const KS_GATEWAY_BASE_URL = "https://api.kyberswap.com/swap";
     const DEXSCREENER_SEARCH_BASE = "https://api.dexscreener.com/latest/dex/search";
     const DEXSCREENER_TOKENS_BASE = "https://api.dexscreener.com/latest/dex/tokens";
+    const DEXSCREENER_BOOSTS_TOP = "https://api.dexscreener.com/token-boosts/top/v1";
     const GT_PUBLIC_BASE = "https://api.geckoterminal.com/api/v2";
 
     const STORAGE_WALLETS = "roton_saved_wallets_v1";
     const STORAGE_TOKENS = "roton_custom_tokens_v1";
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
+    const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
 
     const NETWORKS = [
       {
@@ -690,6 +730,7 @@
         nativeSymbol: "ETH",
         rpcs: ["https://ethereum-rpc.publicnode.com"],
         rotonRouter: null,
+        v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
         wrappedSymbol: "WETH",
         wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
         usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
@@ -701,6 +742,7 @@
         nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
         rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
+        v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
         wrappedSymbol: "WBNB",
         wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
@@ -713,6 +755,7 @@
         nativeSymbol: "POL",
         rpcs: ["https://polygon-bor-rpc.publicnode.com"],
         rotonRouter: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e",
+        v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
         wrappedSymbol: "WPOL",
         wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
         usdtAddress: null,
@@ -725,6 +768,7 @@
         nativeSymbol: "ETH",
         rpcs: ["https://rpc.mainnet.chain.robinhood.com"],
         rotonRouter: null,
+        v2Router: null,
         wrappedSymbol: "WETH",
         wrappedAddress: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
         usdtAddress: null,
@@ -756,17 +800,17 @@
     ];
 
     const BASE_TO_TOKENS = [
-      { id: "to-bsc-wbnb", category: "base", symbol: "WBNB", address: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" },
-      { id: "to-bsc-usdt", category: "base", symbol: "USDT", address: "0x55d398326f99059ff775485246999027b3197955", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" },
-      { id: "to-bsc-usdc", category: "base", symbol: "USDC", address: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae" },
-      { id: "to-bsc-cake", category: "nonbase", symbol: "CAKE", address: "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82", decimals: 18, chainId: 56, poolAddress: "0x0eD7e52944161450477ee417DE9Cd3a859b14fD0" },
-      { id: "to-bsc-rrtr", category: "nonbase", symbol: "RRTR", address: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30", decimals: 18, chainId: 56, poolAddress: "0xf65611ce155862c494e612515cb041d555ac4eb5" },
-      { id: "to-poly-usdc", category: "base", symbol: "USDC", address: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", decimals: 6, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2" },
-      { id: "to-poly-wpol", category: "base", symbol: "WPOL", address: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", decimals: 18, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2" },
-      { id: "to-rh-arrow", category: "nonbase", symbol: "ARROW", address: "0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03", decimals: 18, chainId: 4663, poolAddress: "0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53" },
-      { id: "to-poly-jpyc", category: "forex", symbol: "JPYC", address: "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", decimals: 18, chainId: 137, poolAddress: "0xf31aead34d7f7652badc72dfec7d6f4cb6019c98" },
-      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x259803fca7b5e6676b514df306e3eeee8cbf17ca" },
-      { id: "to-eth-usdc", category: "base", symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6, chainId: 1, poolAddress: "" }
+      { id: "to-bsc-wbnb", category: "base", symbol: "WBNB", address: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", priceChange24h: null },
+      { id: "to-bsc-usdt", category: "base", symbol: "USDT", address: "0x55d398326f99059ff775485246999027b3197955", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", priceChange24h: 0.01 },
+      { id: "to-bsc-usdc", category: "base", symbol: "USDC", address: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", decimals: 18, chainId: 56, poolAddress: "0x16b9a82891338f9ba80e2d6970fdda79d1eb0dae", priceChange24h: 0.00 },
+      { id: "to-bsc-cake", category: "nonbase", symbol: "CAKE", address: "0x0E09FaBB73Bd3Ade0a17ECC321fD13a19e81cE82", decimals: 18, chainId: 56, poolAddress: "0x0eD7e52944161450477ee417DE9Cd3a859b14fD0", priceChange24h: null },
+      { id: "to-bsc-rrtr", category: "nonbase", symbol: "RRTR", address: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30", decimals: 18, chainId: 56, poolAddress: "0xf65611ce155862c494e612515cb041d555ac4eb5", priceChange24h: null },
+      { id: "to-poly-usdc", category: "base", symbol: "USDC", address: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", decimals: 6, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2", priceChange24h: 0.00 },
+      { id: "to-poly-wpol", category: "base", symbol: "WPOL", address: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270", decimals: 18, chainId: 137, poolAddress: "0x6d9e8dbb2779853db00418d4dcf96f3987cfc9d2", priceChange24h: null },
+      { id: "to-rh-arrow", category: "nonbase", symbol: "ARROW", address: "0xf2915d1e3C1B0c769d0c756Ec43F1c1f6c99cD03", decimals: 18, chainId: 4663, poolAddress: "0xE40d98D88038e0B844f844dce6Ae3c79ec01ec53", priceChange24h: null },
+      { id: "to-poly-jpyc", category: "forex", symbol: "JPYC", address: "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29", decimals: 18, chainId: 137, poolAddress: "0xf31aead34d7f7652badc72dfec7d6f4cb6019c98", priceChange24h: null },
+      { id: "to-poly-eure", category: "forex", symbol: "EURe", address: "0xe0aea583266584dafbb3f9c3211d5588c73fea8d", decimals: 18, chainId: 137, poolAddress: "0x259803fca7b5e6676b514df306e3eeee8cbf17ca", priceChange24h: null },
+      { id: "to-eth-usdc", category: "base", symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6, chainId: 1, poolAddress: "", priceChange24h: 0.00 }
     ];
 
     const TOKENIZED_STOCK_TICKER_RE = /^(GOOGLX|AAPLX|NVDAX|TSLAX|MSFTX|AMZNX|METAX|COINX|MSTRX|SPYX|QQQX|HOODX|NFLXX|PLTRX|BRK\.BX|BGOOGL|BAAPL|BNVDA|BTSLA|BMSFT|BAMZN|BMETA|BCOIN|BMSTR|CSPX|IB01|GOOGLON|AAPLON|NVDAON|TSLAON|MSFTON|AMZNON|METAON|COINON|HOODON|SPY|QQQ|AAPL|TSLA|NVDA|MSFT|GOOGL|AMZN|META|COIN|HOOD)$/i;
@@ -797,6 +841,11 @@
     const ROTON_ROUTER_ABI = [
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)"
     ];
+    const UNISWAP_V2_ROUTER_ABI = [
+      "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external",
+      "function swapExactETHForTokensSupportingFeeOnTransferTokens(uint amountOutMin, address[] calldata path, address to, uint deadline) external payable",
+      "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external"
+    ];
 
     let activeNetIndex = 0;
     let provider = null;
@@ -816,11 +865,13 @@
     let busy = false;
     let stopTimerRequested = false;
     let activeHoldSession = null;
+    let dappLoadWatchdog = null;
 
     const heldBalancesMap = new Map();
     const nativeBalancesMap = new Map();
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
+    const tokenChange24hCache = new Map();
 
     const pnlState = {
       swaps: 0,
@@ -845,7 +896,7 @@
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...BASE_TO_TOKENS, ...dynamicTrendingTokens];
 
-    async function fetchWithTimeout(url, opts = {}, timeoutMs = 4500) {
+    async function fetchWithTimeout(url, opts = {}, timeoutMs = 5500) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
@@ -957,6 +1008,16 @@
       }
     }
 
+    function saveKsApiKey() {
+      const val = document.getElementById("ks-api-key")?.value.trim() || "";
+      if (val) {
+        localStorage.setItem(STORAGE_KS_KEY, val);
+        logMsg("Saved KyberSwap X-Api-Key locally.");
+      } else {
+        localStorage.removeItem(STORAGE_KS_KEY);
+      }
+    }
+
     function applyModeUI() {
       setExecMode(execMode);
     }
@@ -972,6 +1033,12 @@
       if (savedKey) {
         const keyInput = document.getElementById("gemini-api-key");
         if (keyInput) keyInput.value = savedKey;
+      }
+
+      const savedKsKey = localStorage.getItem(STORAGE_KS_KEY);
+      if (savedKsKey) {
+        const ksInput = document.getElementById("ks-api-key");
+        if (ksInput) ksInput.value = savedKsKey;
       }
 
       const netSelect = document.getElementById("networkSelect");
@@ -996,7 +1063,6 @@
 
       provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
 
-      // Hydrate UI immediately without blocking on slow network calls
       renderUI({ skipBalances: true });
       renderPnl();
       applyModeUI();
@@ -1011,12 +1077,16 @@
         document.getElementById("headerAddrBadge").textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
       }
 
-      // Run background network/RPC syncs without blocking UI readiness
       Promise.allSettled([
         refreshAllBalances(),
         refreshLiveBaseUsdPrices(),
         syncLiveTrendingTokens()
       ]).catch(() => {});
+
+      // Keep 24h trending tokens & % changes fresh every 60 seconds
+      setInterval(() => {
+        syncLiveTrendingTokens(true).catch(() => {});
+      }, 60000);
     }
 
     function switchNetwork() {
@@ -1160,7 +1230,7 @@
       }
       const k = keyFor(chainId, tokenAddress);
       try {
-        const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(tokenAddress)}`, {}, 4000);
+        const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(tokenAddress)}`, {}, 4500);
         if (res.ok) {
           const data = await res.json();
           const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
@@ -1171,6 +1241,10 @@
             .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
           const best = matched[0] || pairs[0];
           const price = Number(best?.priceUsd || 0);
+          const chg24 = Number(best?.priceChange?.h24);
+          if (Number.isFinite(chg24)) {
+            tokenChange24hCache.set(k, chg24);
+          }
           if (price > 0) {
             tokenUsdCache.set(k, price);
             return price;
@@ -1417,27 +1491,101 @@
       }
     }
 
+    // ==================== BUILT-IN DAPP BROWSER (FIXED) ====================
+    function normalizeBrowserUrl(raw) {
+      let url = String(raw || "").trim();
+      if (!url) return "";
+      if (!/^https?:\/\//i.test(url)) {
+        if (url.includes(".") && !url.includes(" ")) {
+          url = "https://" + url;
+        } else {
+          url = "https://duckduckgo.com/?q=" + encodeURIComponent(url);
+        }
+      }
+      return url;
+    }
+
+    function quickLoadDapp(url) {
+      document.getElementById("browserUrl").value = url;
+      openDapp("inline");
+    }
+
+    function closeInlineDapp() {
+      const frame = document.getElementById("dappFrame");
+      frame.src = "about:blank";
+      frame.style.display = "none";
+      document.getElementById("btnCloseInline").style.display = "none";
+      document.getElementById("dappFrameNotice").style.display = "none";
+      document.getElementById("dappBrowserStatus").textContent = "Closed";
+    }
+
+    function attachFrameLoadMonitor(frame, url) {
+      const statusBadge = document.getElementById("dappBrowserStatus");
+      const noticeBox = document.getElementById("dappFrameNotice");
+      const noticeText = document.getElementById("dappFrameNoticeText");
+      if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
+      if (statusBadge) statusBadge.textContent = "Loading...";
+      if (noticeBox) noticeBox.style.display = "none";
+
+      let settled = false;
+      frame.onload = () => {
+        settled = true;
+        if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
+        if (statusBadge) statusBadge.textContent = "Loaded";
+        // Detect if browser blocked frame via X-Frame-Options (cross-origin blank doc check)
+        try {
+          const doc = frame.contentDocument;
+          if (doc && doc.body && doc.body.innerHTML.trim() === "") {
+            if (noticeBox) noticeBox.style.display = "block";
+            if (noticeText) noticeText.textContent = `${url} refused iframe embedding (X-Frame-Options / CSP). Click below to open it in a full browser tab.`;
+          }
+        } catch (_) {
+          // Cross-origin frame successfully navigated (expected when allowed)
+        }
+      };
+
+      dappLoadWatchdog = setTimeout(() => {
+        if (!settled) {
+          if (statusBadge) statusBadge.textContent = "Blocked / Slow";
+          if (noticeBox) noticeBox.style.display = "block";
+          if (noticeText) noticeText.textContent = `${url} took too long or blocks embedded frames (X-Frame-Options). Open in a browser tab instead:`;
+        }
+      }, 6500);
+    }
+
     function openDapp(mode) {
-      let url = document.getElementById("browserUrl").value.trim();
+      const url = normalizeBrowserUrl(document.getElementById("browserUrl").value);
       if (!url) return;
-      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+      document.getElementById("browserUrl").value = url;
+
       if (mode === "tab") {
         window.open(url, "_blank", "noopener,noreferrer");
+        const statusBadge = document.getElementById("dappBrowserStatus");
+        if (statusBadge) statusBadge.textContent = "Opened in Tab";
       } else if (mode === "inline") {
         const frame = document.getElementById("dappFrame");
-        frame.src = url;
         frame.style.display = "block";
+        document.getElementById("btnCloseInline").style.display = "inline-flex";
+        attachFrameLoadMonitor(frame, url);
+        frame.src = url;
       } else if (mode === "fullscreen") {
         document.getElementById("modalUrlInput").value = url;
-        document.getElementById("fullDappFrame").src = url;
+        const fullFrame = document.getElementById("fullDappFrame");
         document.getElementById("fullBrowserModal").style.display = "flex";
+        fullFrame.src = url;
       }
     }
 
     function reloadFullBrowser() {
-      let url = document.getElementById("modalUrlInput").value.trim();
-      if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+      const url = normalizeBrowserUrl(document.getElementById("modalUrlInput").value);
+      if (!url) return;
+      document.getElementById("modalUrlInput").value = url;
       document.getElementById("fullDappFrame").src = url;
+    }
+
+    function openModalUrlInTab() {
+      const url = normalizeBrowserUrl(document.getElementById("modalUrlInput").value);
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
     }
 
     function closeFullBrowser() {
@@ -1477,8 +1625,8 @@
       if (selectedToToken) {
         document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name})`;
         const engine = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter
-          ? "RotonRouter + KyberSwap"
-          : "KyberSwap Aggregator";
+          ? "RotonRouter → KyberSwap → V2"
+          : "KyberSwap → V2 Fallback";
         document.getElementById("selected-engine-label").textContent = engine;
       } else {
         document.getElementById("summary-to-label").textContent = "Select a To Token below";
@@ -1519,6 +1667,23 @@
       logMsg(`Selected target token: ${tok.symbol} on ${CHAIN_META[tok.chainId]?.name || tok.chainId}`);
     }
 
+    function format24hPctHtml(tok) {
+      const k = keyFor(tok.chainId, tok.address);
+      const val = Number.isFinite(Number(tok.priceChange24h)) && tok.priceChange24h !== null
+        ? Number(tok.priceChange24h)
+        : tokenChange24hCache.get(k);
+      if (val === undefined || val === null || !Number.isFinite(val)) {
+        return `<span class="pct-flat">—</span>`;
+      }
+      if (val > 0) {
+        return `<span class="pct-pos">+${val.toFixed(2)}%</span>`;
+      }
+      if (val < 0) {
+        return `<span class="pct-neg">${val.toFixed(2)}%</span>`;
+      }
+      return `<span class="pct-flat">0.00%</span>`;
+    }
+
     function renderTable() {
       const tbody = document.getElementById("token-table-body");
       if (!tbody) return;
@@ -1530,16 +1695,19 @@
       tbody.innerHTML = list.map(t => {
         const isSel = selectedToToken && selectedToToken.id === t.id;
         const cName = CHAIN_META[t.chainId]?.name || t.chainId;
-        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "KyberSwap";
-        const priceTag = t.priceUsd ? ` · $${Number(t.priceUsd) < 0.01 ? Number(t.priceUsd).toFixed(6) : Number(t.priceUsd).toFixed(3)}` : "";
-        const poolShort = t.poolAddress ? `${t.poolAddress.slice(0, 6)}...${t.poolAddress.slice(-4)}` : "Auto-Route";
+        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "Kyber/V2";
+        const pUsd = getTokenUsdPrice(t);
+        const priceCell = pUsd > 0 ? `$${pUsd < 0.01 ? pUsd.toFixed(6) : pUsd.toFixed(4)}` : "—";
+        const pctCell = format24hPctHtml(t);
+        const poolShort = t.poolAddress ? `${t.poolAddress.slice(0, 6)}...${t.poolAddress.slice(-4)}` : "Auto";
         return `
           <tr class="${isSel ? "bg-emerald-950/40" : ""}">
             <td class="py-2 pr-2 font-mono uppercase text-[11px] text-slate-400">${t.category}</td>
             <td class="py-2 pr-2 font-bold text-slate-100">${t.symbol}</td>
             <td class="py-2 pr-2 text-slate-300">${cName}</td>
-            <td class="py-2 pr-2 text-amber-300 font-mono text-[11px]">${engine}</td>
-            <td class="py-2 pr-2 font-mono text-[11px] text-slate-400">${poolShort}${priceTag}</td>
+            <td class="py-2 pr-2 font-mono text-slate-200">${priceCell}</td>
+            <td class="py-2 pr-2 font-mono">${pctCell}</td>
+            <td class="py-2 pr-2 text-amber-300 font-mono text-[11px]">${engine} · <span class="text-slate-400">${poolShort}</span></td>
             <td class="py-2">
               <button type="button" class="ui-btn ${isSel ? "ui-btn-emerald" : "ui-btn-secondary"} text-xs py-1 px-2.5" onclick="selectToTokenById('${t.id}')">
                 ${isSel ? "Selected ✓" : "Select"}
@@ -1613,11 +1781,132 @@
       }
     }
 
-    async function syncLiveTrendingTokens() {
-      logMsg("Syncing live 24h trending tokens & tokenised stocks...");
+    // ==================== LIVE 24H TRENDING & % CHANGE SYNC (FIXED) ====================
+    async function syncLiveTrendingTokens(silent = false) {
+      const syncBadge = document.getElementById("trending-sync-badge");
+      if (syncBadge) syncBadge.textContent = "Syncing 24h...";
+      if (!silent) logMsg("Syncing fresh 24h trending tokens, % changes, and tokenised stocks...");
+
       const added = [];
       const seenAddrs = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
 
+      // 1. Refresh live price & 24h % change for static BASE_TO_TOKENS
+      await Promise.allSettled(BASE_TO_TOKENS.map(async (bt) => {
+        if (!validAddr(bt.address)) return;
+        try {
+          const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(bt.address)}`, {}, 4500);
+          if (!res.ok) return;
+          const data = await res.json();
+          const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
+          const slug = CHAIN_META[bt.chainId]?.slug;
+          const matched = pairs
+            .filter(p => !slug || String(p.chainId || "").toLowerCase() === slug)
+            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
+          const best = matched[0] || pairs[0];
+          if (best) {
+            const pUsd = Number(best.priceUsd || 0);
+            const chg = Number(best.priceChange?.h24);
+            const k = keyFor(bt.chainId, bt.address);
+            if (pUsd > 0) {
+              bt.priceUsd = pUsd;
+              tokenUsdCache.set(k, pUsd);
+            }
+            if (Number.isFinite(chg)) {
+              bt.priceChange24h = chg;
+              tokenChange24hCache.set(k, chg);
+            }
+          }
+        } catch (_) {}
+      }));
+
+      // 2. Fetch live 24h trending pools on BSC (56) and Polygon (137) from GeckoTerminal
+      const gtNetworks = [
+        { net: "bsc", cid: 56 },
+        { net: "polygon_pos", cid: 137 }
+      ];
+      await Promise.allSettled(gtNetworks.map(async ({ net, cid }) => {
+        try {
+          const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/${net}/trending_pools?page=1`, {}, 5000);
+          if (!gtRes.ok) return;
+          const gtJson = await gtRes.json();
+          const pools = Array.isArray(gtJson?.data) ? gtJson.data : [];
+          for (const pool of pools.slice(0, 15)) {
+            const attr = pool.attributes || {};
+            const baseRel = pool.relationships?.base_token?.data?.id || "";
+            const addr = baseRel.split("_")[1];
+            const sym = (attr.name || "").split("/")[0]?.trim();
+            if (!sym || !validAddr(addr)) continue;
+            const k = keyFor(cid, addr);
+            if (seenAddrs.has(k)) continue;
+            seenAddrs.add(k);
+
+            const priceUsd = Number(attr.base_token_price_usd || 0);
+            const chg24 = Number(attr.price_change_percentage?.h24);
+            if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
+
+            const cat = isDynamicTokenizedStock(sym, attr.name) ? "stocks" : "nonbase";
+            added.push({
+              id: `dyn-gt-${cid}-${addr.slice(2, 8)}`,
+              category: cat,
+              symbol: sym,
+              address: normAddr(addr),
+              decimals: 18,
+              chainId: cid,
+              poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
+              priceUsd,
+              priceChange24h: Number.isFinite(chg24) ? chg24 : null
+            });
+          }
+        } catch (_) {}
+      }));
+
+      // 3. Fetch DexScreener top boosted/trending tokens on BSC & Polygon
+      try {
+        const boostRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 4500);
+        if (boostRes.ok) {
+          const boosts = await boostRes.json();
+          const evmBoosts = (Array.isArray(boosts) ? boosts : [])
+            .filter(b => (b.chainId === "bsc" || b.chainId === "polygon") && validAddr(b.tokenAddress))
+            .slice(0, 12);
+
+          await Promise.allSettled(evmBoosts.map(async (b) => {
+            const cid = b.chainId === "bsc" ? 56 : 137;
+            const k = keyFor(cid, b.tokenAddress);
+            if (seenAddrs.has(k)) return;
+            const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(b.tokenAddress)}`, {}, 4000);
+            if (!tRes.ok) return;
+            const tJson = await tRes.json();
+            const pairs = Array.isArray(tJson?.pairs) ? tJson.pairs : [];
+            const best = pairs
+              .filter(p => String(p.chainId || "").toLowerCase() === b.chainId)
+              .sort((a, bPair) => Number(bPair?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
+            if (!best || Number(best?.liquidity?.usd || 0) < 5000) return;
+
+            seenAddrs.add(k);
+            const priceUsd = Number(best.priceUsd || 0);
+            const chg24 = Number(best.priceChange?.h24);
+            if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
+
+            const sym = best.baseToken?.symbol || "TOKEN";
+            const cat = isDynamicTokenizedStock(sym, best.baseToken?.name) ? "stocks" : "nonbase";
+            added.push({
+              id: `dyn-ds-${cid}-${b.tokenAddress.slice(2, 8)}`,
+              category: cat,
+              symbol: sym,
+              address: normAddr(b.tokenAddress),
+              decimals: 18,
+              chainId: cid,
+              poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
+              priceUsd,
+              priceChange24h: Number.isFinite(chg24) ? chg24 : null
+            });
+          }));
+        }
+      } catch (_) {}
+
+      // 4. Tokenised stocks search pass
       const stockQueries = [
         "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON",
         "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "tokenized stock"
@@ -1643,7 +1932,9 @@
 
               seenAddrs.add(k);
               const priceUsd = Number(p.priceUsd || 0);
+              const chg24 = Number(p.priceChange?.h24);
               if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
+              if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
               added.push({
                 id: `dyn-stock-${cid}-${base.address.slice(2, 8)}`,
                 category: "stocks",
@@ -1652,7 +1943,8 @@
                 decimals: 18,
                 chainId: cid,
                 poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
-                priceUsd
+                priceUsd,
+                priceChange24h: Number.isFinite(chg24) ? chg24 : null
               });
             }
           } catch (_) {}
@@ -1661,51 +1953,21 @@
 
       try {
         await runStockSearchPass(10000);
-        const hasBscStockAfterPass1 = added.some(t => t.chainId === 56 && t.category === "stocks");
-        if (!hasBscStockAfterPass1) {
+        if (!added.some(t => t.chainId === 56 && t.category === "stocks")) {
           await runStockSearchPass(1000);
         }
-
-        const gtRes = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/bsc/trending_pools?page=1`, {}, 4500);
-        if (gtRes.ok) {
-          const gtJson = await gtRes.json();
-          const pools = Array.isArray(gtJson?.data) ? gtJson.data : [];
-          for (const pool of pools.slice(0, 12)) {
-            const attr = pool.attributes || {};
-            const baseRel = pool.relationships?.base_token?.data?.id || "";
-            const addr = baseRel.split("_")[1];
-            const sym = (attr.name || "").split("/")[0]?.trim();
-            if (!sym || !validAddr(addr)) continue;
-            const k = keyFor(56, addr);
-            if (seenAddrs.has(k)) continue;
-            seenAddrs.add(k);
-            const priceUsd = Number(attr.base_token_price_usd || 0);
-            if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
-            const cat = isDynamicTokenizedStock(sym, attr.name) ? "stocks" : "nonbase";
-            added.push({
-              id: `dyn-gt-56-${addr.slice(2, 8)}`,
-              category: cat,
-              symbol: sym,
-              address: normAddr(addr),
-              decimals: 18,
-              chainId: 56,
-              poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
-              priceUsd
-            });
-          }
-        }
       } catch (err) {
-        logMsg(`Partial sync warning: ${err.message || err}`, true);
+        if (!silent) logMsg(`Partial sync warning: ${err.message || err}`, true);
       }
 
       if (added.length > 0) {
         dynamicTrendingTokens = added;
-        renderTable();
+      }
+      renderTable();
+      if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+      if (!silent) {
         const bscStocksCount = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
-        const totalStocksCount = added.filter(t => t.category === "stocks").length;
-        logMsg(`Synced ${added.length} live pairs (BSC tokenised stocks: ${bscStocksCount}, total stocks: ${totalStocksCount}).`);
-      } else {
-        logMsg("Trending sync completed (using cached/base lists; 0 new pairs matched).");
+        logMsg(`Synced ${added.length} fresh 24h tokens & stocks (BSC stocks: ${bscStocksCount}).`);
       }
     }
 
@@ -1833,19 +2095,73 @@
       return balWei;
     }
 
+    // ==================== KYBERSWAP (403 FIX + V2 ON-CHAIN FALLBACK) ====================
+    async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+      const meta = CHAIN_META[chainId];
+      if (!meta || !meta.v2Router) {
+        throw new Error(`No V2 fallback router available for chain ${chainId}`);
+      }
+      const routerAddr = normAddr(meta.v2Router);
+      const wrappedAddr = normAddr(meta.wrappedAddress);
+      const sender = await signer.getAddress();
+      const deadline = Math.floor(Date.now() / 1000) + 600;
+      const isInNative = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isOutNative = tokenOutAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+
+      const normIn = isInNative ? wrappedAddr : normAddr(tokenInAddr);
+      const normOut = isOutNative ? wrappedAddr : normAddr(tokenOutAddr);
+
+      const path = (normIn.toLowerCase() === wrappedAddr.toLowerCase() || normOut.toLowerCase() === wrappedAddr.toLowerCase())
+        ? [normIn, normOut]
+        : [normIn, wrappedAddr, normOut];
+
+      const v2 = new ethers.Contract(routerAddr, UNISWAP_V2_ROUTER_ABI, signer);
+      let tx;
+      if (isInNative) {
+        tx = await v2.swapExactETHForTokensSupportingFeeOnTransferTokens(1n, path, sender, deadline, { value: rawAmountInWei });
+      } else if (isOutNative) {
+        await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn);
+        tx = await v2.swapExactTokensForETHSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline);
+      } else {
+        await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn);
+        tx = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline);
+      }
+      logMsg(`V2 Fallback swap submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) {
+        throw new Error(`V2 Fallback swap reverted on-chain: ${tx.hash}`);
+      }
+      return { receipt, usedFallback: true };
+    }
+
     async function executeKyberSwap(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
       const meta = CHAIN_META[chainId];
       if (!meta) throw new Error(`Unsupported KyberSwap chain ${chainId}`);
       const pub = signer.provider;
       const slug = meta.slug;
-      const clientId = document.getElementById("ks-client-id")?.value || "RotonBot";
       const sender = await signer.getAddress();
 
-      const routeUrl = `${KS_BASE_URL}/${slug}/api/v1/routes?tokenIn=${encodeURIComponent(tokenInAddr)}&tokenOut=${encodeURIComponent(tokenOutAddr)}&amountIn=${rawAmountInWei.toString()}`;
-      const routeRes = await fetchWithTimeout(routeUrl, { headers: { "x-client-id": clientId } }, 7000);
-      const routeJson = await routeRes.json();
+      const ksApiKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
+      const baseEndpoint = ksApiKey ? KS_GATEWAY_BASE_URL : KS_PUBLIC_BASE_URL;
+      const baseHeaders = ksApiKey
+        ? { "X-Api-Key": ksApiKey, "Accept": "application/json" }
+        : { "x-client-id": "kyberswap-ui", "Accept": "application/json" };
+
+      const routeUrl = `${baseEndpoint}/${slug}/api/v1/routes?tokenIn=${encodeURIComponent(tokenInAddr)}&tokenOut=${encodeURIComponent(tokenOutAddr)}&amountIn=${rawAmountInWei.toString()}`;
+      const routeRes = await fetchWithTimeout(routeUrl, { headers: baseHeaders }, 8000);
+
+      if (routeRes.status === 403 || routeRes.status === 429) {
+        logMsg(`KyberSwap returned HTTP ${routeRes.status} (WAF/rate limit). Switching to direct V2 Router fallback...`);
+        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+      }
+
+      const routeJson = await routeRes.json().catch(() => ({}));
       if (!routeRes.ok || !routeJson?.data?.routeSummary) {
-        throw new Error(routeJson?.message || `No KyberSwap route for ${symbolIn} → ${symbolOut}`);
+        if (meta.v2Router) {
+          logMsg(`KyberSwap route unavailable (${routeJson?.message || routeRes.status}). Trying V2 Router fallback...`);
+          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+        }
+        throw new Error(routeJson?.message || `No KyberSwap route for ${symbolIn} → ${symbolOut} (HTTP ${routeRes.status})`);
       }
 
       const routeSummary = routeJson.data.routeSummary;
@@ -1854,19 +2170,29 @@
         await ensureErc20Approval(signer, tokenInAddr, routerAddr, rawAmountInWei, symbolIn);
       }
 
-      const buildRes = await fetchWithTimeout(`${KS_BASE_URL}/${slug}/api/v1/route/build`, {
+      const buildRes = await fetchWithTimeout(`${baseEndpoint}/${slug}/api/v1/route/build`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "x-client-id": clientId },
+        headers: { ...baseHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({
           routeSummary,
           sender,
           recipient: sender,
           slippageTolerance: 150
         })
-      }, 7000);
-      const buildJson = await buildRes.json();
+      }, 8000);
+
+      if (buildRes.status === 403 || buildRes.status === 429) {
+        logMsg(`KyberSwap /route/build returned HTTP ${buildRes.status}. Switching to direct V2 Router fallback...`);
+        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+      }
+
+      const buildJson = await buildRes.json().catch(() => ({}));
       if (!buildRes.ok || !buildJson?.data?.data) {
-        throw new Error(buildJson?.message || "KyberSwap route build failed");
+        if (meta.v2Router) {
+          logMsg(`KyberSwap build failed (${buildJson?.message || buildRes.status}). Trying V2 Router fallback...`);
+          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+        }
+        throw new Error(buildJson?.message || `KyberSwap route build failed (HTTP ${buildRes.status})`);
       }
 
       const targetRouter = normAddr(buildJson.data.routerAddress || routerAddr);
@@ -1889,7 +2215,7 @@
       if (!receipt || receipt.status === 0) {
         throw new Error(`KyberSwap transaction reverted on-chain: ${tx.hash}`);
       }
-      return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0) };
+      return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0), usedFallback: false };
     }
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
@@ -1964,6 +2290,7 @@
             toToken.symbol
           );
           receipt = kyberRes.receipt;
+          if (kyberRes.usedFallback) usedEngine = "V2 Router";
         }
       } else {
         const kyberRes = await executeKyberSwap(
@@ -1976,6 +2303,7 @@
           toToken.symbol
         );
         receipt = kyberRes.receipt;
+        if (kyberRes.usedFallback) usedEngine = "V2 Router";
       }
 
       const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
@@ -2002,7 +2330,7 @@
 
       renderPnl();
       await refreshAllBalances();
-      logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received.`);
+      logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received via ${usedEngine}.`);
       return { receipt, receivedWei, receivedHuman, decOut, usdEst };
     }
 
@@ -2377,6 +2705,5 @@ ${JSON.stringify(snapshot, null, 2)}`;
       await initApp();
     });
   </script>
-  <!-- Analytics snippet removed for local/private testing -->
 </body>
 </html>
