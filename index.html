@@ -741,7 +741,7 @@
         slug: "bsc",
         nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
-        rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
+        rotonRouter: "0xE16164955FeDF637E87CEa8aE193CD65be5CCeC5",
         v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
         wrappedSymbol: "WBNB",
         wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
@@ -754,7 +754,7 @@
         slug: "polygon",
         nativeSymbol: "POL",
         rpcs: ["https://polygon-bor-rpc.publicnode.com"],
-        rotonRouter: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e",
+        rotonRouter: "0xC1DB80f6dE524FD6CcF828F3C2a38778158AAE76",
         v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
         wrappedSymbol: "WPOL",
         wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
@@ -767,7 +767,7 @@
         slug: "robinhood",
         nativeSymbol: "ETH",
         rpcs: ["https://rpc.mainnet.chain.robinhood.com"],
-        rotonRouter: null,
+        rotonRouter: "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe",
         v2Router: null,
         wrappedSymbol: "WETH",
         wrappedAddress: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
@@ -1532,16 +1532,13 @@
         settled = true;
         if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
         if (statusBadge) statusBadge.textContent = "Loaded";
-        // Detect if browser blocked frame via X-Frame-Options (cross-origin blank doc check)
         try {
           const doc = frame.contentDocument;
           if (doc && doc.body && doc.body.innerHTML.trim() === "") {
             if (noticeBox) noticeBox.style.display = "block";
             if (noticeText) noticeText.textContent = `${url} refused iframe embedding (X-Frame-Options / CSP). Click below to open it in a full browser tab.`;
           }
-        } catch (_) {
-          // Cross-origin frame successfully navigated (expected when allowed)
-        }
+        } catch (_) {}
       };
 
       dappLoadWatchdog = setTimeout(() => {
@@ -1790,7 +1787,6 @@
       const added = [];
       const seenAddrs = new Set(BASE_TO_TOKENS.map(t => keyFor(t.chainId, t.address)));
 
-      // 1. Refresh live price & 24h % change for static BASE_TO_TOKENS
       await Promise.allSettled(BASE_TO_TOKENS.map(async (bt) => {
         if (!validAddr(bt.address)) return;
         try {
@@ -1819,7 +1815,6 @@
         } catch (_) {}
       }));
 
-      // 2. Fetch live 24h trending pools on BSC (56) and Polygon (137) from GeckoTerminal
       const gtNetworks = [
         { net: "bsc", cid: 56 },
         { net: "polygon_pos", cid: 137 }
@@ -1861,7 +1856,6 @@
         } catch (_) {}
       }));
 
-      // 3. Fetch DexScreener top boosted/trending tokens on BSC & Polygon
       try {
         const boostRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 4500);
         if (boostRes.ok) {
@@ -1906,7 +1900,6 @@
         }
       } catch (_) {}
 
-      // 4. Tokenised stocks search pass
       const stockQueries = [
         "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON",
         "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "tokenized stock"
@@ -2591,7 +2584,8 @@
       const logs = Array.from(document.getElementById("console-log")?.children || [])
         .slice(-10)
         .map(el => el.textContent)
-        .join("\n");
+        .join("
+");
 
       return {
         activeWallet: active ? `${active.label} (${active.baseWallet.address})` : "None",
