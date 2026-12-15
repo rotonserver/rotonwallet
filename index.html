@@ -853,7 +853,6 @@
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS)$/.test(sym)) return false;
       if (TOKENIZED_STOCK_TICKER_RE.test(sym)) return true;
       if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity|stock|equities/i.test(full)) return true;
-      if (/^[A-Z]{2,5}(?:X|ON|B)$/.test(sym)) return true;
       return false;
     }
 
@@ -894,6 +893,7 @@
     let selectedFromToken = null;
     let selectedToToken = null;
     let dynamicTrendingTokens = [];
+    const syncedTokensByKey = new Map();
     let busy = false;
     let stopTimerRequested = false;
     let activeHoldSession = null;
@@ -1770,7 +1770,20 @@
         })
         .sort((a, b) => (get24hChangeForToken(b) ?? -Infinity) - (get24hChangeForToken(a) ?? -Infinity));
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400 font-mono">No live 24h positive tokens match the current filter. Click "Sync 24h &amp; Stocks" to fetch fresh market data.</td></tr>`;
+        const totalSynced = dynamicTrendingTokens.length;
+        const msg = totalSynced > 0 && hideMinus
+          ? `${totalSynced} tokens synced, but none have 24h % &gt; 0% under current filters.`
+          : `No tokens match the current filter.`;
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="7" class="py-4 text-center text-slate-400 font-mono space-y-2">
+              <div>${msg}</div>
+              <div class="flex justify-center gap-2 pt-1">
+                ${hideMinus ? `<button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="document.getElementById('chk-hide-minus').checked=false;renderTable();">Show All Synced (Incl. &lt; 0%)</button>` : ""}
+                <button type="button" class="ui-btn ui-btn-emerald text-xs py-1 px-2.5" onclick="syncLiveTrendingTokens()">↻ Sync 24h &amp; Stocks</button>
+              </div>
+            </td>
+          </tr>`;
         return;
       }
       tbody.innerHTML = list.map(t => {
@@ -2009,7 +2022,17 @@
         if (!silent) logMsg(`Partial sync warning: ${err.message || err}`, true);
       }
 
-      dynamicTrendingTokens = added;
+      for (const tok of added) {
+        const k = keyFor(tok.chainId, tok.address);
+        const prev = syncedTokensByKey.get(k);
+        syncedTokensByKey.set(k, {
+          ...prev,
+          ...tok,
+          priceUsd: (tok.priceUsd && tok.priceUsd > 0) ? tok.priceUsd : (prev?.priceUsd || 0),
+          priceChange24h: (typeof tok.priceChange24h === "number" && Number.isFinite(tok.priceChange24h)) ? tok.priceChange24h : (prev?.priceChange24h ?? null)
+        });
+      }
+      dynamicTrendingTokens = Array.from(syncedTokensByKey.values());
       renderTable();
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       if (!silent) {
