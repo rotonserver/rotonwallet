@@ -479,6 +479,7 @@
             <input id="ks-api-key" type="password" placeholder="Optional Routing Key" class="!w-48 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
             <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
             <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="selectToTokenById('to-bsc-cake')">Pick CAKE</button>
             <button id="btn-sync-24h" type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync 24h &amp; Stocks</button>
           </div>
         </div>
@@ -1704,6 +1705,14 @@
           document.getElementById("from-token-select").value = String(matchIdx);
         }
       }
+
+      if (tok.category === "stocks" && tok.chainId === 56) {
+        const amt2c = document.getElementById("eth-weth-amount")?.value;
+        if (amt2c && document.getElementById("trade-amount")) {
+          document.getElementById("trade-amount").value = amt2c;
+        }
+      }
+
       syncFromDropdownAndSummary();
       renderTable();
       logMsg(`Selected target token: ${tok.symbol} on ${CHAIN_META[tok.chainId]?.name || tok.chainId}`);
@@ -1733,7 +1742,7 @@
       const list = getAllToTokens().filter(t => {
         if (activeCategory !== "all" && t.category !== activeCategory) return false;
         if (activeChainFilter !== "all" && Number(t.chainId) !== Number(activeChainFilter)) return false;
-        if (hideMinus && t.category !== "base") {
+        if (hideMinus && t.category !== "base" && String(t.symbol || "").toUpperCase() !== "CAKE") {
           const chg = Number.isFinite(Number(t.priceChange24h)) && t.priceChange24h !== null
             ? Number(t.priceChange24h)
             : tokenChange24hCache.get(keyFor(t.chainId, t.address));
@@ -2479,11 +2488,15 @@
       }
     }
 
+    let stage1BCursor = 0;
     async function runStage1BBscNonBaseAndStocks() {
       logMsg("=== Stage 1B: BSC 24h Trending ===");
       const fromTok = WALLET_FROM_TOKENS.find(t => t.id === "from-bsc-wbnb");
-      const candidates = getAllToTokens().filter(t => t.chainId === 56 && t.category === "nonbase");
-      const toTok = candidates[0] || BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
+      const cakeTok = BASE_TO_TOKENS.find(t => t.id === "to-bsc-cake");
+      const dynBsc = dynamicTrendingTokens.filter(t => t.chainId === 56 && t.category === "nonbase");
+      const pool = [cakeTok, ...dynBsc].filter(Boolean);
+      const toTok = pool.length > 0 ? pool[stage1BCursor % pool.length] : cakeTok;
+      stage1BCursor += 1;
       const amt = document.getElementById("trade-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, toTok, amt);
