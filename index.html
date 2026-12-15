@@ -412,7 +412,7 @@
       <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
           <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Active Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
-          <p class="text-xs text-slate-400">Executes swaps, wraps, and stages 1A–2C directly using the active saved wallet &amp; live discovered tokens.</p>
+          <p class="text-xs text-slate-400">Auto stages strictly require positive 24h momentum (&gt; 0%) and halt on errors so gas isn't wasted on negative or failed loops.</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs font-mono">
           <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
@@ -491,8 +491,8 @@
           </div>
           <div>
             <label for="trade-amount" class="text-xs text-slate-400">1A/1B BSC (<span id="amount-from-symbol">WBNB</span>)</label>
-            <input id="trade-amount" type="text" value="0.0001" oninput="updateTradeInputUsdHints()" />
-            <div id="usd-est-bsc" class="text-[11px] font-mono text-slate-400">≈ $0.06</div>
+            <input id="trade-amount" type="text" value="0.00005" oninput="updateTradeInputUsdHints()" />
+            <div id="usd-est-bsc" class="text-[11px] font-mono text-slate-400">≈ $0.03</div>
           </div>
           <div>
             <label for="poly-usdc-amount" class="text-xs text-slate-400">2A Poly USDC</label>
@@ -536,12 +536,15 @@
         </div>
 
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
+          <div class="text-[11px] font-mono text-emerald-300">
+            Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient wallet balance and stop immediately if any leg fails.
+          </div>
           <div class="btn-row">
-            <button id="btn-run-s1a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base</button>
-            <button id="btn-run-s1b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B: BSC 24h</button>
-            <button id="btn-run-s2a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex</button>
-            <button id="btn-run-s2b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood</button>
-            <button id="btn-run-s2c" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks</button>
+            <button id="btn-run-s1a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base (+24h)</button>
+            <button id="btn-run-s1b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B: BSC 24h (+24h)</button>
+            <button id="btn-run-s2a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex (+24h)</button>
+            <button id="btn-run-s2b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood (+24h)</button>
+            <button id="btn-run-s2c" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks (+24h)</button>
             <button id="btn-run-auto" type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2C)</button>
           </div>
         </div>
@@ -580,7 +583,9 @@
       <div id="manual-tokens-section" class="card space-y-3">
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-sm">Live Discovered Tokens (To Token · API-Driven 24h % Change)</strong>
+            <div>
+              <strong class="text-sm">Live Discovered Tokens (All Pools Shown · Auto Stages Require +24h %)</strong>
+            </div>
             <div class="btn-row !mt-0">
               <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
               <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="base" onclick="setCategory('base')">Base</button>
@@ -634,7 +639,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite ready (zero hardcoded token arrays).</div>
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite v3.3.3 ready (+24h auto-filter &amp; failure guardrails enabled).</div>
         </div>
       </div>
     </div>
@@ -788,15 +793,19 @@
     let WALLET_FROM_TOKENS = [];
     let dynamicTrendingTokens = [];
 
-    const TOKENIZED_STOCK_TICKER_RE = /^(GOOGLX|AAPLX|NVDAX|TSLAX|MSFTX|AMZNX|METAX|COINX|MSTRX|SPYX|QQQX|HOODX|NFLXX|PLTRX|BRK\.BX|BGOOGL|BAAPL|BNVDA|BTSLA|BMSFT|BAMZN|BMETA|BCOIN|BMSTR|CSPX|IB01|GOOGLON|AAPLON|NVDAON|TSLAON|MSFTON|AMZNON|METAON|COINON|HOODON|SPY|QQQ|AAPL|TSLA|NVDA|MSFT|GOOGL|AMZN|META|COIN|HOOD)$/i;
+    const KNOWN_STOCK_TICKERS = new Set([
+      "GOOGLX", "AAPLX", "NVDAX", "TSLAX", "MSFTX", "AMZNX", "METAX", "COINX", "MSTRX", "SPYX", "QQQX", "HOODX", "NFLXX", "PLTRX", "BRK.BX",
+      "BGOOGL", "BAAPL", "BNVDA", "BTSLA", "BMSFT", "BAMZN", "BMETA", "BCOIN", "BMSTR", "CSPX", "IB01",
+      "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON", "AMZNON", "METAON", "COINON", "HOODON",
+      "SPY", "QQQ", "AAPL", "TSLA", "NVDA", "MSFT", "GOOGL", "AMZN", "META", "COIN", "HOOD"
+    ]);
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
-      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS)$/.test(sym)) return false;
-      if (TOKENIZED_STOCK_TICKER_RE.test(sym)) return true;
-      if (/xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|equity|stock|equities/i.test(full)) return true;
-      if (/^[A-Z]{2,5}(?:X|ON|B)$/.test(sym)) return true;
+      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
+      if (KNOWN_STOCK_TICKERS.has(sym)) return true;
+      if (/\b(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)\b/i.test(full)) return true;
       return false;
     }
 
@@ -870,6 +879,28 @@
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
 
+    function get24hChange(tok) {
+      if (!tok) return null;
+      const k = keyFor(tok.chainId, tok.address);
+      const val = Number.isFinite(Number(tok.priceChange24h)) && tok.priceChange24h !== null
+        ? Number(tok.priceChange24h)
+        : tokenChange24hCache.get(k);
+      return (val === undefined || val === null || !Number.isFinite(val)) ? null : val;
+    }
+
+    function isPositive24hToken(tok) {
+      const chg = get24hChange(tok);
+      return chg !== null && chg > 0;
+    }
+
+    function pickPositive24hPool(filterFn) {
+      const candidates = getAllToTokens()
+        .filter(filterFn)
+        .filter(isPositive24hToken)
+        .sort((a, b) => (get24hChange(b) || 0) - (get24hChange(a) || 0));
+      return candidates[0] || null;
+    }
+
     function buildDynamicFromTokens() {
       const list = [];
       const seen = new Set();
@@ -880,7 +911,6 @@
         list.push(item);
       };
 
-      // 1. Chain gas & primary base assets derived from CHAIN_META
       Object.entries(CHAIN_META).forEach(([cidStr, meta]) => {
         const cid = Number(cidStr);
         if (meta.wrappedAddress) {
@@ -911,7 +941,6 @@
         }
       });
 
-      // 2. Custom user-tracked ERC-20 tokens
       NETWORKS.forEach(net => {
         getCustomTokens(net.chainId).forEach(ct => {
           addFrom({
@@ -924,7 +953,6 @@
         });
       });
 
-      // 3. Any live held tokens detected in wallet balance scans
       heldBalancesMap.forEach((entry, k) => {
         if (!entry || !entry.raw || entry.raw <= 0n) return;
         const [cidStr, addr] = k.split(":");
@@ -1722,11 +1750,8 @@
     }
 
     function format24hPctHtml(tok) {
-      const k = keyFor(tok.chainId, tok.address);
-      const val = Number.isFinite(Number(tok.priceChange24h)) && tok.priceChange24h !== null
-        ? Number(tok.priceChange24h)
-        : tokenChange24hCache.get(k);
-      if (val === undefined || val === null || !Number.isFinite(val)) {
+      const val = get24hChange(tok);
+      if (val === null) {
         return `<span class="pct-flat">—</span>`;
       }
       if (val > 0) {
@@ -1848,7 +1873,6 @@
       const added = [];
       const seenAddrs = new Set();
 
-      // 1. Live Base, Forex & Robinhood pools discovered dynamically via DexScreener search
       const categoryDiscoveryQueries = [
         { q: "USDT WBNB", cid: 56, cat: "base" },
         { q: "USDC WBNB", cid: 56, cat: "base" },
@@ -1902,7 +1926,6 @@
         } catch (_) {}
       }));
 
-      // 2. Live 24h trending pools on BSC (56) and Polygon (137) from GeckoTerminal
       const gtNetworks = [
         { net: "bsc", cid: 56 },
         { net: "polygon_pos", cid: 137 }
@@ -1944,7 +1967,6 @@
         } catch (_) {}
       }));
 
-      // 3. DexScreener top boosted/trending tokens on BSC & Polygon
       try {
         const boostRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 4500);
         if (boostRes.ok) {
@@ -1989,7 +2011,6 @@
         }
       } catch (_) {}
 
-      // 4. Tokenised stocks search pass
       const stockQueries = [
         "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON",
         "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "tokenized stock"
@@ -2052,7 +2073,8 @@
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       if (!silent) {
         const bscStocksCount = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
-        logMsg(`Synced ${added.length} live pools across all 5 categories (BSC stocks: ${bscStocksCount}).`);
+        const posCount = added.filter(isPositive24hToken).length;
+        logMsg(`Synced ${added.length} live pools (${posCount} positive +24h; BSC stocks: ${bscStocksCount}).`);
       }
     }
 
@@ -2457,6 +2479,8 @@
           logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
           const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
           await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
+        } else if (autoSell && res.receivedWei === 0n) {
+          logMsg(`Skipped auto sell-back for ${selectedToToken.symbol}: 0 tokens received.`, true);
         }
       } catch (err) {
         logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true);
@@ -2536,28 +2560,34 @@
       }
     }
 
-    function pickBestFromTokenForChain(chainId, preferStable = false) {
+    function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
       buildDynamicFromTokens();
       const chainFroms = WALLET_FROM_TOKENS.filter(t => Number(t.chainId) === Number(chainId));
+      const hasEnough = (t) => Number(getHeldHuman(chainId, t.address, t.decimals)) >= Number(minHumanAmount || 0);
+
       if (preferStable) {
-        const fundedStable = chainFroms.find(t => /^(USDC|USDT)$/i.test(t.symbol) && Number(getHeldHuman(chainId, t.address, t.decimals)) > 0);
+        const fundedStable = chainFroms.find(t => /^(USDC|USDT)$/i.test(t.symbol) && hasEnough(t));
         if (fundedStable) return fundedStable;
         const anyStable = chainFroms.find(t => /^(USDC|USDT)$/i.test(t.symbol));
         if (anyStable) return anyStable;
       }
-      const fundedWrappedOrErc20 = chainFroms.find(t => !t.isNative && Number(getHeldHuman(chainId, t.address, t.decimals)) > 0);
-      return fundedWrappedOrErc20 || chainFroms[0] || WALLET_FROM_TOKENS[0];
+      const fundedWrappedOrErc20 = chainFroms.find(t => !t.isNative && hasEnough(t));
+      if (fundedWrappedOrErc20) return fundedWrappedOrErc20;
+      const fundedAny = chainFroms.find(hasEnough);
+      return fundedAny || chainFroms[0] || WALLET_FROM_TOKENS[0];
     }
 
     async function runStage1ABscBase() {
-      logMsg("=== Stage 1A: BSC Base Swap (Live Wallet-Held + Live Pool) ===");
-      const fromTok = pickBestFromTokenForChain(56, false);
-      const toTok = getAllToTokens().find(t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      logMsg("=== Stage 1A: BSC Base Swap (Positive +24h Filter) ===");
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(
+        t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase()
+      );
       if (!toTok) {
-        logMsg("No live BSC base pool discovered yet. Click 'Sync Live Tokens' first.", true);
+        logMsg("Skipped 1A: No live BSC Base pool with positive +24h change found. Click 'Sync Live Tokens' to refresh.", true);
         return;
       }
-      const amt = document.getElementById("trade-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
@@ -2568,14 +2598,16 @@
     }
 
     async function runStage1BBscNonBaseAndStocks() {
-      logMsg("=== Stage 1B: BSC 24h Trending (Live Discovery) ===");
-      const fromTok = pickBestFromTokenForChain(56, false);
-      const toTok = getAllToTokens().find(t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      logMsg("=== Stage 1B: BSC 24h Trending (Positive +24h Filter) ===");
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(
+        t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase()
+      );
       if (!toTok) {
-        logMsg("No live BSC 24h trending token discovered yet. Click 'Sync Live Tokens' first.", true);
+        logMsg("Skipped 1B: No live BSC 24h trending token with positive +24h change found.", true);
         return;
       }
-      const amt = document.getElementById("trade-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
@@ -2586,14 +2618,14 @@
     }
 
     async function runStage2APolygonForex() {
-      logMsg("=== Stage 2A: Polygon Forex (Live Discovery) ===");
-      const fromTok = pickBestFromTokenForChain(137, true);
-      const toTok = getAllToTokens().find(t => t.chainId === 137 && t.category === "forex");
+      logMsg("=== Stage 2A: Polygon Forex (Positive +24h Filter) ===");
+      const amt = document.getElementById("poly-usdc-amount").value;
+      const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex");
       if (!toTok) {
-        logMsg("No live Polygon Forex pool discovered yet. Click 'Sync Live Tokens' first.", true);
+        logMsg("Skipped 2A: No live Polygon Forex pool with positive +24h change found.", true);
         return;
       }
-      const amt = document.getElementById("poly-usdc-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
@@ -2604,14 +2636,14 @@
     }
 
     async function runStage2BRobinhoodLoop() {
-      logMsg("=== Stage 2B: Robinhood Chain Loop (Live Discovery) ===");
-      const fromTok = pickBestFromTokenForChain(4663, false);
-      const toTok = getAllToTokens().find(t => t.chainId === 4663 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      logMsg("=== Stage 2B: Robinhood Chain Loop (Positive +24h Filter) ===");
+      const amt = document.getElementById("rh-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(4663, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 4663 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
       if (!toTok) {
-        logMsg("No live Robinhood pool discovered yet. Click 'Sync Live Tokens' first.", true);
+        logMsg("Skipped 2B: No live Robinhood pool with positive +24h change found.", true);
         return;
       }
-      const amt = document.getElementById("rh-weth-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, toTok, amt);
       if (res.receivedWei > 0n) {
@@ -2622,14 +2654,14 @@
     }
 
     async function runStage2CBscTokenisedStocks() {
-      logMsg("=== Stage 2C: BSC Tokenised Stocks (Live Discovery) ===");
-      const fromTok = pickBestFromTokenForChain(56, false);
-      const stockTok = dynamicTrendingTokens.find(t => t.chainId === 56 && t.category === "stocks");
+      logMsg("=== Stage 2C: BSC Tokenised Stocks (Positive +24h Filter) ===");
+      const amt = document.getElementById("eth-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const stockTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks");
       if (!stockTok) {
-        logMsg("No live BSC tokenised stock discovered yet. Click 'Sync Live Tokens' first.", true);
+        logMsg("Skipped 2C: No live BSC tokenised stock with positive +24h change found.", true);
         return;
       }
-      const amt = document.getElementById("eth-weth-amount").value;
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
       const res = await executeUniversalSwap(fromTok, stockTok, amt);
       if (res.receivedWei > 0n) {
