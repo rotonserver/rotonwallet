@@ -29,10 +29,7 @@
       margin: 0;
       padding: 12px;
     }
-    .app-shell {
-      max-width: 1120px;
-      margin: 0 auto;
-    }
+    .app-shell { max-width: 1120px; margin: 0 auto; }
     .card {
       background: #0f172a;
       border: 1px solid #1e293b;
@@ -73,21 +70,9 @@
     }
     .ui-btn:hover, button:hover { filter: brightness(1.08); }
     .ui-btn:disabled, button:disabled { opacity: 0.45; cursor: not-allowed; }
-    .ui-btn-emerald, button.emerald {
-      background: #10b981;
-      color: #020617;
-      border-color: #34d399;
-    }
-    .ui-btn-secondary, button.secondary {
-      background: #1e293b;
-      color: #f8fafc;
-      border-color: #475569;
-    }
-    .ui-btn-danger, button.danger {
-      background: #dc2626;
-      color: #ffffff;
-      border-color: #ef4444;
-    }
+    .ui-btn-emerald, button.emerald { background: #10b981; color: #020617; border-color: #34d399; }
+    .ui-btn-secondary, button.secondary { background: #1e293b; color: #f8fafc; border-color: #475569; }
+    .ui-btn-danger, button.danger { background: #dc2626; color: #ffffff; border-color: #ef4444; }
     .badge {
       display: inline-block;
       background: #172554;
@@ -115,25 +100,9 @@
       border-bottom: 1px solid #1e293b;
       font-size: 13px;
     }
-    .btn-row {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      align-items: center;
-      margin-top: 6px;
-    }
-    .inline-scroll {
-      width: 100%;
-      overflow: auto;
-      margin-top: 8px;
-    }
-    iframe {
-      width: 100%;
-      height: 380px;
-      border: 1px solid #334155;
-      border-radius: 8px;
-      background: #ffffff;
-    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+    .inline-scroll { width: 100%; overflow: auto; margin-top: 8px; }
+    iframe { width: 100%; height: 380px; border: 1px solid #334155; border-radius: 8px; background: #ffffff; }
     .modal-overlay {
       display: none;
       position: fixed;
@@ -211,23 +180,9 @@
       text-decoration: none;
       transition: transform 0.15s ease, filter 0.15s ease;
     }
-    .roton-apk-btn:hover {
-      filter: brightness(1.08);
-      transform: translateY(-1px);
-    }
-    .roton-apk-meta,
-    .roton-apk-sha {
-      margin: 0;
-      font-size: 0.8rem;
-      color: #94a3b8;
-      word-break: break-all;
-    }
-    .roton-apk-box code {
-      color: #fbbf24;
-      background: rgba(15, 23, 42, 0.9);
-      padding: 2px 5px;
-      border-radius: 4px;
-    }
+    .roton-apk-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .roton-apk-meta, .roton-apk-sha { margin: 0; font-size: 0.8rem; color: #94a3b8; word-break: break-all; }
+    .roton-apk-box code { color: #fbbf24; background: rgba(15, 23, 42, 0.9); padding: 2px 5px; border-radius: 4px; }
   </style>
 </head>
 <body>
@@ -236,7 +191,7 @@
       <div>
         <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">test.html</span></h1>
         <p class="text-xs text-slate-400 mt-1">
-          Signed natively by Active Saved Wallet · BSC (56) · Polygon (137) · Robinhood (4663) · Ethereum (1) + Custom Chains
+          Simulated Multi-Router Priority: RotonRouter (1st) → KyberSwap → MetaMask → Uniswap V3/V2 · Zero Gas Wasted on Reverts
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -267,18 +222,18 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Analyze my current multi-chain wallet balances, active signer, and suggest the safest low-gas swap route on BSC or Polygon.')">Analyze Balances &amp; Gas</button>
-        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Inspect the current Hold Stop-Timer status, entry vs live price, and console trade logs for any errors or slippage risks.')">Diagnose Hold Timer &amp; Logs</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Analyze my current multi-chain wallet balances, active signer, and suggest the safest low-gas swap route.')">Analyze Balances &amp; Gas</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Inspect the current Hold Stop-Timer status, router simulation results, and console trade logs.')">Diagnose Simulation &amp; Logs</button>
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Check the currently selected From/To swap tokens, human-readable amount, USD value estimate, and decimals safety before execution.')">Verify Swap USD &amp; Decimals</button>
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
       </div>
 
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. I have live visibility into your active saved wallet, multi-chain balances (BSC, Polygon, Robinhood, ETH), USD conversions, Hold Stop-Timer state, and recent console logs. Paste your Gemini API key above or ask a question below.</div>
+        <div class="gemini-msg-ai">Ready. I have live visibility into your active saved wallet, multi-chain balances (BSC, Polygon, Robinhood, ETH), router simulation telemetry, and trade logs.</div>
       </div>
 
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
-        <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, tokenised stocks, gas, or trade logs..." class="!mb-0 flex-1" required />
+        <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, tokenised stocks, gas, or simulation logs..." class="!mb-0 flex-1" required />
         <button id="btn-gemini-send" type="submit" class="ui-btn ui-btn-emerald">Ask Gemini</button>
       </form>
     </div>
@@ -421,7 +376,7 @@
       <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
           <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Active Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
-          <p class="text-xs text-slate-400">Auto stages strictly require positive 24h momentum (&gt; 0%) and halt on errors so gas isn't wasted on negative or failed loops.</p>
+          <p class="text-xs text-slate-400">Pre-flight <code>eth_call</code> simulation tests <strong>1. RotonRouter → 2. KyberSwap → 3. MetaMask → 4. Uniswap V3/V2</strong> before broadcasting so reverted swaps never waste gas.</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs font-mono">
           <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
@@ -582,19 +537,21 @@
           <div class="text-xs font-mono text-slate-300">
             From: <strong id="summary-from-label" class="text-sky-400">—</strong> →
             To: <strong id="summary-to-label" class="text-emerald-400">None</strong> ·
-            Engine: <strong id="selected-engine-label" class="text-amber-300">—</strong> ·
+            Priority Pipeline: <strong id="selected-engine-label" class="text-amber-300">—</strong> ·
             Est Value: <strong id="summary-usd-label" class="text-emerald-300">$0.00</strong>
           </div>
+          <div id="sim-result-banner" style="display:none;" class="p-2.5 rounded bg-slate-900 border border-slate-700 text-xs font-mono"></div>
           <div class="btn-row">
-            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+            <button id="btn-manual-sim" type="button" class="ui-btn ui-btn-secondary" onclick="handleManualSimulate()">🔍 Simulate All Routers (Dry Run)</button>
+            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (Simulate → Send)</button>
             <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
-            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → WETH</button>
           </div>
         </div>
 
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="text-[11px] font-mono text-emerald-300">
-            Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient wallet balance and stop immediately if any leg fails.
+            Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) that pass <code>eth_call</code> router simulation (RotonRouter 1st → KyberSwap → MetaMask → Uniswap).
           </div>
           <div class="btn-row">
             <button id="btn-run-s1a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base (+24h)</button>
@@ -642,7 +599,7 @@
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
             <div>
-              <strong class="text-sm">Live Discovered Tokens (All Pools Shown · Auto Stages Require +24h %)</strong>
+              <strong class="text-sm">Live Discovered Tokens (Includes Robinhood Tokenised Stocks · Auto Stages Require +24h %)</strong>
             </div>
             <div class="btn-row !mt-0">
               <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
@@ -697,7 +654,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (test.html v3.4.0) ready (+24h auto-filter, Stage 2D ETH &amp; custom chains enabled).</div>
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (test.html v3.5.0) ready — Pre-flight simulation (RotonRouter → KyberSwap → MetaMask → Uniswap V3/V2) + Robinhood Tokenised Stocks active.</div>
         </div>
       </div>
     </div>
@@ -725,6 +682,7 @@
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const KS_PUBLIC_BASE_URL = "https://aggregator-api.kyberswap.com";
     const KS_GATEWAY_BASE_URL = "https://api.kyberswap.com/swap";
+    const METAMASK_SWAP_BASE_URL = "https://swap.api.cx.metamask.io";
     const DEXSCREENER_SEARCH_BASE = "https://api.dexscreener.com/latest/dex/search";
     const DEXSCREENER_TOKENS_BASE = "https://api.dexscreener.com/latest/dex/tokens";
     const DEXSCREENER_BOOSTS_TOP = "https://api.dexscreener.com/token-boosts/top/v1";
@@ -795,6 +753,7 @@
         rpcs: ["https://ethereum-rpc.publicnode.com"],
         rotonRouter: null,
         v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        v3Router: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
         wrappedSymbol: "WETH",
         wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
         usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
@@ -807,6 +766,7 @@
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
         rotonRouter: "0xE16164955FeDF637E87CEa8aE193CD65be5CCeC5",
         v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+        v3Router: "0x1b81D678ffb9C0263b24A97847620C99d213eB14",
         wrappedSymbol: "WBNB",
         wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
@@ -820,6 +780,7 @@
         rpcs: ["https://polygon-bor-rpc.publicnode.com"],
         rotonRouter: "0xc1db80f6de524fd6ccf828f3c2a38778158aae76",
         v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+        v3Router: "0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45",
         wrappedSymbol: "WPOL",
         wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
         usdtAddress: null,
@@ -833,6 +794,7 @@
         rpcs: ["https://rpc.mainnet.chain.robinhood.com"],
         rotonRouter: "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe",
         v2Router: null,
+        v3Router: null,
         wrappedSymbol: "WETH",
         wrappedAddress: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
         usdtAddress: null,
@@ -855,7 +817,8 @@
       "GOOGLX", "AAPLX", "NVDAX", "TSLAX", "MSFTX", "AMZNX", "METAX", "COINX", "MSTRX", "SPYX", "QQQX", "HOODX", "NFLXX", "PLTRX", "BRK.BX",
       "BGOOGL", "BAAPL", "BNVDA", "BTSLA", "BMSFT", "BAMZN", "BMETA", "BCOIN", "BMSTR", "CSPX", "IB01",
       "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON", "AMZNON", "METAON", "COINON", "HOODON",
-      "SPY", "QQQ", "AAPL", "TSLA", "NVDA", "MSFT", "GOOGL", "AMZN", "META", "COIN", "HOOD"
+      "SPY", "QQQ", "AAPL", "TSLA", "NVDA", "MSFT", "GOOGL", "AMZN", "META", "COIN", "HOOD",
+      "DIS", "NFLX", "AMD", "INTC", "BABA", "PLTR", "UBER", "ABNB", "SNOW", "CRM", "ORCL", "JPM", "BAC", "GS", "V", "MA"
     ]);
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
@@ -863,7 +826,7 @@
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
       if (KNOWN_STOCK_TICKERS.has(sym)) return true;
-      if (/\b(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)\b/i.test(full)) return true;
+      if (/\b(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity|robinhood)\b/i.test(full)) return true;
       return false;
     }
 
@@ -884,9 +847,13 @@
       "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)"
     ];
     const UNISWAP_V2_ROUTER_ABI = [
+      "function getAmountsOut(uint amountIn, address[] memory path) public view returns (uint[] memory amounts)",
       "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external",
       "function swapExactETHForTokensSupportingFeeOnTransferTokens(uint amountOutMin, address[] calldata path, address to, uint deadline) external payable",
       "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external"
+    ];
+    const UNISWAP_V3_SWAPROUTER02_ABI = [
+      "function exactInputSingle((address tokenIn, address tokenOut, uint24 fee, address recipient, uint256 amountIn, uint256 amountOutMinimum, uint160 sqrtPriceLimitX96)) external payable returns (uint256 amountOut)"
     ];
 
     let activeNetIndex = 0;
@@ -984,6 +951,7 @@
               rpcs: [ch.rpc],
               rotonRouter: null,
               v2Router: null,
+              v3Router: null,
               wrappedSymbol: "W" + (ch.symbol || "ETH"),
               wrappedAddress: null,
               usdtAddress: null,
@@ -1035,9 +1003,7 @@
       loadCustomChainsIntoRuntime();
       populateChainSelects();
       const newIdx = NETWORKS.findIndex(n => Number(n.chainId) === chainId);
-      if (newIdx >= 0) {
-        syncNetworkFromTrade(newIdx);
-      }
+      if (newIdx >= 0) syncNetworkFromTrade(newIdx);
       document.getElementById(`${prefix}-new-chain-name`).value = "";
       document.getElementById(`${prefix}-new-chain-id`).value = "";
       document.getElementById(`${prefix}-new-chain-symbol`).value = "";
@@ -1271,9 +1237,7 @@
       }
     }
 
-    function applyModeUI() {
-      setExecMode(execMode);
-    }
+    function applyModeUI() { setExecMode(execMode); }
 
     async function initApp() {
       if (typeof ethers === "undefined") {
@@ -1506,9 +1470,7 @@
           const best = matched[0] || pairs[0];
           const price = Number(best?.priceUsd || 0);
           const chg24 = Number(best?.priceChange?.h24);
-          if (Number.isFinite(chg24)) {
-            tokenChange24hCache.set(k, chg24);
-          }
+          if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
           if (price > 0) {
             tokenUsdCache.set(k, price);
             return price;
@@ -1526,9 +1488,7 @@
       ];
       await Promise.allSettled(probes.map(async (p) => {
         const price = await fetchLiveTokenPriceUsd(p.chainId, p.addr, p.syms[0]);
-        if (price > 0) {
-          p.syms.forEach(s => { usdPriceMap[s] = price; });
-        }
+        if (price > 0) p.syms.forEach(s => { usdPriceMap[s] = price; });
       }));
       updateTradeInputUsdHints();
     }
@@ -1557,17 +1517,21 @@
 
       const sumUsdEl = document.getElementById("summary-usd-label");
       if (sumUsdEl) {
-        const activeAmt = selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === "USDC"
-          ? amtPoly
-          : (selectedFromToken?.chainId === 4663
-              ? amtRh
-              : (selectedFromToken?.chainId === 1 ? amtEthMain : amtBsc));
+        const activeAmt = getActiveInputAmountForToken(selectedFromToken);
         const unitPrice = getTokenUsdPrice(selectedFromToken);
         const totalUsd = activeAmt * unitPrice;
         sumUsdEl.textContent = unitPrice > 0
           ? `$${totalUsd.toFixed(4)} (${activeAmt} ${selectedFromToken?.symbol || ""} @ $${unitPrice < 0.01 ? unitPrice.toFixed(6) : unitPrice.toFixed(2)})`
           : `${activeAmt} ${selectedFromToken?.symbol || ""}`;
       }
+    }
+
+    function getActiveInputAmountForToken(fromTok) {
+      if (!fromTok) return 0;
+      if (fromTok.chainId === 137 && fromTok.symbol === "USDC") return parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0;
+      if (fromTok.chainId === 4663) return parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0;
+      if (fromTok.chainId === 1) return parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0;
+      return parseFloat(document.getElementById("trade-amount")?.value || "0") || 0;
     }
 
     async function refreshAllBalances() {
@@ -1771,11 +1735,7 @@
       let url = String(raw || "").trim();
       if (!url) return "";
       if (!/^https?:\/\//i.test(url)) {
-        if (url.includes(".") && !url.includes(" ")) {
-          url = "https://" + url;
-        } else {
-          url = "https://duckduckgo.com/?q=" + encodeURIComponent(url);
-        }
+        url = (url.includes(".") && !url.includes(" ")) ? ("https://" + url) : ("https://duckduckgo.com/?q=" + encodeURIComponent(url));
       }
       return url;
     }
@@ -1899,8 +1859,8 @@
       if (selectedToToken) {
         document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`;
         const engine = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter
-          ? "RotonRouter → KyberSwap → V2"
-          : "KyberSwap → V2 Fallback";
+          ? "1. RotonRouter → 2. KyberSwap → 3. MetaMask → 4. Uniswap"
+          : "1. KyberSwap → 2. MetaMask → 3. Uniswap V3/V2";
         document.getElementById("selected-engine-label").textContent = engine;
       } else {
         document.getElementById("summary-to-label").textContent = "Select a To Token below";
@@ -1936,6 +1896,8 @@
           document.getElementById("from-token-select").value = bestFrom.id;
         }
       }
+      const simBox = document.getElementById("sim-result-banner");
+      if (simBox) simBox.style.display = "none";
       syncFromDropdownAndSummary();
       renderTable();
       logMsg(`Selected target token: ${tok.symbol} on ${CHAIN_META[tok.chainId]?.name || tok.chainId}`);
@@ -1964,7 +1926,7 @@
       tbody.innerHTML = list.map(t => {
         const isSel = selectedToToken && selectedToToken.id === t.id;
         const cName = CHAIN_META[t.chainId]?.name || t.chainId;
-        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "Kyber/V2";
+        const engine = t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter 1st" : "Kyber/MM/Uni";
         const pUsd = getTokenUsdPrice(t);
         const priceCell = pUsd > 0 ? `$${pUsd < 0.01 ? pUsd.toFixed(6) : pUsd.toFixed(4)}` : "—";
         const pctCell = format24hPctHtml(t);
@@ -2053,7 +2015,7 @@
     async function syncLiveTrendingTokens(silent = false) {
       const syncBadge = document.getElementById("trending-sync-badge");
       if (syncBadge) syncBadge.textContent = "Syncing 24h...";
-      if (!silent) logMsg("Discovering live Base, 24h Trending, Forex, Robinhood, Ethereum & Tokenised Stock pools via APIs...");
+      if (!silent) logMsg("Discovering live Base, 24h Trending, Forex, Robinhood Tokenised Stocks & Ethereum pools...");
 
       const added = [];
       const seenAddrs = new Set();
@@ -2068,7 +2030,8 @@
         { q: "WPOL USDC", cid: 137, cat: "base" },
         { q: "JPYC", cid: 137, cat: "forex" },
         { q: "EURe", cid: 137, cat: "forex" },
-        { q: "WETH", cid: 4663, cat: "nonbase" },
+        { q: "WETH", cid: 4663, cat: "stocks" },
+        { q: "robinhood", cid: 4663, cat: "stocks" },
         { q: "USDC WETH", cid: 1, cat: "base" },
         { q: "USDT WETH", cid: 1, cat: "base" },
         { q: "WBTC WETH", cid: 1, cat: "nonbase" },
@@ -2077,7 +2040,7 @@
 
       await Promise.allSettled(categoryDiscoveryQueries.map(async (item) => {
         try {
-          const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 4500);
+          const res = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 5000);
           if (!res.ok) return;
           const data = await res.json();
           const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
@@ -2086,10 +2049,11 @@
             .filter(p => !slug || String(p.chainId || "").toLowerCase() === slug)
             .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
 
-          const candidates = item.cid === 4663 ? matched.slice(0, 6) : matched.slice(0, 1);
+          const candidates = item.cid === 4663 ? matched.slice(0, 25) : matched.slice(0, 1);
           for (const best of candidates) {
             if (!best || !validAddr(best.baseToken?.address)) continue;
             const addr = normAddr(best.baseToken.address);
+            if (addr.toLowerCase() === CHAIN_META[4663].wrappedAddress.toLowerCase() && item.cid === 4663) continue;
             const k = keyFor(item.cid, addr);
             if (seenAddrs.has(k)) continue;
             seenAddrs.add(k);
@@ -2099,9 +2063,10 @@
             if (pUsd > 0) tokenUsdCache.set(k, pUsd);
             if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
 
+            const resolvedCat = item.cid === 4663 ? "stocks" : item.cat;
             added.push({
               id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`,
-              category: item.cat,
+              category: resolvedCat,
               symbol: best.baseToken.symbol,
               address: addr,
               decimals: 18,
@@ -2117,7 +2082,8 @@
       const gtNetworks = [
         { net: "bsc", cid: 56 },
         { net: "polygon_pos", cid: 137 },
-        { net: "eth", cid: 1 }
+        { net: "eth", cid: 1 },
+        { net: "robinhood", cid: 4663 }
       ];
       await Promise.allSettled(gtNetworks.map(async ({ net, cid }) => {
         try {
@@ -2125,7 +2091,7 @@
           if (!gtRes.ok) return;
           const gtJson = await gtRes.json();
           const pools = Array.isArray(gtJson?.data) ? gtJson.data : [];
-          for (const pool of pools.slice(0, 15)) {
+          for (const pool of pools.slice(0, 20)) {
             const attr = pool.attributes || {};
             const baseRel = pool.relationships?.base_token?.data?.id || "";
             const addr = baseRel.split("_")[1];
@@ -2140,7 +2106,7 @@
             if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
             if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
 
-            const cat = isDynamicTokenizedStock(sym, attr.name) ? "stocks" : "nonbase";
+            const cat = (cid === 4663 || isDynamicTokenizedStock(sym, attr.name)) ? "stocks" : "nonbase";
             added.push({
               id: `dyn-gt-${cid}-${addr.slice(2, 8)}`,
               category: cat,
@@ -2161,11 +2127,11 @@
         if (boostRes.ok) {
           const boosts = await boostRes.json();
           const evmBoosts = (Array.isArray(boosts) ? boosts : [])
-            .filter(b => (b.chainId === "bsc" || b.chainId === "polygon" || b.chainId === "ethereum") && validAddr(b.tokenAddress))
-            .slice(0, 12);
+            .filter(b => (b.chainId === "bsc" || b.chainId === "polygon" || b.chainId === "ethereum" || b.chainId === "robinhood") && validAddr(b.tokenAddress))
+            .slice(0, 14);
 
           await Promise.allSettled(evmBoosts.map(async (b) => {
-            const cid = b.chainId === "bsc" ? 56 : (b.chainId === "polygon" ? 137 : 1);
+            const cid = b.chainId === "bsc" ? 56 : (b.chainId === "polygon" ? 137 : (b.chainId === "robinhood" ? 4663 : 1));
             const k = keyFor(cid, b.tokenAddress);
             if (seenAddrs.has(k)) return;
             const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(b.tokenAddress)}`, {}, 4000);
@@ -2175,7 +2141,7 @@
             const best = pairs
               .filter(p => String(p.chainId || "").toLowerCase() === b.chainId)
               .sort((a, bPair) => Number(bPair?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
-            if (!best || Number(best?.liquidity?.usd || 0) < 5000) return;
+            if (!best || Number(best?.liquidity?.usd || 0) < 1000) return;
 
             seenAddrs.add(k);
             const priceUsd = Number(best.priceUsd || 0);
@@ -2184,7 +2150,7 @@
             if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
 
             const sym = best.baseToken?.symbol || "TOKEN";
-            const cat = isDynamicTokenizedStock(sym, best.baseToken?.name) ? "stocks" : "nonbase";
+            const cat = (cid === 4663 || isDynamicTokenizedStock(sym, best.baseToken?.name)) ? "stocks" : "nonbase";
             added.push({
               id: `dyn-ds-${cid}-${b.tokenAddress.slice(2, 8)}`,
               category: cat,
@@ -2201,8 +2167,8 @@
       } catch (_) {}
 
       const stockQueries = [
-        "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON",
-        "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "tokenized stock"
+        "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON", "AMZNON", "METAON", "COINON", "HOODON",
+        "xStock", "AAPL", "TSLA", "NVDA", "MSFT", "COIN", "HOOD", "AMZN", "GOOGL", "META", "NFLX", "PLTR", "AMD", "tokenized stock"
       ];
 
       async function runStockSearchPass(minLiqUsd) {
@@ -2214,13 +2180,13 @@
             const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
             for (const p of pairs) {
               const chainStr = String(p.chainId || "").toLowerCase();
-              const cid = chainStr === "bsc" ? 56 : (chainStr === "polygon" ? 137 : 0);
+              const cid = chainStr === "bsc" ? 56 : (chainStr === "polygon" ? 137 : (chainStr === "robinhood" ? 4663 : 0));
               if (!cid) continue;
               const base = p.baseToken || {};
               if (!validAddr(base.address)) continue;
               const k = keyFor(cid, base.address);
               if (seenAddrs.has(k)) continue;
-              if (!isDynamicTokenizedStock(base.symbol, base.name, query)) continue;
+              if (cid !== 4663 && !isDynamicTokenizedStock(base.symbol, base.name, query)) continue;
               if (Number(p?.liquidity?.usd || 0) < minLiqUsd) continue;
 
               seenAddrs.add(k);
@@ -2245,26 +2211,22 @@
       }
 
       try {
-        await runStockSearchPass(10000);
-        if (!added.some(t => t.chainId === 56 && t.category === "stocks")) {
-          await runStockSearchPass(1000);
-        }
+        await runStockSearchPass(5000);
+        await runStockSearchPass(250);
       } catch (err) {
         if (!silent) logMsg(`Partial sync warning: ${err.message || err}`, true);
       }
 
-      if (added.length > 0) {
-        dynamicTrendingTokens = added;
-      }
+      if (added.length > 0) dynamicTrendingTokens = added;
       buildDynamicFromTokens();
       syncFromDropdownAndSummary();
       renderTable();
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       if (!silent) {
-        const bscStocksCount = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
-        const ethCount = added.filter(t => t.chainId === 1).length;
+        const rhStocks = added.filter(t => t.chainId === 4663).length;
+        const bscStocks = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
         const posCount = added.filter(isPositive24hToken).length;
-        logMsg(`Synced ${added.length} live pools (${posCount} positive +24h; ETH: ${ethCount}; BSC stocks: ${bscStocksCount}).`);
+        logMsg(`Synced ${added.length} live pools (${posCount} positive +24h; RH Stocks: ${rhStocks}; BSC Stocks: ${bscStocks}).`);
       }
     }
 
@@ -2392,126 +2354,404 @@
       return balWei;
     }
 
-    async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+    /* ==================== PRE-FLIGHT MULTI-ROUTER SIMULATION ENGINE ==================== */
+
+    async function simulateRotonRouterCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei) {
       const meta = CHAIN_META[chainId];
-      if (!meta || !meta.v2Router) {
-        throw new Error(`No V2 fallback router available for chain ${chainId}`);
-      }
-      const routerAddr = normAddr(meta.v2Router);
-      const wrappedAddr = normAddr(meta.wrappedAddress);
-      const sender = await signer.getAddress();
-      const deadline = Math.floor(Date.now() / 1000) + 600;
-      const isInNative = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const isOutNative = tokenOutAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isInNative = Boolean(fromToken.isNative) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isOutNative = Boolean(toToken.isNative) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
 
-      const normIn = isInNative ? wrappedAddr : normAddr(tokenInAddr);
-      const normOut = isOutNative ? wrappedAddr : normAddr(tokenOutAddr);
-
-      const path = (normIn.toLowerCase() === wrappedAddr.toLowerCase() || normOut.toLowerCase() === wrappedAddr.toLowerCase())
-        ? [normIn, normOut]
-        : [normIn, wrappedAddr, normOut];
-
-      const v2 = new ethers.Contract(routerAddr, UNISWAP_V2_ROUTER_ABI, signer);
-      let tx;
-      if (isInNative) {
-        tx = await v2.swapExactETHForTokensSupportingFeeOnTransferTokens(1n, path, sender, deadline, { value: rawAmountInWei });
-      } else if (isOutNative) {
-        await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn);
-        tx = await v2.swapExactTokensForETHSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline);
-      } else {
-        await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn);
-        tx = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline);
+      if (!meta?.rotonRouter || !validAddr(toToken.poolAddress) || isInNative || isOutNative) {
+        return { engine: "RotonRouter", priority: 1, ok: false, reason: "Requires ERC20 pair & poolAddress" };
       }
-      logMsg(`V2 Fallback swap submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
-      const receipt = await tx.wait();
-      if (!receipt || receipt.status === 0) {
-        throw new Error(`V2 Fallback swap reverted on-chain: ${tx.hash}`);
+
+      try {
+        const routerAddr = normAddr(meta.rotonRouter);
+        const erc20 = new ethers.Contract(normAddr(fromToken.address), ERC20_ABI, pub);
+        const allowance = BigInt(await erc20.allowance(owner, routerAddr));
+        const needsApproval = allowance < rawAmountInWei;
+
+        const router = new ethers.Contract(routerAddr, ROTON_ROUTER_ABI, pub);
+        const data = router.interface.encodeFunctionData("swapDirect", [
+          normAddr(toToken.poolAddress),
+          normAddr(fromToken.address),
+          normAddr(toToken.address),
+          rawAmountInWei,
+          1n
+        ]);
+
+        if (!needsApproval) {
+          const retBytes = await pub.call({ from: owner, to: routerAddr, data, value: 0n });
+          const [amountOutWei] = router.interface.decodeFunctionResult("swapDirect", retBytes);
+          if (BigInt(amountOutWei) <= 0n) {
+            return { engine: "RotonRouter", priority: 1, ok: false, reason: "Simulated 0 amountOut" };
+          }
+          return {
+            engine: "RotonRouter",
+            priority: 1,
+            ok: true,
+            routerAddr,
+            approvalSpender: routerAddr,
+            tokenInForApproval: fromToken.address,
+            txData: data,
+            txValueWei: 0n,
+            expectedOutWei: BigInt(amountOutWei),
+            note: `Direct pool ${toToken.poolAddress.slice(0, 8)}...`
+          };
+        } else {
+          // Verify pool reserves / call path before approving on-chain
+          try {
+            const retBytes = await pub.call({ from: owner, to: routerAddr, data, value: 0n });
+            const [amountOutWei] = router.interface.decodeFunctionResult("swapDirect", retBytes);
+            return {
+              engine: "RotonRouter",
+              priority: 1,
+              ok: BigInt(amountOutWei) > 0n,
+              routerAddr,
+              approvalSpender: routerAddr,
+              tokenInForApproval: fromToken.address,
+              txData: data,
+              txValueWei: 0n,
+              expectedOutWei: BigInt(amountOutWei),
+              note: `Direct pool (approval needed)`
+            };
+          } catch (simErr) {
+            const errMsg = String(simErr?.shortMessage || simErr?.message || simErr);
+            if (/allowance|ERC20:\s*insufficient\s*allowance|STF/i.test(errMsg)) {
+              // Allowance is the only blocker — approve then re-verify
+              return {
+                engine: "RotonRouter",
+                priority: 1,
+                ok: true,
+                requiresPostApprovalCheck: true,
+                routerAddr,
+                approvalSpender: routerAddr,
+                tokenInForApproval: fromToken.address,
+                txData: data,
+                txValueWei: 0n,
+                expectedOutWei: 1n,
+                note: `Ready after ERC-20 approval`
+              };
+            }
+            return { engine: "RotonRouter", priority: 1, ok: false, reason: errMsg.slice(0, 90) };
+          }
+        }
+      } catch (err) {
+        return { engine: "RotonRouter", priority: 1, ok: false, reason: String(err?.shortMessage || err?.message || err).slice(0, 90) };
       }
-      return { receipt, usedFallback: true };
     }
 
-    async function executeKyberSwap(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+    async function simulateKyberSwapCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei) {
       const meta = CHAIN_META[chainId];
-      if (!meta) throw new Error(`Unsupported KyberSwap chain ${chainId}`);
-      const pub = signer.provider;
-      const slug = meta.slug;
-      const sender = await signer.getAddress();
+      if (!meta?.slug) return { engine: "KyberSwap", priority: 2, ok: false, reason: "Unsupported chain" };
+      const tokenInAddr = fromToken.isNative ? NATIVE_SENTINEL : fromToken.address;
+      const tokenOutAddr = toToken.isNative ? NATIVE_SENTINEL : toToken.address;
 
-      const ksApiKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
-      const baseEndpoint = ksApiKey ? KS_GATEWAY_BASE_URL : KS_PUBLIC_BASE_URL;
-      const baseHeaders = ksApiKey
-        ? { "X-Api-Key": ksApiKey, "Accept": "application/json" }
-        : { "x-client-id": "kyberswap-ui", "Accept": "application/json" };
+      try {
+        const ksApiKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
+        const baseEndpoint = ksApiKey ? KS_GATEWAY_BASE_URL : KS_PUBLIC_BASE_URL;
+        const baseHeaders = ksApiKey
+          ? { "X-Api-Key": ksApiKey, "Accept": "application/json" }
+          : { "x-client-id": "kyberswap-ui", "Accept": "application/json" };
 
-      const routeUrl = `${baseEndpoint}/${slug}/api/v1/routes?tokenIn=${encodeURIComponent(tokenInAddr)}&tokenOut=${encodeURIComponent(tokenOutAddr)}&amountIn=${rawAmountInWei.toString()}`;
-      const routeRes = await fetchWithTimeout(routeUrl, { headers: baseHeaders }, 8000);
+        const routeUrl = `${baseEndpoint}/${meta.slug}/api/v1/routes?tokenIn=${encodeURIComponent(tokenInAddr)}&tokenOut=${encodeURIComponent(tokenOutAddr)}&amountIn=${rawAmountInWei.toString()}`;
+        const routeRes = await fetchWithTimeout(routeUrl, { headers: baseHeaders }, 6500);
+        if (!routeRes.ok) return { engine: "KyberSwap", priority: 2, ok: false, reason: `HTTP ${routeRes.status}` };
 
-      if (routeRes.status === 403 || routeRes.status === 429) {
-        logMsg(`KyberSwap returned HTTP ${routeRes.status}. Switching to direct V2 Router fallback...`);
-        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
-      }
+        const routeJson = await routeRes.json().catch(() => ({}));
+        if (!routeJson?.data?.routeSummary) return { engine: "KyberSwap", priority: 2, ok: false, reason: "No route found" };
 
-      const routeJson = await routeRes.json().catch(() => ({}));
-      if (!routeRes.ok || !routeJson?.data?.routeSummary) {
-        if (meta.v2Router) {
-          logMsg(`KyberSwap route unavailable (${routeJson?.message || routeRes.status}). Trying V2 Router fallback...`);
-          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+        const routeSummary = routeJson.data.routeSummary;
+        const routerAddr = normAddr(routeJson.data.routerAddress);
+
+        const buildRes = await fetchWithTimeout(`${baseEndpoint}/${meta.slug}/api/v1/route/build`, {
+          method: "POST",
+          headers: { ...baseHeaders, "Content-Type": "application/json" },
+          body: JSON.stringify({ routeSummary, sender: owner, recipient: owner, slippageTolerance: 200 })
+        }, 6500);
+
+        if (!buildRes.ok) return { engine: "KyberSwap", priority: 2, ok: false, reason: `Build HTTP ${buildRes.status}` };
+        const buildJson = await buildRes.json().catch(() => ({}));
+        if (!buildJson?.data?.data) return { engine: "KyberSwap", priority: 2, ok: false, reason: "Empty calldata" };
+
+        const targetRouter = normAddr(buildJson.data.routerAddress || routerAddr);
+        const isInNative = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const txValueWei = isInNative ? rawAmountInWei : 0n;
+
+        let needsApproval = false;
+        if (!isInNative) {
+          const allowance = BigInt(await new ethers.Contract(normAddr(tokenInAddr), ERC20_ABI, pub).allowance(owner, targetRouter));
+          needsApproval = allowance < rawAmountInWei;
         }
-        throw new Error(routeJson?.message || `No KyberSwap route for ${symbolIn} → ${symbolOut} (HTTP ${routeRes.status})`);
-      }
 
-      const routeSummary = routeJson.data.routeSummary;
-      const routerAddr = routeJson.data.routerAddress;
-      if (routerAddr && tokenInAddr.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
-        await ensureErc20Approval(signer, tokenInAddr, routerAddr, rawAmountInWei, symbolIn);
-      }
-
-      const buildRes = await fetchWithTimeout(`${baseEndpoint}/${slug}/api/v1/route/build`, {
-        method: "POST",
-        headers: { ...baseHeaders, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          routeSummary,
-          sender,
-          recipient: sender,
-          slippageTolerance: 150
-        })
-      }, 8000);
-
-      if (buildRes.status === 403 || buildRes.status === 429) {
-        logMsg(`KyberSwap /route/build returned HTTP ${buildRes.status}. Switching to direct V2 Router fallback...`);
-        return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
-      }
-
-      const buildJson = await buildRes.json().catch(() => ({}));
-      if (!buildRes.ok || !buildJson?.data?.data) {
-        if (meta.v2Router) {
-          logMsg(`KyberSwap build failed (${buildJson?.message || buildRes.status}). Trying V2 Router fallback...`);
-          return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
+        if (!needsApproval) {
+          await pub.call({ from: owner, to: targetRouter, data: buildJson.data.data, value: txValueWei });
         }
-        throw new Error(buildJson?.message || `KyberSwap route build failed (HTTP ${buildRes.status})`);
+
+        return {
+          engine: "KyberSwap",
+          priority: 2,
+          ok: true,
+          requiresPostApprovalCheck: needsApproval,
+          routerAddr: targetRouter,
+          approvalSpender: targetRouter,
+          tokenInForApproval: isInNative ? null : tokenInAddr,
+          txData: buildJson.data.data,
+          txValueWei,
+          expectedOutWei: BigInt(routeSummary.amountOut || 1),
+          note: needsApproval ? "Route built (needs approval)" : "eth_call passed"
+        };
+      } catch (err) {
+        return { engine: "KyberSwap", priority: 2, ok: false, reason: String(err?.shortMessage || err?.message || err).slice(0, 90) };
+      }
+    }
+
+    async function simulateMetaMaskSwapCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei) {
+      if (![1, 56, 137, 42161, 10, 8453].includes(Number(chainId))) {
+        return { engine: "MetaMask Swap", priority: 3, ok: false, reason: `Chain ${chainId} not indexed` };
+      }
+      const srcAddr = fromToken.isNative ? NATIVE_SENTINEL : normAddr(fromToken.address);
+      const dstAddr = toToken.isNative ? NATIVE_SENTINEL : normAddr(toToken.address);
+
+      try {
+        const url = `${METAMASK_SWAP_BASE_URL}/networks/${chainId}/trades?sourceAmount=${rawAmountInWei.toString()}&sourceToken=${encodeURIComponent(srcAddr)}&destinationToken=${encodeURIComponent(dstAddr)}&slippage=2&walletAddress=${encodeURIComponent(owner)}&timeout=5000`;
+        const res = await fetchWithTimeout(url, { headers: { "Accept": "application/json" } }, 6500);
+        if (!res.ok) return { engine: "MetaMask Swap", priority: 3, ok: false, reason: `HTTP ${res.status}` };
+        const quotes = await res.json().catch(() => []);
+        const validQuotes = (Array.isArray(quotes) ? quotes : [])
+          .filter(q => q?.trade?.to && q?.trade?.data)
+          .sort((a, b) => {
+            const outA = BigInt(a.destinationAmount || 0);
+            const outB = BigInt(b.destinationAmount || 0);
+            return outB > outA ? 1 : (outB < outA ? -1 : 0);
+          });
+
+        const best = validQuotes[0];
+        if (!best) return { engine: "MetaMask Swap", priority: 3, ok: false, reason: "No MetaMask quotes" };
+
+        const targetRouter = normAddr(best.trade.to);
+        const approvalSpender = validAddr(best.approvalNeeded?.to) ? normAddr(best.approvalNeeded.to) : targetRouter;
+        const isInNative = srcAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const txValueWei = BigInt(best.trade.value || (isInNative ? rawAmountInWei : 0n));
+
+        let needsApproval = false;
+        if (!isInNative) {
+          const allowance = BigInt(await new ethers.Contract(srcAddr, ERC20_ABI, pub).allowance(owner, approvalSpender));
+          needsApproval = allowance < rawAmountInWei;
+        }
+
+        if (!needsApproval) {
+          await pub.call({ from: owner, to: targetRouter, data: best.trade.data, value: txValueWei });
+        }
+
+        return {
+          engine: `MetaMask (${best.aggregator || "Agg"})`,
+          priority: 3,
+          ok: true,
+          requiresPostApprovalCheck: needsApproval,
+          routerAddr: targetRouter,
+          approvalSpender,
+          tokenInForApproval: isInNative ? null : srcAddr,
+          txData: best.trade.data,
+          txValueWei,
+          expectedOutWei: BigInt(best.destinationAmount || 1),
+          note: needsApproval ? `${best.aggregator || "MM"} quote (needs approval)` : `${best.aggregator || "MM"} eth_call passed`
+        };
+      } catch (err) {
+        return { engine: "MetaMask Swap", priority: 3, ok: false, reason: String(err?.shortMessage || err?.message || err).slice(0, 90) };
+      }
+    }
+
+    async function simulateUniswapV3AndV2Candidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei) {
+      const meta = CHAIN_META[chainId];
+      if (!meta || (!meta.v3Router && !meta.v2Router)) {
+        return { engine: "Uniswap V3/V2", priority: 4, ok: false, reason: "No V3/V2 router configured" };
       }
 
-      const targetRouter = normAddr(buildJson.data.routerAddress || routerAddr);
-      const txValueWei = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase() ? rawAmountInWei : 0n;
+      const wrappedAddr = normAddr(meta.wrappedAddress);
+      const isInNative = Boolean(fromToken.isNative) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isOutNative = Boolean(toToken.isNative) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const normIn = isInNative ? wrappedAddr : normAddr(fromToken.address);
+      const normOut = isOutNative ? wrappedAddr : normAddr(toToken.address);
 
-      await pub.call({
-        from: sender,
-        to: targetRouter,
-        data: buildJson.data.data,
-        value: txValueWei
-      });
+      // 1. Simulate Uniswap V3 / PancakeSwap V3 SwapRouter02 across fee tiers
+      if (meta.v3Router && !isOutNative) {
+        const v3Addr = normAddr(meta.v3Router);
+        const v3 = new ethers.Contract(v3Addr, UNISWAP_V3_SWAPROUTER02_ABI, pub);
+        const feeTiers = [500, 3000, 10000, 100];
+        let needsApproval = false;
+        if (!isInNative) {
+          const allowance = BigInt(await new ethers.Contract(normIn, ERC20_ABI, pub).allowance(owner, v3Addr));
+          needsApproval = allowance < rawAmountInWei;
+        }
 
-      const tx = await signer.sendTransaction({
-        to: targetRouter,
-        data: buildJson.data.data,
-        value: txValueWei
-      });
-      logMsg(`Swap tx submitted (${symbolIn} → ${symbolOut}): ${tx.hash}`);
-      const receipt = await tx.wait();
-      if (!receipt || receipt.status === 0) {
-        throw new Error(`KyberSwap transaction reverted on-chain: ${tx.hash}`);
+        for (const fee of feeTiers) {
+          try {
+            const params = {
+              tokenIn: normIn,
+              tokenOut: normOut,
+              fee,
+              recipient: owner,
+              amountIn: rawAmountInWei,
+              amountOutMinimum: 1n,
+              sqrtPriceLimitX96: 0n
+            };
+            const data = v3.interface.encodeFunctionData("exactInputSingle", [params]);
+            const val = isInNative ? rawAmountInWei : 0n;
+            if (!needsApproval) {
+              const ret = await pub.call({ from: owner, to: v3Addr, data, value: val });
+              const [outAmt] = v3.interface.decodeFunctionResult("exactInputSingle", ret);
+              if (BigInt(outAmt) > 0n) {
+                return {
+                  engine: `Uniswap V3 (${fee / 10000}%)`,
+                  priority: 4,
+                  ok: true,
+                  routerAddr: v3Addr,
+                  approvalSpender: v3Addr,
+                  tokenInForApproval: isInNative ? null : normIn,
+                  txData: data,
+                  txValueWei: val,
+                  expectedOutWei: BigInt(outAmt),
+                  note: `V3 fee ${fee} eth_call passed`
+                };
+              }
+            }
+          } catch (_) {}
+        }
       }
-      return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0), usedFallback: false };
+
+      // 2. Simulate Uniswap V2 / QuickSwap / PancakeSwap V2 Router
+      if (meta.v2Router) {
+        const v2Addr = normAddr(meta.v2Router);
+        const v2 = new ethers.Contract(v2Addr, UNISWAP_V2_ROUTER_ABI, pub);
+        const path = (normIn.toLowerCase() === wrappedAddr.toLowerCase() || normOut.toLowerCase() === wrappedAddr.toLowerCase())
+          ? [normIn, normOut]
+          : [normIn, wrappedAddr, normOut];
+        const deadline = Math.floor(Date.now() / 1000) + 600;
+
+        try {
+          const amounts = await v2.getAmountsOut(rawAmountInWei, path);
+          const expectedOutWei = BigInt(amounts[amounts.length - 1] || 0n);
+          if (expectedOutWei <= 0n) {
+            return { engine: "Uniswap V2", priority: 4, ok: false, reason: "V2 getAmountsOut = 0" };
+          }
+
+          let data;
+          let txValueWei = 0n;
+          let needsApproval = false;
+
+          if (isInNative) {
+            data = v2.interface.encodeFunctionData("swapExactETHForTokensSupportingFeeOnTransferTokens", [1n, path, owner, deadline]);
+            txValueWei = rawAmountInWei;
+          } else if (isOutNative) {
+            data = v2.interface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [rawAmountInWei, 1n, path, owner, deadline]);
+            const allowance = BigInt(await new ethers.Contract(normIn, ERC20_ABI, pub).allowance(owner, v2Addr));
+            needsApproval = allowance < rawAmountInWei;
+          } else {
+            data = v2.interface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [rawAmountInWei, 1n, path, owner, deadline]);
+            const allowance = BigInt(await new ethers.Contract(normIn, ERC20_ABI, pub).allowance(owner, v2Addr));
+            needsApproval = allowance < rawAmountInWei;
+          }
+
+          if (!needsApproval) {
+            await pub.call({ from: owner, to: v2Addr, data, value: txValueWei });
+          }
+
+          return {
+            engine: "Uniswap V2",
+            priority: 4,
+            ok: true,
+            requiresPostApprovalCheck: needsApproval,
+            routerAddr: v2Addr,
+            approvalSpender: v2Addr,
+            tokenInForApproval: isInNative ? null : normIn,
+            txData: data,
+            txValueWei,
+            expectedOutWei,
+            note: needsApproval ? "V2 getAmountsOut verified (needs approval)" : "V2 eth_call passed"
+          };
+        } catch (err) {
+          return { engine: "Uniswap V2", priority: 4, ok: false, reason: String(err?.shortMessage || err?.message || err).slice(0, 90) };
+        }
+      }
+
+      return { engine: "Uniswap V3/V2", priority: 4, ok: false, reason: "All V3/V2 paths reverted" };
+    }
+
+    async function simulateAllSwapRouters(pub, owner, fromToken, toToken, rawAmountInWei) {
+      const chainId = fromToken.chainId;
+
+      // Priority 1: Always test RotonRouter FIRST
+      const rotonRes = await simulateRotonRouterCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei);
+      if (rotonRes.ok) {
+        return {
+          chosen: rotonRes,
+          results: [
+            rotonRes,
+            { engine: "KyberSwap", priority: 2, ok: false, reason: "Skipped (RotonRouter passed 1st)" },
+            { engine: "MetaMask Swap", priority: 3, ok: false, reason: "Skipped (RotonRouter passed 1st)" },
+            { engine: "Uniswap V3/V2", priority: 4, ok: false, reason: "Skipped (RotonRouter passed 1st)" }
+          ]
+        };
+      }
+
+      // Priority 2, 3, 4: Simulate KyberSwap, MetaMask, and Uniswap V3/V2 in parallel
+      const [kyberRes, mmRes, uniRes] = await Promise.all([
+        simulateKyberSwapCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei),
+        simulateMetaMaskSwapCandidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei),
+        simulateUniswapV3AndV2Candidate(pub, owner, chainId, fromToken, toToken, rawAmountInWei)
+      ]);
+
+      const allResults = [rotonRes, kyberRes, mmRes, uniRes];
+      const passing = allResults.filter(r => r.ok).sort((a, b) => a.priority - b.priority);
+      return { chosen: passing[0] || null, results: allResults };
+    }
+
+    async function handleManualSimulate() {
+      if (!selectedFromToken || !selectedToToken) {
+        logMsg("Select both From and To tokens to simulate.", true);
+        return;
+      }
+      if (selectedFromToken.chainId !== selectedToToken.chainId) {
+        logMsg("Cross-chain mismatch between From and To tokens.", true);
+        return;
+      }
+      const banner = document.getElementById("sim-result-banner");
+      banner.style.display = "block";
+      banner.innerHTML = `<span class="text-sky-300">Simulating RotonRouter → KyberSwap → MetaMask → Uniswap on ${CHAIN_META[selectedFromToken.chainId]?.name}...</span>`;
+
+      try {
+        const active = getActiveSavedWallet();
+        const owner = active.baseWallet.address;
+        const { provider: pub } = await getWorkingProvider(selectedFromToken.chainId);
+        const decIn = await resolveTokenDecimals(pub, selectedFromToken, selectedFromToken.decimals ?? 18);
+        const decOut = await resolveTokenDecimals(pub, selectedToToken, selectedToToken.decimals ?? 18);
+        const amtStr = String(getActiveInputAmountForToken(selectedFromToken));
+        const rawIn = ethers.parseUnits(amtStr, decIn);
+
+        await checkFromTokenBalance(pub, owner, selectedFromToken, rawIn, decIn);
+        const { chosen, results } = await simulateAllSwapRouters(pub, owner, selectedFromToken, selectedToToken, rawIn);
+
+        const rowsHtml = results.map(r => {
+          const outFmt = r.ok && r.expectedOutWei > 1n ? ` · Est Out: ${Number(ethers.formatUnits(r.expectedOutWei, decOut)).toFixed(6)} ${selectedToToken.symbol}` : "";
+          return r.ok
+            ? `<div class="text-emerald-400">✓ [${r.priority}] ${r.engine}: PASS (${r.note}${outFmt})</div>`
+            : `<div class="text-slate-400">✕ [${r.priority}] ${r.engine}: ${r.reason}</div>`;
+        }).join("");
+
+        banner.innerHTML = `
+          <div class="font-bold mb-1 ${chosen ? "text-emerald-300" : "text-red-400"}">
+            ${chosen ? `Winner Selected: ${chosen.engine} (Priority #${chosen.priority})` : "All 4 Routers Failed Simulation — Transaction Blocked to Save Gas"}
+          </div>
+          ${rowsHtml}
+        `;
+        logMsg(chosen
+          ? `[SIM] Winner: ${chosen.engine} for ${amtStr} ${selectedFromToken.symbol} → ${selectedToToken.symbol}`
+          : `[SIM] Blocked ${selectedFromToken.symbol} → ${selectedToToken.symbol}: all 4 routers reverted.`);
+      } catch (err) {
+        banner.innerHTML = `<span class="text-red-400">Simulation Pre-Check Failed: ${err.shortMessage || err.message || err}</span>`;
+        logMsg(`[SIM] Pre-check error: ${err.shortMessage || err.message || err}`, true);
+      }
     }
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
@@ -2533,10 +2773,22 @@
       const rawAmountInWei = ethers.parseUnits(cleanAmt, decIn);
       await checkFromTokenBalance(pub, owner, fromToken, rawAmountInWei, decIn);
 
-      const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
-      const usdEst = Number(cleanAmt) * unitPriceUsd;
+      logMsg(`Simulating ${cleanAmt} ${fromToken.symbol} → ${toToken.symbol} across RotonRouter → KyberSwap → MetaMask → Uniswap...`);
+      const { chosen, results } = await simulateAllSwapRouters(pub, owner, fromToken, toToken, rawAmountInWei);
 
-      logMsg(`Swapping ${cleanAmt} ${fromToken.symbol} (≈ $${usdEst.toFixed(4)}) → ${toToken.symbol} on ${meta.name}...`);
+      if (!chosen) {
+        const summary = results.map(r => `${r.engine}: ${r.reason}`).join(" | ");
+        throw new Error(`Simulation blocked swap (0 gas wasted). ${summary}`);
+      }
+
+      logMsg(`Simulation PASSED → ${chosen.engine} (Priority #${chosen.priority}: ${chosen.note})`);
+
+      if (chosen.tokenInForApproval && chosen.approvalSpender) {
+        await ensureErc20Approval(signer, chosen.tokenInForApproval, chosen.approvalSpender, rawAmountInWei, fromToken.symbol);
+        if (chosen.requiresPostApprovalCheck) {
+          await pub.call({ from: owner, to: chosen.routerAddr, data: chosen.txData, value: chosen.txValueWei || 0n });
+        }
+      }
 
       const isOutNative =
         Boolean(toToken.isNative) ||
@@ -2547,59 +2799,18 @@
         : null;
       const balBefore = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
 
-      const canUseRotonRouter = Boolean(
-        meta.rotonRouter &&
-        validAddr(toToken.poolAddress) &&
-        !fromToken.isNative &&
-        fromToken.address.toLowerCase() !== NATIVE_SENTINEL.toLowerCase() &&
-        !isOutNative
-      );
+      const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
+      const usdEst = Number(cleanAmt) * unitPriceUsd;
 
-      let usedEngine = "KyberSwap";
-      let receipt = null;
-      if (canUseRotonRouter) {
-        try {
-          await ensureErc20Approval(signer, fromToken.address, meta.rotonRouter, rawAmountInWei, fromToken.symbol);
-          const router = new ethers.Contract(normAddr(meta.rotonRouter), ROTON_ROUTER_ABI, signer);
-          const tx = await router.swapDirect(
-            normAddr(toToken.poolAddress),
-            normAddr(fromToken.address),
-            normAddr(toToken.address),
-            rawAmountInWei,
-            1n
-          );
-          logMsg(`RotonRouter swapDirect tx: ${tx.hash}`);
-          receipt = await tx.wait();
-          if (!receipt || receipt.status === 0) {
-            throw new Error(`RotonRouter swapDirect reverted on-chain: ${tx.hash}`);
-          }
-          usedEngine = "RotonRouter";
-        } catch (routerErr) {
-          logMsg(`RotonRouter fallback to KyberSwap: ${routerErr.shortMessage || routerErr.message}`);
-          const kyberRes = await executeKyberSwap(
-            signer,
-            chainId,
-            fromToken.address,
-            toToken.address,
-            rawAmountInWei,
-            fromToken.symbol,
-            toToken.symbol
-          );
-          receipt = kyberRes.receipt;
-          if (kyberRes.usedFallback) usedEngine = "V2 Router";
-        }
-      } else {
-        const kyberRes = await executeKyberSwap(
-          signer,
-          chainId,
-          fromToken.address,
-          toToken.address,
-          rawAmountInWei,
-          fromToken.symbol,
-          toToken.symbol
-        );
-        receipt = kyberRes.receipt;
-        if (kyberRes.usedFallback) usedEngine = "V2 Router";
+      const tx = await signer.sendTransaction({
+        to: chosen.routerAddr,
+        data: chosen.txData,
+        value: chosen.txValueWei || 0n
+      });
+      logMsg(`${chosen.engine} tx submitted (${cleanAmt} ${fromToken.symbol} → ${toToken.symbol}): ${tx.hash}`);
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) {
+        throw new Error(`${chosen.engine} transaction reverted on-chain: ${tx.hash}`);
       }
 
       const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
@@ -2613,7 +2824,7 @@
       pnlState.swaps += 1;
       pnlState.lastDelta = swapDeltaUsd;
       pnlState.totalDelta = Number((pnlState.totalDelta + swapDeltaUsd).toFixed(6));
-      pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
+      pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${chosen.engine})`;
 
       pnlState.openBuyPosition = {
         chainId,
@@ -2626,7 +2837,7 @@
 
       renderPnl();
       await refreshAllBalances();
-      logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received via ${usedEngine}.`);
+      logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received via ${chosen.engine}.`);
       return { receipt, receivedWei, receivedHuman, decOut, usdEst };
     }
 
@@ -2656,14 +2867,7 @@
       }
       busy = true;
       try {
-        const amtStr = selectedFromToken.chainId === 137 && selectedFromToken.symbol === "USDC"
-          ? document.getElementById("poly-usdc-amount").value
-          : (selectedFromToken.chainId === 4663
-              ? document.getElementById("rh-weth-amount").value
-              : (selectedFromToken.chainId === 1
-                  ? document.getElementById("eth-main-amount").value
-                  : document.getElementById("trade-amount").value));
-
+        const amtStr = String(getActiveInputAmountForToken(selectedFromToken));
         const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr);
         const autoSell = document.getElementById("chk-auto-sellback")?.checked;
         const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
@@ -2830,12 +3034,12 @@
     }
 
     async function runStage2BRobinhoodLoop() {
-      logMsg("=== Stage 2B: Robinhood Chain Loop (Positive +24h Filter) ===");
+      logMsg("=== Stage 2B: Robinhood Tokenised Stocks Loop (Positive +24h Filter) ===");
       const amt = document.getElementById("rh-weth-amount").value;
       const fromTok = pickBestFromTokenForChain(4663, false, Number(amt) || 0);
       const toTok = pickPositive24hPool(t => t.chainId === 4663 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
       if (!toTok) {
-        logMsg("Skipped 2B: No live Robinhood pool with positive +24h change found.", true);
+        logMsg("Skipped 2B: No live Robinhood tokenised stock with positive +24h change found.", true);
         return;
       }
       const holdSec = Number(document.getElementById("hold-seconds").value || 5);
