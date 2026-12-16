@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite (Test)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -186,15 +186,57 @@
       border-left: 3px solid #10b981;
       white-space: pre-wrap;
     }
+    .roton-apk-box {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 14px 16px;
+      margin: 12px 0;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #e2e8f0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .roton-apk-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #020617;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-decoration: none;
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .roton-apk-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .roton-apk-meta,
+    .roton-apk-sha {
+      margin: 0;
+      font-size: 0.8rem;
+      color: #94a3b8;
+      word-break: break-all;
+    }
+    .roton-apk-box code {
+      color: #fbbf24;
+      background: rgba(15, 23, 42, 0.9);
+      padding: 2px 5px;
+      border-radius: 4px;
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite</h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">test.html</span></h1>
         <p class="text-xs text-slate-400 mt-1">
-          Signed natively by Active Saved Wallet · BSC (56) · Polygon (137) · Robinhood (4663) · Ethereum (1)
+          Signed natively by Active Saved Wallet · BSC (56) · Polygon (137) · Robinhood (4663) · Ethereum (1) + Custom Chains
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -241,55 +283,6 @@
       </form>
     </div>
 
-    <style>
-      .roton-apk-box {
-        display: inline-flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 14px 16px;
-        margin: 12px 0;
-        border-radius: 12px;
-        background: #0f172a;
-        border: 1px solid rgba(16, 185, 129, 0.35);
-        color: #e2e8f0;
-        font-family: system-ui, -apple-system, sans-serif;
-      }
-
-      .roton-apk-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        padding: 10px 18px;
-        border-radius: 8px;
-        background: linear-gradient(135deg, #10b981, #059669);
-        color: #020617;
-        font-weight: 700;
-        font-size: 0.95rem;
-        text-decoration: none;
-        transition: transform 0.15s ease, filter 0.15s ease;
-      }
-
-      .roton-apk-btn:hover {
-        filter: brightness(1.08);
-        transform: translateY(-1px);
-      }
-
-      .roton-apk-meta,
-      .roton-apk-sha {
-        margin: 0;
-        font-size: 0.8rem;
-        color: #94a3b8;
-        word-break: break-all;
-      }
-
-      .roton-apk-box code {
-        color: #fbbf24;
-        background: rgba(15, 23, 42, 0.9);
-        padding: 2px 5px;
-        border-radius: 4px;
-      }
-    </style>
-
     <div class="roton-apk-box">
       <a
         href="https://github.com/rotonserver/rotonwallet/raw/main/RotonWallet-signed.apk"
@@ -315,7 +308,23 @@
             <label for="networkSelect" class="font-semibold text-sm">Select Network</label>
             <span id="chainBadge" class="badge">Chain ID: 137</span>
           </div>
-          <select id="networkSelect" onchange="switchNetwork()"></select>
+          <div class="flex gap-2 items-center mt-1">
+            <select id="networkSelect" class="!mb-0 flex-1" onchange="switchNetwork()"></select>
+            <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('wallet')">+ Add Chain</button>
+          </div>
+          <div id="wallet-add-chain-panel" style="display:none;" class="mt-3 p-3 rounded-lg bg-slate-950 border border-slate-700 space-y-2">
+            <div class="text-xs font-semibold text-emerald-400">Add Custom EVM Network</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="wallet-new-chain-name" placeholder="Name (e.g. Arbitrum One)" class="!mb-0 text-xs" />
+              <input id="wallet-new-chain-id" type="number" placeholder="Chain ID (e.g. 42161)" class="!mb-0 text-xs" />
+              <input id="wallet-new-chain-symbol" placeholder="Native Symbol (e.g. ETH)" class="!mb-0 text-xs" />
+              <input id="wallet-new-chain-rpc" placeholder="RPC URL (https://...)" class="!mb-0 text-xs" />
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="saveCustomChain('wallet')">Save &amp; Switch</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="toggleAddChainForm('wallet')">Cancel</button>
+            </div>
+          </div>
         </div>
 
         <div class="card">
@@ -421,6 +430,49 @@
         </div>
       </div>
 
+      <!-- Trading Chain Selector + Add Chain + Wallet Selector + Track Token Bar -->
+      <div class="card space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <div>
+            <div class="flex justify-between items-center">
+              <label for="tradeNetworkSelect" class="text-xs text-slate-400">Network / Chain</label>
+              <span id="tradeChainBadge" class="badge">Chain ID: 137</span>
+            </div>
+            <div class="flex gap-2 items-center mt-1">
+              <select id="tradeNetworkSelect" class="!mb-0 flex-1" onchange="syncNetworkFromTrade(this.value)"></select>
+              <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('trade')">+ Add Chain</button>
+            </div>
+          </div>
+
+          <div>
+            <label for="tradeWalletSelect" class="text-xs text-slate-400">Active Saved Wallet (Signer)</label>
+            <select id="tradeWalletSelect" class="!mb-0 mt-1" onchange="syncWalletFromTrade(this.value)"></select>
+          </div>
+
+          <div>
+            <label for="tradeCustomTokenAddr" class="text-xs text-slate-400">Add / Track Token (0x on Active Chain)</label>
+            <div class="flex gap-2 items-center mt-1">
+              <input id="tradeCustomTokenAddr" placeholder="Paste ERC-20 0x address" class="!mb-0 flex-1" />
+              <button type="button" class="ui-btn ui-btn-emerald shrink-0" onclick="addCustomTokenFromTrade()">+ Track Token</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="trade-add-chain-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-slate-700 space-y-2">
+          <div class="text-xs font-semibold text-emerald-400">Add Custom EVM Network</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <input id="trade-new-chain-name" placeholder="Name (e.g. Arbitrum One)" class="!mb-0 text-xs" />
+            <input id="trade-new-chain-id" type="number" placeholder="Chain ID (e.g. 42161)" class="!mb-0 text-xs" />
+            <input id="trade-new-chain-symbol" placeholder="Native Symbol (e.g. ETH)" class="!mb-0 text-xs" />
+            <input id="trade-new-chain-rpc" placeholder="RPC URL (https://...)" class="!mb-0 text-xs" />
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="saveCustomChain('trade')">Save &amp; Switch Chain</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="toggleAddChainForm('trade')">Cancel</button>
+          </div>
+        </div>
+      </div>
+
       <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
         <div class="card !mb-0">
           <div class="text-indigo-400">Ethereum (1)</div>
@@ -483,7 +535,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           <div>
             <label for="from-token-select" class="text-xs text-slate-400">From Token (Wallet Held)</label>
             <select id="from-token-select" onchange="syncFromDropdownAndSummary()"></select>
@@ -508,6 +560,11 @@
             <label for="eth-weth-amount" class="text-xs text-slate-400">2C BSC Stock Amt</label>
             <input id="eth-weth-amount" type="text" value="0.00004" oninput="updateTradeInputUsdHints()" />
             <div id="usd-est-eth" class="text-[11px] font-mono text-slate-400">≈ $0.02</div>
+          </div>
+          <div>
+            <label for="eth-main-amount" class="text-xs text-slate-400">2D ETH (WETH/ETH)</label>
+            <input id="eth-main-amount" type="text" value="0.00003" oninput="updateTradeInputUsdHints()" />
+            <div id="usd-est-eth-main" class="text-[11px] font-mono text-slate-400">≈ $0.06</div>
           </div>
           <div>
             <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
@@ -545,7 +602,8 @@
             <button id="btn-run-s2a" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex (+24h)</button>
             <button id="btn-run-s2b" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood (+24h)</button>
             <button id="btn-run-s2c" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks (+24h)</button>
-            <button id="btn-run-auto" type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2C)</button>
+            <button id="btn-run-s2d" type="button" class="ui-btn stage-auto-btn" onclick="runGuardedStage(runStage2DEthereum)">2D: ETH (+24h)</button>
+            <button id="btn-run-auto" type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2D)</button>
           </div>
         </div>
       </div>
@@ -639,7 +697,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite v3.3.3 ready (+24h auto-filter &amp; failure guardrails enabled).</div>
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (test.html v3.4.0) ready (+24h auto-filter, Stage 2D ETH &amp; custom chains enabled).</div>
         </div>
       </div>
     </div>
@@ -674,6 +732,7 @@
 
     const STORAGE_WALLETS = "roton_saved_wallets_v1";
     const STORAGE_TOKENS = "roton_custom_tokens_v1";
+    const STORAGE_CUSTOM_CHAINS = "roton_custom_chains_v1";
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
     const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
 
@@ -789,7 +848,6 @@
       chainId: 4663
     };
 
-    // Dynamic token arrays — populated at runtime from wallet holdings & GeckoTerminal / DexScreener APIs
     let WALLET_FROM_TOKENS = [];
     let dynamicTrendingTokens = [];
 
@@ -901,6 +959,120 @@
       return candidates[0] || null;
     }
 
+    function loadCustomChainsIntoRuntime() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]");
+        if (!Array.isArray(saved)) return;
+        for (const ch of saved) {
+          const cid = Number(ch.chainId);
+          if (!cid || !ch.rpc) continue;
+          if (!NETWORKS.some(n => Number(n.chainId) === cid)) {
+            NETWORKS.push({
+              name: ch.name || `Chain ${cid}`,
+              chainId: cid,
+              symbol: ch.symbol || "ETH",
+              rpc: ch.rpc,
+              explorer: ch.explorer || "",
+              tokens: []
+            });
+          }
+          if (!CHAIN_META[cid]) {
+            CHAIN_META[cid] = {
+              name: ch.name || `Chain ${cid}`,
+              slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"),
+              nativeSymbol: ch.symbol || "ETH",
+              rpcs: [ch.rpc],
+              rotonRouter: null,
+              v2Router: null,
+              wrappedSymbol: "W" + (ch.symbol || "ETH"),
+              wrappedAddress: null,
+              usdtAddress: null,
+              usdcAddress: null
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    function populateChainSelects() {
+      ["networkSelect", "tradeNetworkSelect"].forEach((elId) => {
+        const sel = document.getElementById(elId);
+        if (!sel) return;
+        sel.innerHTML = "";
+        NETWORKS.forEach((n, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${n.name} (${n.symbol})`;
+          if (i === activeNetIndex) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      });
+    }
+
+    function toggleAddChainForm(source) {
+      const panelId = source === "trade" ? "trade-add-chain-panel" : "wallet-add-chain-panel";
+      const panel = document.getElementById(panelId);
+      if (!panel) return;
+      panel.style.display = panel.style.display === "none" ? "block" : "none";
+    }
+
+    function saveCustomChain(source) {
+      const prefix = source === "trade" ? "trade" : "wallet";
+      const name = document.getElementById(`${prefix}-new-chain-name`)?.value.trim();
+      const chainId = Number(document.getElementById(`${prefix}-new-chain-id`)?.value.trim());
+      const symbol = (document.getElementById(`${prefix}-new-chain-symbol`)?.value.trim() || "ETH").toUpperCase();
+      const rpc = document.getElementById(`${prefix}-new-chain-rpc`)?.value.trim();
+
+      if (!name || !chainId || !/^https?:\/\//i.test(rpc || "")) {
+        setStatus("Enter a valid Chain Name, numeric Chain ID, and https:// RPC URL.");
+        return;
+      }
+
+      const existing = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]").filter(c => Number(c.chainId) !== chainId);
+      existing.push({ name, chainId, symbol, rpc });
+      localStorage.setItem(STORAGE_CUSTOM_CHAINS, JSON.stringify(existing));
+
+      loadCustomChainsIntoRuntime();
+      populateChainSelects();
+      const newIdx = NETWORKS.findIndex(n => Number(n.chainId) === chainId);
+      if (newIdx >= 0) {
+        syncNetworkFromTrade(newIdx);
+      }
+      document.getElementById(`${prefix}-new-chain-name`).value = "";
+      document.getElementById(`${prefix}-new-chain-id`).value = "";
+      document.getElementById(`${prefix}-new-chain-symbol`).value = "";
+      document.getElementById(`${prefix}-new-chain-rpc`).value = "";
+      toggleAddChainForm(source);
+      setStatus(`Added and switched to ${name} (Chain ID: ${chainId}).`);
+      logMsg(`Added custom chain: ${name} (ID ${chainId})`);
+    }
+
+    function syncNetworkFromTrade(idxVal) {
+      const netSel = document.getElementById("networkSelect");
+      if (netSel) netSel.value = String(idxVal);
+      switchNetwork();
+    }
+
+    function syncWalletFromTrade(idxVal) {
+      const wSel = document.getElementById("walletSelect");
+      if (wSel) wSel.value = String(idxVal);
+      switchWallet();
+    }
+
+    async function addCustomTokenFromTrade() {
+      const tradeInput = document.getElementById("tradeCustomTokenAddr");
+      const walletInput = document.getElementById("customTokenAddr");
+      const addr = (tradeInput?.value || "").trim();
+      if (!addr) {
+        setStatus("Paste a 0x token contract address first.");
+        return;
+      }
+      if (walletInput) walletInput.value = addr;
+      await addCustomToken();
+      if (tradeInput) tradeInput.value = "";
+      syncFromDropdownAndSummary();
+    }
+
     function buildDynamicFromTokens() {
       const list = [];
       const seen = new Set();
@@ -1008,6 +1180,7 @@
       document.getElementById("tab-wallet-btn").className = isWallet ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
       document.getElementById("tab-trade-btn").className = isWallet ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
       if (!isWallet) {
+        populateChainSelects();
         syncFromDropdownAndSummary();
         renderWrapUi();
         renderTable();
@@ -1121,14 +1294,8 @@
         if (ksInput) ksInput.value = savedKsKey;
       }
 
-      const netSelect = document.getElementById("networkSelect");
-      netSelect.innerHTML = "";
-      NETWORKS.forEach((n, i) => {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = `${n.name} (${n.symbol})`;
-        netSelect.appendChild(opt);
-      });
+      loadCustomChainsIntoRuntime();
+      populateChainSelects();
 
       if (!loadWalletsFromStorage()) {
         const w = ethers.Wallet.createRandom();
@@ -1171,23 +1338,34 @@
 
     function switchNetwork() {
       activeNetIndex = Number(document.getElementById("networkSelect").value);
-      provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
-      setStatus("Switched to " + NETWORKS[activeNetIndex].name);
+      const net = NETWORKS[activeNetIndex];
+      provider = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
+      const tradeSel = document.getElementById("tradeNetworkSelect");
+      if (tradeSel) tradeSel.value = String(activeNetIndex);
+      setStatus("Switched to " + net.name);
       renderUI();
+      syncFromDropdownAndSummary();
+      renderWrapUi();
+      renderTable();
     }
 
     function renderUI(opts = {}) {
       const net = NETWORKS[activeNetIndex];
       document.getElementById("chainBadge").textContent = "Chain ID: " + net.chainId;
+      const tradeChainBadge = document.getElementById("tradeChainBadge");
+      if (tradeChainBadge) tradeChainBadge.textContent = "Chain ID: " + net.chainId;
 
-      const select = document.getElementById("walletSelect");
-      select.innerHTML = "";
-      wallets.forEach((w, i) => {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = `${w.label} (${w.baseWallet.address.slice(0, 6)}...${w.baseWallet.address.slice(-4)})`;
-        if (i === activeIndex) opt.selected = true;
-        select.appendChild(opt);
+      ["walletSelect", "tradeWalletSelect"].forEach((selId) => {
+        const select = document.getElementById(selId);
+        if (!select) return;
+        select.innerHTML = "";
+        wallets.forEach((w, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${w.label} (${w.baseWallet.address.slice(0, 6)}...${w.baseWallet.address.slice(-4)})`;
+          if (i === activeIndex) opt.selected = true;
+          select.appendChild(opt);
+        });
       });
 
       const active = getActiveSavedWallet();
@@ -1205,7 +1383,13 @@
       if (signerLabel) signerLabel.textContent = `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`;
       document.getElementById("depositTitle").textContent = "Deposit Address (" + active.label + ")";
       document.getElementById("depositAddress").textContent = addr;
-      document.getElementById("explorerLink").href = net.explorer + addr;
+      const expEl = document.getElementById("explorerLink");
+      if (net.explorer) {
+        expEl.href = net.explorer + addr;
+        expEl.style.display = "inline-flex";
+      } else {
+        expEl.style.display = "none";
+      }
 
       const secretBox = document.getElementById("secretBox");
       if (showSecret) {
@@ -1367,11 +1551,17 @@
       const ethUsdEl = document.getElementById("usd-est-eth");
       if (ethUsdEl) ethUsdEl.textContent = `≈ $${(amt2c * (usdPriceMap.WBNB || 600)).toFixed(4)}`;
 
+      const amtEthMain = parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0;
+      const ethMainUsdEl = document.getElementById("usd-est-eth-main");
+      if (ethMainUsdEl) ethMainUsdEl.textContent = `≈ $${(amtEthMain * (usdPriceMap.WETH || 2000)).toFixed(4)}`;
+
       const sumUsdEl = document.getElementById("summary-usd-label");
       if (sumUsdEl) {
         const activeAmt = selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === "USDC"
           ? amtPoly
-          : (selectedFromToken?.chainId === 4663 ? amtRh : amtBsc);
+          : (selectedFromToken?.chainId === 4663
+              ? amtRh
+              : (selectedFromToken?.chainId === 1 ? amtEthMain : amtBsc));
         const unitPrice = getTokenUsdPrice(selectedFromToken);
         const totalUsd = activeAmt * unitPrice;
         sumUsdEl.textContent = unitPrice > 0
@@ -1417,7 +1607,8 @@
 
       buildDynamicFromTokens();
 
-      await Promise.allSettled([1, 56, 137, 4663].map(async (cid) => {
+      const allChainIds = [...new Set([1, 56, 137, 4663, ...NETWORKS.map(n => Number(n.chainId))])];
+      await Promise.allSettled(allChainIds.map(async (cid) => {
         try {
           const { provider: pub } = await getWorkingProvider(cid);
           const natWei = await pub.getBalance(activeAddr);
@@ -1511,12 +1702,14 @@
       const net = NETWORKS[activeNetIndex];
       try {
         setStatus("Detecting token metadata...");
-        const c = new ethers.Contract(normAddr(addr), ERC20_ABI, provider);
+        const { provider: netPub } = await getWorkingProvider(net.chainId);
+        const c = new ethers.Contract(normAddr(addr), ERC20_ABI, netPub);
         const [sym, dec] = await Promise.all([c.symbol(), c.decimals()]);
         saveCustomToken(net.chainId, { symbol: sym, address: normAddr(addr), decimals: Number(dec) });
         addrInput.value = "";
         setStatus(`Added ${sym} (${dec} decimals) on ${net.name}`);
-        refreshAllBalances();
+        logMsg(`Tracked token ${sym} (${normAddr(addr)}) on ${net.name}`);
+        await refreshAllBalances();
       } catch (e) {
         setStatus("Could not read ERC-20 token on " + net.name + ": " + (e.message || e));
       }
@@ -1574,7 +1767,6 @@
       }
     }
 
-    // ==================== BUILT-IN DAPP BROWSER ====================
     function normalizeBrowserUrl(raw) {
       let url = String(raw || "").trim();
       if (!url) return "";
@@ -1702,10 +1894,10 @@
       const bal = getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals);
       document.getElementById("from-token-balance").textContent = bal;
       document.getElementById("amount-from-symbol").textContent = selectedFromToken.symbol;
-      document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name})`;
+      document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`;
 
       if (selectedToToken) {
-        document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name})`;
+        document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`;
         const engine = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter
           ? "RotonRouter → KyberSwap → V2"
           : "KyberSwap → V2 Fallback";
@@ -1751,15 +1943,9 @@
 
     function format24hPctHtml(tok) {
       const val = get24hChange(tok);
-      if (val === null) {
-        return `<span class="pct-flat">—</span>`;
-      }
-      if (val > 0) {
-        return `<span class="pct-pos">+${val.toFixed(2)}%</span>`;
-      }
-      if (val < 0) {
-        return `<span class="pct-neg">${val.toFixed(2)}%</span>`;
-      }
+      if (val === null) return `<span class="pct-flat">—</span>`;
+      if (val > 0) return `<span class="pct-pos">+${val.toFixed(2)}%</span>`;
+      if (val < 0) return `<span class="pct-neg">${val.toFixed(2)}%</span>`;
       return `<span class="pct-flat">0.00%</span>`;
     }
 
@@ -1772,7 +1958,7 @@
         return true;
       });
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Discovering live pools across Base, Trending, Stocks, Forex &amp; Robinhood...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Discovering live pools across Base, Trending, Stocks, Forex, Robinhood &amp; Ethereum...</td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(t => {
@@ -1820,7 +2006,7 @@
 
     function renderWrapUi() {
       const meta = CHAIN_META[wrapChainId];
-      if (!meta) return;
+      if (!meta || !meta.wrappedAddress) return;
       const natBal = formatHumanBalance(nativeBalancesMap.get(wrapChainId) || 0n, 18, 5);
       const wrapBal = getHeldHuman(wrapChainId, meta.wrappedAddress, 18);
       const rhWeth = getHeldHuman(4663, CHAIN_META[4663].wrappedAddress, 18);
@@ -1864,11 +2050,10 @@
       }
     }
 
-    // ==================== FULLY API-DRIVEN LIVE TOKEN DISCOVERY ====================
     async function syncLiveTrendingTokens(silent = false) {
       const syncBadge = document.getElementById("trending-sync-badge");
       if (syncBadge) syncBadge.textContent = "Syncing 24h...";
-      if (!silent) logMsg("Discovering live Base, 24h Trending, Forex, Robinhood & Tokenised Stock pools via APIs...");
+      if (!silent) logMsg("Discovering live Base, 24h Trending, Forex, Robinhood, Ethereum & Tokenised Stock pools via APIs...");
 
       const added = [];
       const seenAddrs = new Set();
@@ -1884,7 +2069,10 @@
         { q: "JPYC", cid: 137, cat: "forex" },
         { q: "EURe", cid: 137, cat: "forex" },
         { q: "WETH", cid: 4663, cat: "nonbase" },
-        { q: "USDC WETH", cid: 1, cat: "base" }
+        { q: "USDC WETH", cid: 1, cat: "base" },
+        { q: "USDT WETH", cid: 1, cat: "base" },
+        { q: "WBTC WETH", cid: 1, cat: "nonbase" },
+        { q: "LINK WETH", cid: 1, cat: "nonbase" }
       ];
 
       await Promise.allSettled(categoryDiscoveryQueries.map(async (item) => {
@@ -1928,7 +2116,8 @@
 
       const gtNetworks = [
         { net: "bsc", cid: 56 },
-        { net: "polygon_pos", cid: 137 }
+        { net: "polygon_pos", cid: 137 },
+        { net: "eth", cid: 1 }
       ];
       await Promise.allSettled(gtNetworks.map(async ({ net, cid }) => {
         try {
@@ -1972,11 +2161,11 @@
         if (boostRes.ok) {
           const boosts = await boostRes.json();
           const evmBoosts = (Array.isArray(boosts) ? boosts : [])
-            .filter(b => (b.chainId === "bsc" || b.chainId === "polygon") && validAddr(b.tokenAddress))
+            .filter(b => (b.chainId === "bsc" || b.chainId === "polygon" || b.chainId === "ethereum") && validAddr(b.tokenAddress))
             .slice(0, 12);
 
           await Promise.allSettled(evmBoosts.map(async (b) => {
-            const cid = b.chainId === "bsc" ? 56 : 137;
+            const cid = b.chainId === "bsc" ? 56 : (b.chainId === "polygon" ? 137 : 1);
             const k = keyFor(cid, b.tokenAddress);
             if (seenAddrs.has(k)) return;
             const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(b.tokenAddress)}`, {}, 4000);
@@ -2073,8 +2262,9 @@
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
       if (!silent) {
         const bscStocksCount = added.filter(t => t.chainId === 56 && t.category === "stocks").length;
+        const ethCount = added.filter(t => t.chainId === 1).length;
         const posCount = added.filter(isPositive24hToken).length;
-        logMsg(`Synced ${added.length} live pools (${posCount} positive +24h; BSC stocks: ${bscStocksCount}).`);
+        logMsg(`Synced ${added.length} live pools (${posCount} positive +24h; ETH: ${ethCount}; BSC stocks: ${bscStocksCount}).`);
       }
     }
 
@@ -2257,7 +2447,7 @@
       const routeRes = await fetchWithTimeout(routeUrl, { headers: baseHeaders }, 8000);
 
       if (routeRes.status === 403 || routeRes.status === 429) {
-        logMsg(`KyberSwap returned HTTP ${routeRes.status} (WAF/rate limit). Switching to direct V2 Router fallback...`);
+        logMsg(`KyberSwap returned HTTP ${routeRes.status}. Switching to direct V2 Router fallback...`);
         return await executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut);
       }
 
@@ -2468,7 +2658,11 @@
       try {
         const amtStr = selectedFromToken.chainId === 137 && selectedFromToken.symbol === "USDC"
           ? document.getElementById("poly-usdc-amount").value
-          : (selectedFromToken.chainId === 4663 ? document.getElementById("rh-weth-amount").value : document.getElementById("trade-amount").value);
+          : (selectedFromToken.chainId === 4663
+              ? document.getElementById("rh-weth-amount").value
+              : (selectedFromToken.chainId === 1
+                  ? document.getElementById("eth-main-amount").value
+                  : document.getElementById("trade-amount").value));
 
         const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr);
         const autoSell = document.getElementById("chk-auto-sellback")?.checked;
@@ -2671,13 +2865,34 @@
       }
     }
 
+    async function runStage2DEthereum() {
+      logMsg("=== Stage 2D: Ethereum Mainnet (Positive +24h Filter) ===");
+      const amt = document.getElementById("eth-main-amount").value;
+      const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(
+        t => t.chainId === 1 && t.address.toLowerCase() !== fromTok.address.toLowerCase()
+      );
+      if (!toTok) {
+        logMsg("Skipped 2D: No live Ethereum pool with positive +24h change found. Click 'Sync Live Tokens' to refresh.", true);
+        return;
+      }
+      const holdSec = Number(document.getElementById("hold-seconds").value || 5);
+      const res = await executeUniversalSwap(fromTok, toTok, amt);
+      if (res.receivedWei > 0n) {
+        await runHoldStopTimerMonitor(toTok, holdSec);
+        const sellRes = await executeUniversalSwap(toTok, fromTok, res.receivedHuman);
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, sellRes.receivedHuman);
+      }
+    }
+
     async function runAllStagesSequentially() {
-      logMsg("=== Running All Stages (1A → 2C) ===");
+      logMsg("=== Running All Stages (1A → 2D) ===");
       await runStage1ABscBase();
       await runStage1BBscNonBaseAndStocks();
       await runStage2APolygonForex();
       await runStage2BRobinhoodLoop();
       await runStage2CBscTokenisedStocks();
+      await runStage2DEthereum();
       logMsg("=== All Stages Completed ===");
     }
 
@@ -2740,7 +2955,10 @@
 
       return {
         activeWallet: active ? `${active.label} (${active.baseWallet.address})` : "None",
+        activeNetwork: NETWORKS[activeNetIndex]?.name || "Unknown",
         balances: {
+          ethMainETH: document.getElementById("bal-eth-native")?.textContent,
+          ethMainWETH: document.getElementById("bal-eth-weth")?.textContent,
           bscBNB: document.getElementById("bal-bsc-bnb")?.textContent,
           bscWBNB: document.getElementById("bal-bsc-wbnb")?.textContent,
           bscUSDT: document.getElementById("bal-bsc-usdt")?.textContent,
@@ -2756,6 +2974,7 @@
           bscUsdHint: document.getElementById("usd-est-bsc")?.textContent,
           polyUsdcAmount: document.getElementById("poly-usdc-amount")?.value,
           rhWethAmount: document.getElementById("rh-weth-amount")?.value,
+          ethMainAmount: document.getElementById("eth-main-amount")?.value,
           holdSeconds: document.getElementById("hold-seconds")?.value,
           targetGainPct: document.getElementById("target-gain-pct")?.value
         },
