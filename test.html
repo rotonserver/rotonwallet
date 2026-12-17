@@ -592,6 +592,20 @@
           </div>
         </div>
 
+        <!-- Failed Return Swap Rescue Banner (shows automatically when a return swap fails) -->
+        <div id="stranded-rescue-banner" style="display:none;" class="p-3 rounded-lg bg-amber-950/60 border border-amber-500/70 space-y-2">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <strong class="text-xs text-amber-300">⚠ Return Swap Rescue — Stranded Token Detected</strong>
+            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="clearStrandedRescue()">Dismiss</button>
+          </div>
+          <div id="stranded-rescue-text" class="text-xs font-mono text-amber-100"></div>
+          <div class="btn-row !mt-1">
+            <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="rescueWithV2Router()">Retry via Direct V2 Router</button>
+            <a id="rescue-uniswap-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn text-xs">Open in Uniswap ↗</a>
+            <a id="rescue-kyber-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">Open in KyberSwap ↗</a>
+          </div>
+        </div>
+
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="text-[11px] font-mono text-emerald-300">
             Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient wallet balance and stop immediately if any leg fails.
@@ -671,6 +685,7 @@
                 <th class="py-2 pr-2">Token</th>
                 <th class="py-2 pr-2">Chain</th>
                 <th class="py-2 pr-2">Price (USD)</th>
+                <th class="py-2 pr-2">Low / High (Life)</th>
                 <th class="py-2 pr-2">24h %</th>
                 <th class="py-2 pr-2">Engine / Pool</th>
                 <th class="py-2">Action</th>
@@ -739,6 +754,7 @@
     const STORAGE_CUSTOM_CHAINS = "roton_custom_chains_v1";
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
     const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
+    const STORAGE_PRICE_HISTORY = "roton_token_price_history_v1";
 
     const NETWORKS = [
       {
@@ -918,6 +934,91 @@
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
     const tokenChange24hCache = new Map();
+    let tokenPriceHistory = {};
+    try { tokenPriceHistory = JSON.parse(localStorage.getItem(STORAGE_PRICE_HISTORY) || "{}"); } catch (_) {}
+    let lastStrandedSwap = null;
+
+    function recordPriceHistory(chainId, addr, priceUsd) {
+      if (!validAddr(addr) || !Number.isFinite(priceUsd) || priceUsd <= 0) return;
+      const k = keyFor(chainId, addr);
+      const cur = tokenPriceHistory[k];
+      if (!cur) {
+        tokenPriceHistory[k] = { low: priceUsd, high: priceUsd, last: priceUsd, updatedAt: Date.now() };
+      } else {
+        if (priceUsd < cur.low) cur.low = priceUsd;
+        if (priceUsd > cur.high) cur.high = priceUsd;
+        cur.last = priceUsd;
+        cur.updatedAt = Date.now();
+      }
+      try { localStorage.setItem(STORAGE_PRICE_HISTORY, JSON.stringify(tokenPriceHistory)); } catch (_) {}
+    }
+
+    function fmtShortUsd(val) {
+      if (!val || !Number.isFinite(val) || val <= 0) return "—";
+      if (val < 0.0001) return "$" + val.toExponential(2);
+      if (val < 0.01) return "$" + val.toFixed(6);
+      if (val < 1) return "$" + val.toFixed(4);
+      return "$" + val.toFixed(2);
+    }
+
+    function getPriceHistoryHtml(tok) {
+      if (!tok || !validAddr(tok.address)) return `<span class="pct-flat">—</span>`;
+      const p = getTokenUsdPrice(tok);
+      if (p > 0) recordPriceHistory(tok.chainId, tok.address, p);
+      const h = tokenPriceHistory[keyFor(tok.chainId, tok.address)];
+      if (!h) return `<span class="pct-flat">—</span>`;
+      return `<div class="leading-tight"><span class="text-rose-400">L: ${fmtShortUsd(h.low)}</span><br><span class="text-emerald-400">H: ${fmtShortUsd(h.high)}</span></div>`;
+    }
+
+    function showStrandedRescue(fromToken, toToken, humanAmt, reasonMsg) {
+      lastStrandedSwap = { fromToken, toToken, humanAmt };
+      const banner = document.getElementById("stranded-rescue-banner");
+      const textEl = document.getElementById("stranded-rescue-text");
+      const uniLink = document.getElementById("rescue-uniswap-link");
+      const kyberLink = document.getElementById("rescue-kyber-link");
+      if (!banner || !textEl) return;
+
+      const chainSlug = CHAIN_META[fromToken.chainId]?.slug || "ethereum";
+      const inAddr = validAddr(fromToken.address) ? normAddr(fromToken.address) : "";
+      const outAddr = validAddr(toToken.address) && toToken.address.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()
+        ? normAddr(toToken.address)
+        : (CHAIN_META[fromToken.chainId]?.wrappedAddress || "");
+
+      textEl.textContent = `${humanAmt} ${fromToken.symbol} is still in your wallet on ${CHAIN_META[fromToken.chainId]?.name || fromToken.chainId}. Reason: ${reasonMsg}`;
+      if (uniLink) {
+        uniLink.href = `https://app.uniswap.org/swap?chain=${chainSlug}&inputCurrency=${encodeURIComponent(inAddr)}&outputCurrency=${encodeURIComponent(outAddr)}`;
+      }
+      if (kyberLink) {
+        kyberLink.href = `https://kyberswap.com/swap/${chainSlug}/${encodeURIComponent(inAddr)}-to-${encodeURIComponent(outAddr)}`;
+      }
+      banner.style.display = "block";
+    }
+
+    function clearStrandedRescue() {
+      lastStrandedSwap = null;
+      const banner = document.getElementById("stranded-rescue-banner");
+      if (banner) banner.style.display = "none";
+    }
+
+    async function rescueWithV2Router() {
+      if (!lastStrandedSwap || busy) return;
+      const { fromToken, toToken, humanAmt } = lastStrandedSwap;
+      busy = true;
+      try {
+        const signer = await getSignerForChain(fromToken.chainId);
+        const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
+        const rawAmt = ethers.parseUnits(String(humanAmt).trim(), decIn);
+        logMsg(`[RESCUE] Retrying ${humanAmt} ${fromToken.symbol} → ${toToken.symbol} via Direct V2 Router...`);
+        await executeUniswapV2Fallback(signer, fromToken.chainId, fromToken.address, toToken.address, rawAmt, fromToken.symbol, toToken.symbol);
+        logMsg(`[RESCUE] Completed! ${fromToken.symbol} returned to ${toToken.symbol}.`);
+        clearStrandedRescue();
+        await refreshAllBalances();
+      } catch (err) {
+        logMsg(`[RESCUE] V2 Router failed: ${err.shortMessage || err.message || err}. Use the Uniswap button above.`, true);
+      } finally {
+        busy = false;
+      }
+    }
 
     const pnlState = {
       swaps: 0,
@@ -1527,6 +1628,7 @@
           }
           if (price > 0) {
             tokenUsdCache.set(k, price);
+            recordPriceHistory(chainId, tokenAddress, price);
             return price;
           }
         }
@@ -1994,7 +2096,7 @@
         return true;
       });
       if (list.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" class="py-4 text-center text-slate-400">Discovering live pools across Base, Trending, Stocks, Forex, Robinhood &amp; Ethereum...</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">Discovering live pools across Base, Trending, Stocks, Forex, Robinhood &amp; Ethereum...</td></tr>`;
         return;
       }
       tbody.innerHTML = list.map(t => {
@@ -2004,21 +2106,32 @@
           ? (t.poolAddress ? "RotonRouter" : "No Pool")
           : (t.poolAddress && CHAIN_META[t.chainId]?.rotonRouter ? "RotonRouter" : "Kyber/V2");
         const pUsd = getTokenUsdPrice(t);
-        const priceCell = pUsd > 0 ? `$${pUsd < 0.01 ? pUsd.toFixed(6) : pUsd.toFixed(4)}` : "—";
+        const priceCell = fmtShortUsd(pUsd);
+        const lhCell = getPriceHistoryHtml(t);
         const pctCell = format24hPctHtml(t);
         const poolShort = t.poolAddress ? `${t.poolAddress.slice(0, 6)}...${t.poolAddress.slice(-4)}` : "Auto";
+        const dsSlug = CHAIN_META[t.chainId]?.slug || "bsc";
+        const chartUrl = t.poolAddress
+          ? `https://dexscreener.com/${dsSlug}/${t.poolAddress}`
+          : `https://dexscreener.com/${dsSlug}/${t.address}`;
         return `
           <tr class="${isSel ? "bg-emerald-950/40" : ""}">
             <td class="py-2 pr-2 font-mono uppercase text-[11px] text-slate-400">${t.category}</td>
             <td class="py-2 pr-2 font-bold text-slate-100">${t.symbol}</td>
             <td class="py-2 pr-2 text-slate-300">${cName}</td>
             <td class="py-2 pr-2 font-mono text-slate-200">${priceCell}</td>
+            <td class="py-2 pr-2 font-mono text-[10px]">${lhCell}</td>
             <td class="py-2 pr-2 font-mono">${pctCell}</td>
             <td class="py-2 pr-2 text-amber-300 font-mono text-[11px]">${engine} · <span class="text-slate-400">${poolShort}</span></td>
             <td class="py-2">
-              <button type="button" class="ui-btn ${isSel ? "ui-btn-emerald" : "ui-btn-secondary"} text-xs py-1 px-2.5" onclick="selectToTokenById('${t.id}')">
-                ${isSel ? "Selected ✓" : "Select"}
-              </button>
+              <div class="flex items-center gap-1.5">
+                <button type="button" class="ui-btn ${isSel ? "ui-btn-emerald" : "ui-btn-secondary"} text-xs py-1 px-2.5" onclick="selectToTokenById('${t.id}')">
+                  ${isSel ? "Selected ✓" : "Select"}
+                </button>
+                <a href="${chartUrl}" target="_blank" rel="noopener noreferrer" title="View Life Chart &amp; History" class="ui-btn ui-btn-secondary text-xs py-1 px-2">
+                  Chart ↗
+                </a>
+              </div>
             </td>
           </tr>
         `;
@@ -2203,6 +2316,20 @@
         } catch (_) {}
       }
 
+      // 4) Guaranteed Robinhood Base & Non-Base baseline so listings are never blank even if APIs rate-limit
+      if (items.length === 0) {
+        pushUnique({
+          id: "rh-base-weth",
+          category: "base",
+          symbol: "WETH",
+          address: RH_WETH_ADDR,
+          decimals: 18,
+          poolAddress: "",
+          priceUsd: usdPriceMap.WETH || 2000,
+          priceChange24h: null
+        });
+        logMsg("Robinhood APIs returned 0 live pools; showing baseline WETH entry. You can also paste any Robinhood 0x token above in '+ Track Token'.");
+      }
       return items;
     }
 
@@ -2860,8 +2987,15 @@
         if (autoSell && res.receivedWei > 0n) {
           const reason = await runHoldStopTimerMonitor(selectedToToken, holdSec);
           logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
-          const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
-          await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
+          try {
+            const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
+            await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
+            clearStrandedRescue();
+          } catch (sellErr) {
+            const sMsg = sellErr.shortMessage || sellErr.message || String(sellErr);
+            logMsg(`Return swap FAILED (${sMsg}). Token left in wallet — Rescue options shown above.`, true);
+            showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, sMsg);
+          }
         } else if (autoSell && res.receivedWei === 0n) {
           logMsg(`Skipped auto sell-back for ${selectedToToken.symbol}: 0 tokens received.`, true);
         }
@@ -2893,7 +3027,11 @@
         const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
         await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
       } catch (err) {
-        logMsg(`Sell-back error: ${err.shortMessage || err.message || err}`, true);
+        const msg = err.shortMessage || err.message || String(err);
+        logMsg(`Sell-back error: ${msg}`, true);
+        if (selectedToToken && selectedFromToken) {
+          showStrandedRescue(selectedToToken, selectedFromToken, "held balance", msg);
+        }
       } finally {
         busy = false;
       }
