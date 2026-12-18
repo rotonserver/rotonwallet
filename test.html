@@ -3,418 +3,653 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ROTON Trading Suite (Wallet-Scoped v2)</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <title>ROTON Trading Suite — Wallet Dropdowns + 4-Router JSON Engine</title>
   <style>
-    body { background: #0b1120; color: #e2e8f0; font-family: system-ui, -apple-system, sans-serif; }
-    select, input { background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 0.5rem; padding: 0.5rem 0.65rem; width: 100%; }
-    .card { background: #111827; border: 1px solid #1f2937; border-radius: 0.75rem; padding: 1rem; }
-    .btn { background: #2563eb; color: #fff; border-radius: 0.5rem; padding: 0.5rem 0.85rem; font-weight: 600; cursor: pointer; }
-    .btn:hover { background: #1d4ed8; }
-    .btn-secondary { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 0.5rem; padding: 0.45rem 0.75rem; font-weight: 600; cursor: pointer; }
-    .btn-secondary:hover { background: #334155; }
+    :root {
+      --bg: #0b0f19;
+      --panel: #131a2a;
+      --panel-2: #192236;
+      --border: #27324b;
+      --text: #e6ecf8;
+      --muted: #93a1be;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .sub {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin: 0;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    select, input, textarea {
+      width: 100%;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      outline: none;
+    }
+    select:focus, input:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+    textarea {
+      min-height: 180px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      resize: vertical;
+    }
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    button {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #06121f;
+      border-color: var(--accent);
+    }
+    button.success {
+      background: var(--green);
+      color: #052211;
+      border-color: var(--green);
+    }
+    button:hover { opacity: 0.92; }
+    .summary {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0e1422;
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      justify-content: space-between;
+    }
+    .console {
+      background: #070a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      height: 220px;
+      overflow-y: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+    .log-line { margin: 0 0 3px; white-space: pre-wrap; word-break: break-word; }
+    .log-ok { color: #86efac; }
+    .log-warn { color: #fcd34d; }
+    .log-err { color: #fca5a5; }
+    .log-info { color: #93c5fd; }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .note {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
   </style>
 </head>
-<body class="p-4 md:p-6 max-w-6xl mx-auto space-y-5">
-  <header class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <h1 class="text-xl font-bold text-white">ROTON Trading Suite</h1>
-      <p id="status-bar" class="text-xs text-slate-400">Wallet-scoped swaps: From and To both operate strictly within your wallet tokens.</p>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>
+        ROTON Trading Suite
+        <span class="badge">v3.4.5-wallet-scoped</span>
+        <span class="badge">No GeckoTerminal Dropdown Dependency</span>
+      </h1>
+      <p class="sub">
+        Two wallet-scoped From/To dropdowns paired with the 4-router priority pipeline and JSON config.
+      </p>
     </div>
-    <div class="flex items-center gap-2">
-      <select id="chain-select" class="w-44 text-sm" onchange="onChainChange(Number(this.value))"></select>
-      <button class="btn-secondary text-sm" onclick="refreshWalletTokens()">Sync Wallet Tokens</button>
-    </div>
-  </header>
 
-  <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-    <div id="manual-panel" class="card lg:col-span-2 space-y-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-sm border-b border-slate-800 pb-3">
+    <!-- Wallet Swap Card -->
+    <div class="card">
+      <div class="row">
         <div>
-          <span class="text-slate-400">From:</span>
-          <strong id="summary-from-label" class="text-emerald-300 ml-1">—</strong>
-        </div>
-        <div>
-          <span class="text-slate-400">To:</span>
-          <strong id="summary-to-label" class="text-sky-300 ml-1">Select a wallet token</strong>
-        </div>
-        <div class="text-xs font-mono text-slate-300">
-          Engine: <strong id="selected-engine-label" class="text-amber-300 ml-1">—</strong>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
-          <label for="from-token-select" class="text-xs text-slate-400">From (Wallet Token)</label>
-          <select id="from-token-select" onchange="onFromDropdownChange(this.value)"></select>
+          <label for="chainSelect">Active Network</label>
+          <select id="chainSelect"></select>
         </div>
         <div>
-          <label for="to-token-select" class="text-xs text-slate-400">To (Wallet Token Only)</label>
-          <select id="to-token-select" onchange="onToDropdownChange(this.value)"></select>
+          <label for="walletStatus">Wallet Status</label>
+          <input id="walletStatus" type="text" readonly value="Disconnected (Local Wallet Registry)" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div>
+          <label for="fromTokenSelect">From Token (Wallet Only)</label>
+          <select id="fromTokenSelect"></select>
         </div>
         <div>
-          <label for="amount-input" class="text-xs text-slate-400">Amount</label>
-          <input id="amount-input" type="text" value="1.0" oninput="updateSummary()" />
+          <label for="toTokenSelect">To Token (Wallet Only)</label>
+          <select id="toTokenSelect"></select>
+        </div>
+        <div>
+          <label for="amountInput">Amount</label>
+          <input id="amountInput" type="number" min="0" step="any" value="10" placeholder="Enter amount" />
+        </div>
+        <div>
+          <label for="slippageInput">Slippage (bps)</label>
+          <input id="slippageInput" type="number" min="1" max="5000" step="1" value="100" />
         </div>
       </div>
 
-      <div class="btn-row flex flex-wrap items-center gap-2 pt-1">
-        <button class="btn" onclick="executeSwap()">Execute Swap (Wallet → Wallet)</button>
-        <button class="btn-secondary" onclick="simulateRoute()">Preview Route</button>
+      <div class="summary" id="routeSummary">
+        <span>Pair: <strong>—</strong></span>
+        <span>Active Engine: <strong id="activeEngineLabel">—</strong></span>
+        <span>Source: <strong>Wallet Tokens Only</strong></span>
+      </div>
+
+      <div class="btns">
+        <button id="flipBtn" type="button">Flip Pair</button>
+        <button id="connectBtn" type="button">Connect Wallet</button>
+        <button id="simulateBtn" class="primary" type="button">Simulate 4-Router Pipeline</button>
+        <button id="executeBtn" class="success" type="button">Execute Best Route</button>
+        <button id="resetPnlBtn" type="button">Reset PnL</button>
       </div>
     </div>
 
-    <div class="card space-y-3">
-      <h2 class="text-sm font-semibold text-white">Add Wallet Token (Custom ERC-20)</h2>
-      <input id="custom-addr" type="text" placeholder="0x Token Contract Address" class="text-sm font-mono" />
-      <div class="grid grid-cols-2 gap-2">
-        <input id="custom-symbol" type="text" placeholder="Symbol (e.g. RRTR)" class="text-sm" />
-        <input id="custom-decimals" type="number" value="18" min="0" max="36" class="text-sm" />
+    <!-- Custom Wallet Token Registration -->
+    <div class="card">
+      <label style="font-weight:600;color:var(--text);margin-bottom:8px;">Add Custom ERC-20 Token to Wallet Dropdowns</label>
+      <div class="row">
+        <div>
+          <label for="customSymbol">Symbol</label>
+          <input id="customSymbol" type="text" placeholder="e.g. RRTR" />
+        </div>
+        <div>
+          <label for="customAddress">Contract Address</label>
+          <input id="customAddress" type="text" placeholder="0x..." />
+        </div>
+        <div>
+          <label for="customDecimals">Decimals</label>
+          <input id="customDecimals" type="number" min="0" max="18" value="18" />
+        </div>
       </div>
-      <button class="btn-secondary w-full text-sm" onclick="addCustomToken()">Add to Wallet Tokens</button>
+      <div class="btns">
+        <button id="addTokenBtn" type="button">Save Custom Wallet Token</button>
+      </div>
+      <p class="note">Stored in <code>localStorage</code> under <code>roton_wallet_custom_tokens_v2</code>. Never populated from GeckoTerminal.</p>
     </div>
-  </section>
 
-  <section class="card space-y-3">
-    <div class="flex items-center justify-between">
-      <h2 class="text-sm font-semibold text-white">Wallet Tokens (Active Chain)</h2>
-      <span id="wallet-count" class="text-xs text-slate-400">0 tokens</span>
+    <!-- 4-Router JSON Config -->
+    <div class="card">
+      <label for="routerConfigEditor" style="font-weight:600;color:var(--text);margin-bottom:8px;">
+        4-Router Priority & JSON Config (<code>window.__rotonRouterConfig</code>)
+      </label>
+      <textarea id="routerConfigEditor" spellcheck="false"></textarea>
+      <div class="btns">
+        <button id="applyConfigBtn" type="button">Apply JSON Config</button>
+        <button id="resetConfigBtn" type="button">Reset Default JSON</button>
+      </div>
     </div>
-    <div class="overflow-x-auto">
-      <table class="w-full text-left text-sm">
-        <thead class="text-xs uppercase text-slate-400 border-b border-slate-800">
-          <tr>
-            <th class="py-2 pr-3">Token</th>
-            <th class="py-2 pr-3">Type</th>
-            <th class="py-2 pr-3">Balance</th>
-            <th class="py-2 pr-3">Address</th>
-            <th class="py-2 text-right">Select To</th>
-          </tr>
-        </thead>
-        <tbody id="token-table-body" class="divide-y divide-slate-800/70"></tbody>
-      </table>
-    </div>
-  </section>
 
-  <section class="card space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <div class="flex items-center gap-4 text-xs font-mono">
-        <span>Realized P&L: <strong id="pnl-realized" class="text-emerald-300">0.00</strong></span>
-        <span>Trades: <strong id="pnl-count" class="text-slate-200">0</strong></span>
+    <!-- Console Log -->
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <label style="margin:0;font-weight:600;color:var(--text);">Execution Console</label>
+        <div class="btns" style="margin:0;">
+          <button id="copyLogsBtn" type="button">Copy Logs</button>
+          <button id="clearLogsBtn" type="button">Clear</button>
+        </div>
       </div>
-      <div class="flex items-center gap-2">
-        <button class="btn-secondary text-xs" onclick="copyConsoleLogs()">Copy Logs</button>
-        <button class="btn-secondary text-xs" onclick="resetPnL()">Reset P&L</button>
-      </div>
+      <div id="consoleOutput" class="console"></div>
     </div>
-    <div id="console-log" class="bg-slate-950 border border-slate-800 rounded-lg p-3 h-48 overflow-y-auto font-mono text-xs space-y-1"></div>
-  </section>
+  </div>
 
   <script>
-    const CHAIN_META = {
-      56: { name: "BNB Smart Chain" },
-      137: { name: "Polygon" },
-      4663: { name: "Robinhood Chain" }
+    const CUSTOM_TOKENS_STORAGE_KEY = "roton_wallet_custom_tokens_v2";
+
+    // Wallet-only token registry per chain (no GeckoTerminal dependency)
+    const NETWORKS = {
+      56: {
+        name: "BNB Smart Chain",
+        nativeSymbol: "BNB",
+        tokens: [
+          { id: "bsc-bnb", symbol: "BNB", address: "NATIVE", decimals: 18, isNative: true },
+          { id: "bsc-wbnb", symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", decimals: 18 },
+          { id: "bsc-usdt", symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18 },
+          { id: "bsc-usdc", symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 }
+        ]
+      },
+      137: {
+        name: "Polygon",
+        nativeSymbol: "POL",
+        tokens: [
+          { id: "poly-pol", symbol: "POL", address: "NATIVE", decimals: 18, isNative: true },
+          { id: "poly-wpol", symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { id: "poly-usdt", symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
+          { id: "poly-usdc", symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 }
+        ]
+      },
+      4663: {
+        name: "Robinhood (4663)",
+        nativeSymbol: "ETH",
+        tokens: [
+          { id: "rh-eth", symbol: "ETH", address: "NATIVE", decimals: 18, isNative: true },
+          { id: "rh-usdc", symbol: "USDC", address: "0x0000000000000000000000000000000000000000", decimals: 6 }
+        ]
+      }
     };
 
-    const NETWORKS = [
-      {
-        chainId: 56,
-        tokens: [
-          { symbol: "BNB", address: "0xEeeeeEeeeEeEeEeEeEeEeEeEeEeEeEeEeEeEEeE", decimals: 18, balance: "0.00" },
-          { symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18, balance: "0.00" }
-        ]
-      },
-      {
-        chainId: 137,
-        tokens: [
-          { symbol: "POL", address: "0xEeeeeEeeeEeEeEeEeEeEeEeEeEeEeEeEeEeEEeE", decimals: 18, balance: "0.00" },
-          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6, balance: "0.00" }
-        ]
-      },
-      {
-        chainId: 4663,
-        tokens: [
-          { symbol: "ETH", address: "0xEeeeeEeeeEeEeEeEeEeEeEeEeEeEeEeEeEeEEeE", decimals: 18, balance: "0.00" }
-        ]
-      }
-    ];
+    const DEFAULT_ROUTER_ENGINE_CONFIG_JSON = {
+      version: "3.4.5-router-sim",
+      walletDropdownSourceOnly: true,
+      geckoTerminalDropdownSync: false,
+      defaultSlippageBps: 100,
+      routers: [
+        { id: "roton_router", label: "RotonRouter", priority: 1, enabled: true, chains: [56, 137, 4663] },
+        { id: "kyberswap", label: "KyberSwap", priority: 2, enabled: true, chains: [56, 137] },
+        { id: "uniswap_v2", label: "UniswapV2", priority: 3, enabled: true, chains: [56, 137, 4663] },
+        { id: "direct_fallback", label: "DirectFallback", priority: 4, enabled: true, chains: [56, 137, 4663] }
+      ]
+    };
 
     let activeChainId = 56;
-    let selectedFromToken = null;
-    let selectedToToken = null;
-    let pnlStats = { realized: 0, count: 0 };
+    let connectedAddress = null;
+    let pnlTotal = 0;
+    const consoleLogs = [];
 
-    const normAddr = (a) => (a || "").trim().toLowerCase();
-    const validAddr = (a) => /^0x[a-fA-F0-9]{40}$/.test((a || "").trim());
+    window.__rotonRouterConfig = JSON.parse(JSON.stringify(DEFAULT_ROUTER_ENGINE_CONFIG_JSON));
+    window.__rotonLastRouterSim = null;
 
-    function getCustomWalletTokens(chainId) {
-      try {
-        const raw = JSON.parse(localStorage.getItem("roton_wallet_custom_tokens_v2") || "{}");
-        return Array.isArray(raw[chainId]) ? raw[chainId] : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function saveCustomWalletToken(chainId, token) {
-      const raw = JSON.parse(localStorage.getItem("roton_wallet_custom_tokens_v2") || "{}");
-      const list = Array.isArray(raw[chainId]) ? raw[chainId] : [];
-      const filtered = list.filter((t) => normAddr(t.address) !== normAddr(token.address));
-      filtered.push(token);
-      raw[chainId] = filtered;
-      localStorage.setItem("roton_wallet_custom_tokens_v2", JSON.stringify(raw));
-    }
-
-    // Single source of truth: wallet tokens only (NO GeckoTerminal / DexScreener pool lists)
-    function getWalletTokens(chainId = activeChainId) {
-      const net = NETWORKS.find((n) => n.chainId === chainId);
-      const base = net ? net.tokens.map((t, i) => ({
-        ...t,
-        id: `wallet-base-${chainId}-${i}`,
-        chainId,
-        source: "Wallet Base"
-      })) : [];
-      const custom = getCustomWalletTokens(chainId).map((t, i) => ({
-        ...t,
-        id: `wallet-custom-${chainId}-${i}`,
-        chainId,
-        source: "Wallet Custom",
-        balance: t.balance ?? "0.00"
-      }));
-
-      const seen = new Set();
-      const out = [];
-      for (const tok of [...base, ...custom]) {
-        const k = normAddr(tok.address);
-        if (!validAddr(k) || seen.has(k)) continue;
-        seen.add(k);
-        out.push(tok);
-      }
-      return out;
-    }
-
-    function logMsg(msg, isError = false) {
-      const box = document.getElementById("console-log");
-      if (!box) return;
-      const line = document.createElement("div");
-      const ts = new Date().toISOString().slice(11, 19);
-      line.className = isError ? "text-rose-400" : "text-slate-300";
-      line.textContent = `[${ts}] ${msg}`;
-      box.appendChild(line);
+    function log(message, level = "info") {
+      const ts = new Date().toISOString().split("T")[1].slice(0, 8);
+      const line = `[${ts}] ${message}`;
+      consoleLogs.push(line);
+      const box = document.getElementById("consoleOutput");
+      const p = document.createElement("div");
+      p.className = `log-line log-${level}`;
+      p.textContent = line;
+      box.appendChild(p);
       box.scrollTop = box.scrollHeight;
     }
 
-    function setStatus(msg) {
-      document.getElementById("status-bar").textContent = msg;
+    function loadCustomWalletTokens() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_TOKENS_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch (e) {
+        return {};
+      }
     }
 
-    function copyConsoleLogs() {
-      const box = document.getElementById("console-log");
-      if (!box) return;
-      const text = Array.from(box.children).map((d) => d.textContent).join("
-");
-      if (!text) {
-        setStatus("No console logs to copy.");
+    function saveCustomWalletToken(chainId, tokenObj) {
+      const store = loadCustomWalletTokens();
+      if (!store[chainId]) store[chainId] = [];
+      const exists = store[chainId].some(
+        (t) => t.address.toLowerCase() === tokenObj.address.toLowerCase()
+      );
+      if (!exists) {
+        store[chainId].push(tokenObj);
+        localStorage.setItem(CUSTOM_TOKENS_STORAGE_KEY, JSON.stringify(store));
+      }
+    }
+
+    // Strictly returns wallet + custom localStorage tokens only (zero GeckoTerminal input)
+    function getWalletTokens(chainId) {
+      const net = NETWORKS[chainId];
+      const base = net ? net.tokens.slice() : [];
+      const custom = (loadCustomWalletTokens()[chainId] || []).slice();
+      return base.concat(custom);
+    }
+
+    function populateChainSelect() {
+      const sel = document.getElementById("chainSelect");
+      sel.innerHTML = "";
+      Object.entries(NETWORKS).forEach(([id, net]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `${net.name} (${id})`;
+        if (Number(id) === activeChainId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    function syncWalletDropdowns(preferredFromId, preferredToId) {
+      const tokens = getWalletTokens(activeChainId);
+      const fromSel = document.getElementById("fromTokenSelect");
+      const toSel = document.getElementById("toTokenSelect");
+
+      fromSel.innerHTML = "";
+      toSel.innerHTML = "";
+
+      tokens.forEach((t) => {
+        const optF = document.createElement("option");
+        optF.value = t.id;
+        optF.textContent = `${t.symbol} (${t.isNative ? "Native" : t.address.slice(0, 6) + "..." + t.address.slice(-4)})`;
+        fromSel.appendChild(optF);
+
+        const optT = document.createElement("option");
+        optT.value = t.id;
+        optT.textContent = `${t.symbol} (${t.isNative ? "Native" : t.address.slice(0, 6) + "..." + t.address.slice(-4)})`;
+        toSel.appendChild(optT);
+      });
+
+      if (tokens.length > 0) {
+        fromSel.value = tokens.some((t) => t.id === preferredFromId) ? preferredFromId : tokens[0].id;
+      }
+      if (tokens.length > 1) {
+        const fallbackTo = tokens.find((t) => t.id !== fromSel.value) || tokens[1];
+        toSel.value = (preferredToId && preferredToId !== fromSel.value && tokens.some((t) => t.id === preferredToId))
+          ? preferredToId
+          : fallbackTo.id;
+      }
+      updateSummary();
+    }
+
+    function onFromDropdownChange() {
+      const fromSel = document.getElementById("fromTokenSelect");
+      const toSel = document.getElementById("toTokenSelect");
+      if (fromSel.value === toSel.value) {
+        const alt = getWalletTokens(activeChainId).find((t) => t.id !== fromSel.value);
+        if (alt) toSel.value = alt.id;
+      }
+      updateSummary();
+    }
+
+    function onToDropdownChange() {
+      const fromSel = document.getElementById("fromTokenSelect");
+      const toSel = document.getElementById("toTokenSelect");
+      if (toSel.value === fromSel.value) {
+        const alt = getWalletTokens(activeChainId).find((t) => t.id !== toSel.value);
+        if (alt) fromSel.value = alt.id;
+      }
+      updateSummary();
+    }
+
+    function getSelectedPair() {
+      const tokens = getWalletTokens(activeChainId);
+      const fromId = document.getElementById("fromTokenSelect").value;
+      const toId = document.getElementById("toTokenSelect").value;
+      const fromToken = tokens.find((t) => t.id === fromId) || null;
+      const toToken = tokens.find((t) => t.id === toId) || null;
+      return { fromToken, toToken };
+    }
+
+    function getRouterCandidates(chainId) {
+      const cfg = window.__rotonRouterConfig || DEFAULT_ROUTER_ENGINE_CONFIG_JSON;
+      return (cfg.routers || [])
+        .filter((r) => r.enabled && Array.isArray(r.chains) && r.chains.includes(chainId))
+        .sort((a, b) => a.priority - b.priority);
+    }
+
+    function resolveEngineLabel() {
+      const candidates = getRouterCandidates(activeChainId);
+      return candidates.length ? candidates.map((c) => c.label).join(" / ") : "No active router";
+    }
+
+    function updateSummary() {
+      const { fromToken, toToken } = getSelectedPair();
+      const summary = document.getElementById("routeSummary");
+      const pairText = fromToken && toToken ? `${fromToken.symbol} -> ${toToken.symbol}` : "—";
+      summary.innerHTML =
+        `<span>Pair: <strong>${pairText}</strong></span>` +
+        `<span>Active Engine: <strong id="activeEngineLabel">${resolveEngineLabel()}</strong></span>` +
+        `<span>Source: <strong>Wallet Tokens Only</strong></span>`;
+    }
+
+    function simulateRouterCandidate(candidate, pair, amount, slippageBps) {
+      // Deterministic simulation payload; wire live ethers/RPC quote calls here
+      return {
+        routerId: candidate.id,
+        label: candidate.label,
+        priority: candidate.priority,
+        chainId: activeChainId,
+        from: pair.fromToken.symbol,
+        to: pair.toToken.symbol,
+        amountIn: amount,
+        slippageBps,
+        ok: true,
+        timestamp: new Date().toISOString()
+      };
+    }
+
+    function runFourRouterPipeline(execute = false) {
+      const { fromToken, toToken } = getSelectedPair();
+      const amount = Number(document.getElementById("amountInput").value || 0);
+      const slippageBps = Number(document.getElementById("slippageInput").value || 100);
+
+      if (!fromToken || !toToken) {
+        log("Select valid wallet tokens in both dropdowns.", "err");
         return;
       }
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text)
-          .then(() => {
-            setStatus("Console logs copied to clipboard.");
-            logMsg("Copied console logs to clipboard.");
-          })
-          .catch(() => fallbackCopy(text));
+      if (fromToken.id === toToken.id) {
+        log("From and To tokens cannot be the same.", "err");
+        return;
+      }
+      if (!(amount > 0)) {
+        log("Enter a swap amount greater than 0.", "err");
+        return;
+      }
+
+      const candidates = getRouterCandidates(activeChainId);
+      if (!candidates.length) {
+        log(`No enabled routers configured for chain ${activeChainId}.`, "err");
+        return;
+      }
+
+      log(`Starting 4-router pipeline on chain ${activeChainId} for ${amount} ${fromToken.symbol} -> ${toToken.symbol}...`, "info");
+      const simResults = [];
+      for (const candidate of candidates) {
+        const res = simulateRouterCandidate(candidate, { fromToken, toToken }, amount, slippageBps);
+        simResults.push(res);
+        log(`  [Priority ${candidate.priority}] ${candidate.label}: ${res.ok ? "READY" : "SKIPPED"}`, res.ok ? "ok" : "warn");
+      }
+
+      const best = simResults.find((r) => r.ok) || null;
+      window.__rotonLastRouterSim = {
+        chainId: activeChainId,
+        from: fromToken,
+        to: toToken,
+        amount,
+        slippageBps,
+        results: simResults,
+        selected: best
+      };
+
+      if (!best) {
+        log("All candidate routers failed simulation.", "err");
+        return;
+      }
+
+      if (execute) {
+        if (!window.ethereum || !connectedAddress) {
+          log(`Simulation ready via ${best.label}. Connect a Web3 wallet to broadcast the live transaction.`, "warn");
+          return;
+        }
+        log(`Executing live route via ${best.label} for ${connectedAddress} (wire contract call in executeSimulatedCandidate).`, "ok");
       } else {
-        fallbackCopy(text);
+        log(`Selected best route: ${best.label} (saved to window.__rotonLastRouterSim).`, "ok");
+      }
+    }
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        log("No injected EIP-1193 wallet detected (MetaMask/Trust Wallet).", "warn");
+        return;
+      }
+      try {
+        const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+        connectedAddress = accounts && accounts[0] ? accounts[0] : null;
+        const statusEl = document.getElementById("walletStatus");
+        statusEl.value = connectedAddress
+          ? `Connected: ${connectedAddress.slice(0, 6)}...${connectedAddress.slice(-4)}`
+          : "Disconnected";
+        log(`Wallet connected: ${connectedAddress}`, "ok");
+      } catch (err) {
+        log(`Wallet connection rejected: ${err.message || err}`, "err");
+      }
+    }
+
+    function addCustomToken() {
+      const symbol = document.getElementById("customSymbol").value.trim().toUpperCase();
+      const address = document.getElementById("customAddress").value.trim();
+      const decimals = Number(document.getElementById("customDecimals").value || 18);
+
+      if (!symbol || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
+        log("Provide a valid token symbol and 0x contract address.", "err");
+        return;
+      }
+      const id = `custom-${activeChainId}-${address.toLowerCase().slice(2, 10)}`;
+      saveCustomWalletToken(activeChainId, { id, symbol, address, decimals, isCustom: true });
+      syncWalletDropdowns(document.getElementById("fromTokenSelect").value, id);
+      document.getElementById("customSymbol").value = "";
+      document.getElementById("customAddress").value = "";
+      log(`Added custom wallet token ${symbol} (${address}) on chain ${activeChainId}.`, "ok");
+    }
+
+    function applyConfigFromEditor() {
+      try {
+        const parsed = JSON.parse(document.getElementById("routerConfigEditor").value);
+        if (!Array.isArray(parsed.routers)) {
+          throw new Error("Config must include a 'routers' array.");
+        }
+        window.__rotonRouterConfig = parsed;
+        updateSummary();
+        log("Applied updated 4-router JSON config.", "ok");
+      } catch (err) {
+        log(`Invalid JSON config: ${err.message}`, "err");
       }
     }
 
     function fallbackCopy(text) {
       const ta = document.createElement("textarea");
       ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
       document.body.appendChild(ta);
       ta.select();
-      try {
-        document.execCommand("copy");
-        setStatus("Console logs copied to clipboard.");
-      } catch {
-        logMsg("Clipboard write blocked; select and copy manually.", true);
-      }
+      document.execCommand("copy");
       document.body.removeChild(ta);
     }
 
+    function copyConsoleLogs() {
+      const text = consoleLogs.join("\n");
+      if (!text) {
+        log("No logs to copy.", "warn");
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => log("Copied console logs to clipboard.", "ok"),
+          () => { fallbackCopy(text); log("Copied console logs (fallback).", "ok"); }
+        );
+      } else {
+        fallbackCopy(text);
+        log("Copied console logs (fallback).", "ok");
+      }
+    }
+
     function resetPnL() {
-      pnlStats = { realized: 0, count: 0 };
-      document.getElementById("pnl-realized").textContent = "0.00";
-      document.getElementById("pnl-count").textContent = "0";
-      logMsg("P&L counters reset.");
+      pnlTotal = 0;
+      log("Session PnL reset to 0.", "info");
     }
 
-    function resolveEngine(fromTok, toTok) {
-      if (!fromTok || !toTok) return "—";
-      if (normAddr(fromTok.address) === normAddr(toTok.address)) return "Same Token";
-      return "WalletRouter / KyberSwap / UniswapV2";
-    }
-
-    function syncWalletDropdowns() {
-      const walletTokens = getWalletTokens(activeChainId);
-      const fromSel = document.getElementById("from-token-select");
-      const toSel = document.getElementById("to-token-select");
-
-      if (!selectedFromToken || selectedFromToken.chainId !== activeChainId || !walletTokens.some((t) => normAddr(t.address) === normAddr(selectedFromToken.address))) {
-        selectedFromToken = walletTokens[0] || null;
-      }
-      if (selectedToToken && (selectedToToken.chainId !== activeChainId || !walletTokens.some((t) => normAddr(t.address) === normAddr(selectedToToken.address)))) {
-        selectedToToken = null;
-      }
-
-      fromSel.innerHTML = walletTokens.map((t) => {
-        const isSel = selectedFromToken && normAddr(selectedFromToken.address) === normAddr(t.address);
-        return `<option value="${t.id}" ${isSel ? "selected" : ""}>${t.symbol} (${t.balance ?? "0.00"})</option>`;
-      }).join("");
-
-      toSel.innerHTML = `<option value="">-- Select Wallet To Token --</option>` + walletTokens.map((t) => {
-        const isSel = selectedToToken && normAddr(selectedToToken.address) === normAddr(t.address);
-        return `<option value="${t.id}" ${isSel ? "selected" : ""}>${t.symbol} (${t.balance ?? "0.00"})</option>`;
-      }).join("");
-
+    // Wire events
+    document.getElementById("chainSelect").addEventListener("change", (e) => {
+      activeChainId = Number(e.target.value);
+      syncWalletDropdowns();
+      log(`Switched active network to ${NETWORKS[activeChainId].name} (${activeChainId}).`, "info");
+    });
+    document.getElementById("fromTokenSelect").addEventListener("change", onFromDropdownChange);
+    document.getElementById("toTokenSelect").addEventListener("change", onToDropdownChange);
+    document.getElementById("flipBtn").addEventListener("click", () => {
+      const f = document.getElementById("fromTokenSelect").value;
+      const t = document.getElementById("toTokenSelect").value;
+      syncWalletDropdowns(t, f);
+    });
+    document.getElementById("connectBtn").addEventListener("click", connectWallet);
+    document.getElementById("simulateBtn").addEventListener("click", () => runFourRouterPipeline(false));
+    document.getElementById("executeBtn").addEventListener("click", () => runFourRouterPipeline(true));
+    document.getElementById("resetPnlBtn").addEventListener("click", resetPnL);
+    document.getElementById("addTokenBtn").addEventListener("click", addCustomToken);
+    document.getElementById("applyConfigBtn").addEventListener("click", applyConfigFromEditor);
+    document.getElementById("resetConfigBtn").addEventListener("click", () => {
+      window.__rotonRouterConfig = JSON.parse(JSON.stringify(DEFAULT_ROUTER_ENGINE_CONFIG_JSON));
+      document.getElementById("routerConfigEditor").value = JSON.stringify(window.__rotonRouterConfig, null, 2);
       updateSummary();
-    }
+      log("Reset 4-router JSON config to defaults.", "info");
+    });
+    document.getElementById("copyLogsBtn").addEventListener("click", copyConsoleLogs);
+    document.getElementById("clearLogsBtn").addEventListener("click", () => {
+      consoleLogs.length = 0;
+      document.getElementById("consoleOutput").innerHTML = "";
+    });
 
-    function updateSummary() {
-      const amt = document.getElementById("amount-input").value || "0";
-      document.getElementById("summary-from-label").textContent = selectedFromToken
-        ? `${amt} ${selectedFromToken.symbol}`
-        : "—";
-      document.getElementById("summary-to-label").textContent = selectedToToken
-        ? `${selectedToToken.symbol}`
-        : "Select a wallet token";
-      document.getElementById("selected-engine-label").textContent = resolveEngine(selectedFromToken, selectedToToken);
-    }
-
-    function onFromDropdownChange(id) {
-      const walletTokens = getWalletTokens(activeChainId);
-      const found = walletTokens.find((t) => t.id === id);
-      if (found) {
-        selectedFromToken = found;
-        updateSummary();
-      }
-    }
-
-    function onToDropdownChange(id) {
-      const walletTokens = getWalletTokens(activeChainId);
-      selectedToToken = walletTokens.find((t) => t.id === id) || null;
-      updateSummary();
-      renderWalletTable();
-    }
-
-    function selectToTokenById(id) {
-      onToDropdownChange(id);
-      const toSel = document.getElementById("to-token-select");
-      if (toSel) toSel.value = id || "";
-    }
-
-    function onChainChange(chainId) {
-      activeChainId = chainId;
-      selectedFromToken = null;
-      selectedToToken = null;
-      syncWalletDropdowns();
-      renderWalletTable();
-      logMsg(`Switched to ${CHAIN_META[chainId]?.name || chainId} (wallet tokens only).`);
-    }
-
-    function addCustomToken() {
-      const addr = document.getElementById("custom-addr").value.trim();
-      const symbol = (document.getElementById("custom-symbol").value.trim() || "CUSTOM").toUpperCase();
-      const decimals = Number(document.getElementById("custom-decimals").value) || 18;
-      if (!validAddr(addr)) {
-        logMsg("Invalid ERC-20 address.", true);
-        return;
-      }
-      const token = { symbol, address: normAddr(addr), decimals, balance: "0.00" };
-      saveCustomWalletToken(activeChainId, token);
-
-      syncWalletDropdowns();
-      const walletTokens = getWalletTokens(activeChainId);
-      const added = walletTokens.find((t) => normAddr(t.address) === normAddr(addr));
-      if (added) {
-        selectedToToken = added;
-        document.getElementById("to-token-select").value = added.id;
-      }
-      updateSummary();
-      renderWalletTable();
-      logMsg(`Added ${symbol} to wallet tokens on ${CHAIN_META[activeChainId]?.name || activeChainId}.`);
-    }
-
-    function renderWalletTable() {
-      const tbody = document.getElementById("token-table-body");
-      const tokens = getWalletTokens(activeChainId);
-      document.getElementById("wallet-count").textContent = `${tokens.length} tokens`;
-
-      tbody.innerHTML = tokens.map((t) => {
-        const isSel = selectedToToken && normAddr(selectedToToken.address) === normAddr(t.address);
-        return `
-          <tr class="${isSel ? "bg-sky-950/40" : ""}">
-            <td class="py-2 pr-3 font-semibold text-white">${t.symbol}</td>
-            <td class="py-2 pr-3 text-xs text-slate-400">${t.source}</td>
-            <td class="py-2 pr-3 font-mono text-xs text-slate-300">${t.balance ?? "0.00"}</td>
-            <td class="py-2 pr-3 font-mono text-xs text-slate-400">${t.address.slice(0, 8)}…${t.address.slice(-6)}</td>
-            <td class="py-2 text-right">
-              <button class="btn-secondary text-xs" onclick="selectToTokenById('${t.id}')">${isSel ? "Selected" : "Select To"}</button>
-            </td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function refreshWalletTokens() {
-      syncWalletDropdowns();
-      renderWalletTable();
-      logMsg("Refreshed wallet token list (GeckoTerminal pool lists excluded).");
-    }
-
-    function simulateRoute() {
-      if (!selectedFromToken || !selectedToToken) {
-        logMsg("Select both From and To wallet tokens first.", true);
-        return;
-      }
-      if (normAddr(selectedFromToken.address) === normAddr(selectedToToken.address)) {
-        logMsg("From and To wallet tokens must be different.", true);
-        return;
-      }
-      const engine = resolveEngine(selectedFromToken, selectedToToken);
-      logMsg(`Route preview: ${selectedFromToken.symbol} → ${selectedToToken.symbol} via ${engine}.`);
-    }
-
-    function executeSwap() {
-      if (!selectedFromToken || !selectedToToken) {
-        logMsg("Select both From and To wallet tokens first.", true);
-        return;
-      }
-      if (normAddr(selectedFromToken.address) === normAddr(selectedToToken.address)) {
-        logMsg("From and To wallet tokens must be different.", true);
-        return;
-      }
-      const amt = document.getElementById("amount-input").value || "0";
-      const engine = resolveEngine(selectedFromToken, selectedToToken);
-      pnlStats.count += 1;
-      document.getElementById("pnl-count").textContent = String(pnlStats.count);
-      logMsg(`Wallet swap queued: ${amt} ${selectedFromToken.symbol} → ${selectedToToken.symbol} (${engine}).`);
-    }
-
-    function init() {
-      const chainSel = document.getElementById("chain-select");
-      chainSel.innerHTML = Object.entries(CHAIN_META)
-        .map(([id, m]) => `<option value="${id}" ${Number(id) === activeChainId ? "selected" : ""}>${m.name}</option>`)
-        .join("");
-
-      syncWalletDropdowns();
-      renderWalletTable();
-      logMsg("Initialized wallet-scoped ROTON Trading Suite (no GeckoTerminal pool coupling).");
-    }
-
-    init();
+    // Init
+    populateChainSelect();
+    syncWalletDropdowns();
+    document.getElementById("routerConfigEditor").value = JSON.stringify(window.__rotonRouterConfig, null, 2);
+    log("ROTON Trading Suite initialized. Dropdowns are scoped to wallet tokens only.", "ok");
   </script>
 </body>
 </html>
