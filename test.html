@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite (Test)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -2397,7 +2397,8 @@
       const gtNetworks = [
         { net: "bsc", cid: 56 },
         { net: "polygon_pos", cid: 137 },
-        { net: "eth", cid: 1 }
+        { net: "eth", cid: 1 },
+        { net: "robinhood", cid: RH_CHAIN_ID }
       ];
       await Promise.allSettled(gtNetworks.map(async ({ net, cid }) => {
         try {
@@ -3400,5 +3401,8 @@ ${JSON.stringify(snapshot, null, 2)}`;
       await initApp();
     });
   </script>
+  
+<script data-goatcounter="https://roton.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
