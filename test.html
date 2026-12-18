@@ -585,31 +585,10 @@
             Engine: <strong id="selected-engine-label" class="text-amber-300">—</strong> ·
             Est Value: <strong id="summary-usd-label" class="text-emerald-300">$0.00</strong>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <div>
-              <label for="sell-back-to-select" class="text-xs text-slate-400">Sell Back To (Wallet Token Swap Utility)</label>
-              <select id="sell-back-to-select" class="!mb-0 mt-1" onchange="syncSellBackToLabel()"></select>
-              <div class="text-[11px] font-mono text-sky-400">
-                Target: <span id="sell-back-to-label">Same as From Token</span>
-              </div>
-            </div>
-            <div class="btn-row !mt-0">
-              <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
-              <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → Selected)</button>
-              <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
-            </div>
-          </div>
-
-          <!-- Bing / IndexNow Transaction Submission Utility -->
-          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
-            <label class="inline-flex items-center gap-1 text-slate-300 font-mono">
-              <input id="chk-bing-submit" type="checkbox" checked class="!w-auto !m-0" />
-              <span>Bing Submit on Tx</span>
-            </label>
-            <input id="bing-api-key" type="password" placeholder="Bing Webmaster / IndexNow Key (optional)" class="!w-56 !mb-0 text-xs font-mono" onchange="saveBingConfig()" />
-            <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="submitTxToBing('manual-ping', 'ping')">Ping Bing</button>
-            <span id="bing-submit-status" class="text-[11px] font-mono text-slate-400">Bing: Idle</span>
+          <div class="btn-row">
+            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+            <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
+            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
           </div>
         </div>
 
@@ -732,20 +711,8 @@
             Last Action: <span id="pnl-last-note" class="text-slate-400">No trades yet</span>
           </div>
         </div>
-        <div class="flex items-center justify-between gap-2 text-xs font-mono pt-1">
-          <span class="text-slate-400">Console Log</span>
-          <div class="flex items-center gap-1.5">
-            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="selectConsoleLogAll()">Select All</button>
-            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="copyConsoleLog()">Copy Log</button>
-          </div>
-        </div>
-        <div
-          id="console-log"
-          tabindex="0"
-          onkeydown="handleConsoleLogKeydown(event)"
-          class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800 select-text focus:outline-none focus:border-emerald-500/70"
-        >
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.5) ready (Sell-Back-To + Bing Utility + Scoped Log Select All).</div>
+        <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.4) ready (Robinhood 4663 fixes + resilient init).</div>
         </div>
       </div>
     </div>
@@ -788,8 +755,6 @@
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
     const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
     const STORAGE_PRICE_HISTORY = "roton_token_price_history_v1";
-    const STORAGE_BING_KEY = "roton_bing_api_key_v1";
-    let selectedSellBackToToken = null;
 
     const NETWORKS = [
       {
@@ -1416,132 +1381,6 @@
       }
     }
 
-    function saveBingConfig() {
-      const val = document.getElementById("bing-api-key")?.value.trim() || "";
-      if (val) {
-        localStorage.setItem(STORAGE_BING_KEY, val);
-        logMsg("Saved Bing / IndexNow API key locally.");
-      } else {
-        localStorage.removeItem(STORAGE_BING_KEY);
-      }
-    }
-
-    async function submitTxToBing(txHash, label = "swap") {
-      const enabled = document.getElementById("chk-bing-submit")?.checked;
-      const statusEl = document.getElementById("bing-submit-status");
-      if (!enabled && txHash !== "manual-ping") return;
-
-      const apiKey = (document.getElementById("bing-api-key")?.value || localStorage.getItem(STORAGE_BING_KEY) || "").trim();
-      const pageUrl = window.location.href.split("#")[0];
-      const host = window.location.hostname || "rotonserver.github.io";
-
-      if (statusEl) statusEl.textContent = "Bing: Submitting...";
-      try {
-        const payload = {
-          host,
-          key: apiKey || "rotonwallet-indexnow",
-          keyLocation: `${window.location.origin}/${apiKey || "rotonwallet-indexnow"}.txt`,
-          urlList: [
-            pageUrl,
-            txHash && txHash !== "manual-ping" ? `${pageUrl}?tx=${encodeURIComponent(txHash)}` : pageUrl
-          ]
-        };
-        const res = await fetchWithTimeout("https://api.indexnow.org/indexnow", {
-          method: "POST",
-          headers: { "Content-Type": "application/json; charset=utf-8" },
-          body: JSON.stringify(payload)
-        }, 5000);
-
-        if (res.ok || res.status === 202) {
-          if (statusEl) statusEl.textContent = `Bing: OK (${res.status})`;
-          logMsg(`[BING] Submitted ${label}${txHash && txHash !== "manual-ping" ? ` (${txHash.slice(0, 12)}...)` : ""} → HTTP ${res.status}`);
-        } else {
-          if (statusEl) statusEl.textContent = `Bing: HTTP ${res.status}`;
-          logMsg(`[BING] Submission returned HTTP ${res.status}. Ensure your IndexNow key file is hosted at /<key>.txt.`, true);
-        }
-      } catch (err) {
-        if (statusEl) statusEl.textContent = "Bing: Blocked/Err";
-        logMsg(`[BING] Submit skipped (${err.message || err})`, true);
-      }
-    }
-
-    function populateSellBackToDropdown() {
-      const sel = document.getElementById("sell-back-to-select");
-      if (!sel) return;
-      const prevId = sel.value || selectedSellBackToToken?.id;
-      sel.innerHTML = "";
-
-      const sameOpt = document.createElement("option");
-      sameOpt.value = "__SAME_AS_FROM__";
-      sameOpt.textContent = `Same as From (${selectedFromToken?.symbol || "—"})`;
-      sel.appendChild(sameOpt);
-
-      const targetChainId = selectedToToken?.chainId ?? selectedFromToken?.chainId;
-      const candidates = WALLET_FROM_TOKENS.filter(t => !targetChainId || Number(t.chainId) === Number(targetChainId));
-      candidates.forEach((t) => {
-        const opt = document.createElement("option");
-        opt.value = t.id;
-        const balStr = getHeldHuman(t.chainId, t.address, t.decimals);
-        opt.textContent = `${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId}) · ${balStr}`;
-        if (t.id === prevId) opt.selected = true;
-        sel.appendChild(opt);
-      });
-
-      syncSellBackToLabel();
-    }
-
-    function syncSellBackToLabel() {
-      const sel = document.getElementById("sell-back-to-select");
-      const lbl = document.getElementById("sell-back-to-label");
-      if (!sel || !lbl) return;
-      if (!sel.value || sel.value === "__SAME_AS_FROM__") {
-        selectedSellBackToToken = null;
-        lbl.textContent = selectedFromToken
-          ? `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`
-          : "Same as From Token";
-      } else {
-        selectedSellBackToToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || null;
-        lbl.textContent = selectedSellBackToToken
-          ? `${selectedSellBackToToken.symbol} (${CHAIN_META[selectedSellBackToToken.chainId]?.name || selectedSellBackToToken.chainId})`
-          : "Same as From Token";
-      }
-    }
-
-    function getSellBackTargetToken() {
-      return selectedSellBackToToken || selectedFromToken;
-    }
-
-    function selectConsoleLogAll() {
-      const box = document.getElementById("console-log");
-      if (!box) return;
-      const range = document.createRange();
-      range.selectNodeContents(box);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      box.focus();
-    }
-
-    function handleConsoleLogKeydown(e) {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
-        e.preventDefault();
-        e.stopPropagation();
-        selectConsoleLogAll();
-      }
-    }
-
-    async function copyConsoleLog() {
-      const box = document.getElementById("console-log");
-      if (!box) return;
-      try {
-        await navigator.clipboard.writeText(box.innerText);
-        logMsg("Console log copied to clipboard.");
-      } catch (_) {
-        selectConsoleLogAll();
-        document.execCommand("copy");
-      }
-    }
-
     function applyModeUI() {
       setExecMode(execMode);
     }
@@ -1565,12 +1404,6 @@
         if (savedKsKey) {
           const ksInput = document.getElementById("ks-api-key");
           if (ksInput) ksInput.value = savedKsKey;
-        }
-
-        const savedBingKey = localStorage.getItem(STORAGE_BING_KEY);
-        if (savedBingKey) {
-          const bingInput = document.getElementById("bing-api-key");
-          if (bingInput) bingInput.value = savedBingKey;
         }
 
         loadCustomChainsIntoRuntime();
@@ -2211,7 +2044,6 @@
         document.getElementById("summary-to-label").textContent = "Select a To Token below";
         document.getElementById("selected-engine-label").textContent = "—";
       }
-      populateSellBackToDropdown();
       updateTradeInputUsdHints();
     }
 
@@ -2975,7 +2807,323 @@
       return { receipt, amountOutWei: BigInt(routeSummary.amountOut || 0), usedFallback: false };
     }
 
-    async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
+
+    const ROUTER_ENGINE_CONFIG_JSON = {
+      version: "3.4.5-router-sim",
+      priorityOrder: [
+        "rotonRouter",
+        "kyberSwap",
+        "uniswapV2",
+        "robinhoodRouter"
+      ],
+      simulationPolicy: {
+        dryRunBeforeBroadcast: true,
+        slippageBpsDefault: 150,
+        deadlineSeconds: 600,
+        minAmountOutWei: "1",
+        allowFeeOnTransferFallback: true,
+        haltOnAllSimulationsFailed: true
+      },
+      chains: {
+        "1": {
+          name: "Ethereum",
+          routers: {
+            rotonRouter: null,
+            kyberSwap: "https://aggregator-api.kyberswap.com/ethereum/api/v1",
+            uniswapV2: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+            robinhoodRouter: null
+          }
+        },
+        "56": {
+          name: "BSC",
+          routers: {
+            rotonRouter: "0xE16164955FeDF637E87CEa8aE193CD65be5CCeC5",
+            kyberSwap: "https://aggregator-api.kyberswap.com/bsc/api/v1",
+            uniswapV2: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+            robinhoodRouter: null
+          }
+        },
+        "137": {
+          name: "Polygon",
+          routers: {
+            rotonRouter: "0xc1db80f6de524fd6ccf828f3c2a38778158aae76",
+            kyberSwap: "https://aggregator-api.kyberswap.com/polygon/api/v1",
+            uniswapV2: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+            robinhoodRouter: null
+          }
+        },
+        "4663": {
+          name: "Robinhood",
+          routers: {
+            rotonRouter: "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe",
+            kyberSwap: null,
+            uniswapV2: null,
+            robinhoodRouter: "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe"
+          }
+        }
+      },
+      lastSimulationReport: null
+    };
+    window.__rotonRouterConfig = ROUTER_ENGINE_CONFIG_JSON;
+
+    const ROUTER_PRIORITY_CONFIG = {
+      order: ROUTER_ENGINE_CONFIG_JSON.priorityOrder,
+      slippageBps: ROUTER_ENGINE_CONFIG_JSON.simulationPolicy.slippageBpsDefault,
+      deadlineSec: ROUTER_ENGINE_CONFIG_JSON.simulationPolicy.deadlineSeconds
+    };
+
+    function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
+      const meta = CHAIN_META[chainId] || {};
+      const candidates = [];
+
+      // 1) Priority #1: RotonRouter (pool-direct swap)
+      if (meta.rotonRouter && validAddr(toToken?.poolAddress) && !isOutNative) {
+        candidates.push({
+          engine: "rotonRouter",
+          label: "RotonRouter",
+          routerAddress: normAddr(meta.rotonRouter),
+          poolAddress: normAddr(toToken.poolAddress),
+          tokenIn: effectiveTokenIn,
+          tokenOut: normAddr(toToken.address)
+        });
+      }
+
+      // 2) Priority #2: KyberSwap Aggregator v1 (skip Robinhood 4663)
+      if (chainId !== RH_CHAIN_ID && meta.slug) {
+        candidates.push({
+          engine: "kyberSwap",
+          label: "KyberSwap",
+          routerAddress: null,
+          tokenIn: effectiveTokenIn,
+          tokenOut: normAddr(toToken.address)
+        });
+      }
+
+      // 3) Priority #3: Uniswap V2 / Pancake V2 compatible router
+      if (meta.v2Router && meta.wrappedAddress) {
+        candidates.push({
+          engine: "uniswapV2",
+          label: "UniswapV2",
+          routerAddress: normAddr(meta.v2Router),
+          wrappedAddress: normAddr(meta.wrappedAddress),
+          tokenIn: effectiveTokenIn,
+          tokenOut: normAddr(toToken.address)
+        });
+      }
+
+      // 4) Priority #4: Robinhood Router (chain 4663 explicit lane)
+      if (chainId === RH_CHAIN_ID && validAddr(RH_ROUTER_ADDR) && validAddr(toToken?.poolAddress) && !isOutNative) {
+        candidates.push({
+          engine: "robinhoodRouter",
+          label: "RobinhoodRouter",
+          routerAddress: normAddr(RH_ROUTER_ADDR),
+          poolAddress: normAddr(toToken.poolAddress),
+          tokenIn: effectiveTokenIn,
+          tokenOut: normAddr(toToken.address)
+        });
+      }
+
+      const seen = new Set();
+      return candidates
+        .sort((a, b) => ROUTER_PRIORITY_CONFIG.order.indexOf(a.engine) - ROUTER_PRIORITY_CONFIG.order.indexOf(b.engine))
+        .filter((c) => {
+          const key = `${c.engine}:${(c.routerAddress || "").toLowerCase()}`;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        });
+    }
+
+    async function simulateRouterCandidate(signer, chainId, cand, rawAmountInWei, fromToken, toToken, isInNative, isOutNative) {
+      const pub = signer.provider;
+      const sender = await signer.getAddress();
+
+      if (cand.engine === "rotonRouter" || cand.engine === "robinhoodRouter") {
+        const router = new ethers.Contract(cand.routerAddress, ROTON_ROUTER_ABI, pub);
+        const simOut = await router.swapDirect.staticCall(
+          cand.poolAddress,
+          cand.tokenIn,
+          cand.tokenOut,
+          rawAmountInWei,
+          1n,
+          { from: sender }
+        );
+        const gasEst = await router.swapDirect.estimateGas(
+          cand.poolAddress,
+          cand.tokenIn,
+          cand.tokenOut,
+          rawAmountInWei,
+          1n,
+          { from: sender }
+        );
+        return {
+          ok: true,
+          engine: cand.engine,
+          routerAddress: cand.routerAddress,
+          simulatedOutWei: BigInt(simOut ?? 0n),
+          gasEst: gasEst.toString(),
+          builtTx: null
+        };
+      }
+
+      if (cand.engine === "kyberSwap") {
+        const meta = CHAIN_META[chainId];
+        const ksApiKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
+        const baseEndpoint = ksApiKey ? KS_GATEWAY_BASE_URL : KS_PUBLIC_BASE_URL;
+        const headers = ksApiKey
+          ? { "X-Api-Key": ksApiKey, "Accept": "application/json" }
+          : { "x-client-id": "kyberswap-ui", "Accept": "application/json" };
+
+        const routeUrl = `${baseEndpoint}/${meta.slug}/api/v1/routes?tokenIn=${encodeURIComponent(cand.tokenIn)}&tokenOut=${encodeURIComponent(cand.tokenOut)}&amountIn=${rawAmountInWei.toString()}`;
+        const routeRes = await fetchWithTimeout(routeUrl, { headers }, 7000);
+        const routeJson = await routeRes.json().catch(() => ({}));
+        if (!routeRes.ok || !routeJson?.data?.routeSummary) {
+          throw new Error(routeJson?.message || `Kyber route HTTP ${routeRes.status}`);
+        }
+
+        const buildRes = await fetchWithTimeout(`${baseEndpoint}/${meta.slug}/api/v1/route/build`, {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            routeSummary: routeJson.data.routeSummary,
+            sender,
+            recipient: sender,
+            slippageTolerance: ROUTER_PRIORITY_CONFIG.slippageBps
+          })
+        }, 7000);
+        const buildJson = await buildRes.json().catch(() => ({}));
+        if (!buildRes.ok || !buildJson?.data?.data) {
+          throw new Error(buildJson?.message || `Kyber build HTTP ${buildRes.status}`);
+        }
+
+        const targetRouter = normAddr(buildJson.data.routerAddress || routeJson.data.routerAddress);
+        const txValueWei = isInNative ? rawAmountInWei : 0n;
+
+        await pub.call({ from: sender, to: targetRouter, data: buildJson.data.data, value: txValueWei });
+        const gasEst = await pub.estimateGas({ from: sender, to: targetRouter, data: buildJson.data.data, value: txValueWei });
+
+        return {
+          ok: true,
+          engine: cand.engine,
+          routerAddress: targetRouter,
+          simulatedOutWei: BigInt(routeJson.data.routeSummary.amountOut || 0),
+          gasEst: gasEst.toString(),
+          builtTx: { to: targetRouter, data: buildJson.data.data, value: txValueWei }
+        };
+      }
+
+      if (cand.engine === "uniswapV2") {
+        const wrappedAddr = cand.wrappedAddress;
+        const normIn = isInNative ? wrappedAddr : normAddr(cand.tokenIn);
+        const normOut = isOutNative ? wrappedAddr : normAddr(cand.tokenOut);
+        const path = (normIn.toLowerCase() === wrappedAddr.toLowerCase() || normOut.toLowerCase() === wrappedAddr.toLowerCase())
+          ? [normIn, normOut]
+          : [normIn, wrappedAddr, normOut];
+        const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
+        const v2 = new ethers.Contract(cand.routerAddress, UNISWAP_V2_ROUTER_ABI, pub);
+
+        let gasEst;
+        let callSpec;
+        if (isInNative) {
+          callSpec = { method: "swapExactETHForTokensSupportingFeeOnTransferTokens", args: [1n, path, sender, deadline, { from: sender, value: rawAmountInWei }] };
+          gasEst = await v2.swapExactETHForTokensSupportingFeeOnTransferTokens.estimateGas(1n, path, sender, deadline, { from: sender, value: rawAmountInWei });
+        } else if (isOutNative) {
+          callSpec = { method: "swapExactTokensForETHSupportingFeeOnTransferTokens", args: [rawAmountInWei, 1n, path, sender, deadline, { from: sender }] };
+          gasEst = await v2.swapExactTokensForETHSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender });
+        } else {
+          callSpec = { method: "swapExactTokensForTokensSupportingFeeOnTransferTokens", args: [rawAmountInWei, 1n, path, sender, deadline, { from: sender }] };
+          gasEst = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender });
+        }
+
+        return {
+          ok: true,
+          engine: cand.engine,
+          routerAddress: cand.routerAddress,
+          simulatedOutWei: 0n,
+          gasEst: gasEst.toString(),
+          builtTx: { path, deadline, isInNative, isOutNative, normIn, ...callSpec }
+        };
+      }
+
+      throw new Error(`Unknown engine ${cand.engine}`);
+    }
+
+    async function executeSimulatedCandidate(signer, chainId, sim, cand, rawAmountInWei, fromToken, toToken) {
+      if (sim.engine === "rotonRouter" || sim.engine === "robinhoodRouter") {
+        await ensureErc20Approval(signer, cand.tokenIn, cand.routerAddress, rawAmountInWei, fromToken.symbol);
+        const router = new ethers.Contract(cand.routerAddress, ROTON_ROUTER_ABI, signer);
+        const tx = await router.swapDirect(cand.poolAddress, cand.tokenIn, cand.tokenOut, rawAmountInWei, 1n);
+        logMsg(`${cand.label} swapDirect tx: ${tx.hash}`);
+        const receipt = await tx.wait();
+        if (!receipt || receipt.status === 0) throw new Error(`${cand.label} reverted: ${tx.hash}`);
+        return { receipt, usedEngine: cand.label };
+      }
+
+      if (sim.engine === "kyberSwap") {
+        if (cand.tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
+          await ensureErc20Approval(signer, cand.tokenIn, sim.builtTx.to, rawAmountInWei, fromToken.symbol);
+        }
+        const tx = await signer.sendTransaction(sim.builtTx);
+        logMsg(`KyberSwap tx: ${tx.hash}`);
+        const receipt = await tx.wait();
+        if (!receipt || receipt.status === 0) throw new Error(`KyberSwap reverted: ${tx.hash}`);
+        return { receipt, usedEngine: "KyberSwap" };
+      }
+
+      if (sim.engine === "uniswapV2") {
+        const { receipt } = await executeUniswapV2Fallback(
+          signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol
+        );
+        return { receipt, usedEngine: "V2 Router" };
+      }
+
+      throw new Error(`Cannot execute engine ${sim.engine}`);
+    }
+
+    async function runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInWei, fromToken, toToken, isInNative, isOutNative) {
+      const candidates = getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative);
+      const simResults = [];
+
+      for (const cand of candidates) {
+        try {
+          const sim = await simulateRouterCandidate(signer, chainId, cand, rawAmountInWei, fromToken, toToken, isInNative, isOutNative);
+          simResults.push({ cand, sim, error: null });
+          logMsg(`[SIM OK] ${cand.label} (${cand.routerAddress || "API"}) gas≈${sim.gasEst}`);
+        } catch (err) {
+          const reason = err?.shortMessage || err?.message || String(err);
+          simResults.push({ cand, sim: null, error: reason });
+          logMsg(`[SIM FAIL] ${cand.label}: ${reason}`, true);
+        }
+      }
+
+      const winner = simResults.find((r) => r.sim?.ok);
+      const report = {
+        chainId,
+        tokenIn: effectiveTokenIn,
+        tokenOut: normAddr(toToken.address),
+        amountInWei: rawAmountInWei.toString(),
+        selectedEngine: winner ? winner.cand.engine : null,
+        timestamp: new Date().toISOString(),
+        candidates: simResults.map(({ cand, sim, error }) => ({
+          engine: cand.engine,
+          router: cand.routerAddress || null,
+          ok: Boolean(sim?.ok),
+          gasEst: sim?.gasEst || null,
+          reason: error
+        }))
+      };
+      ROUTER_ENGINE_CONFIG_JSON.lastSimulationReport = report;
+      window.__rotonLastRouterSim = report;
+
+      if (!winner) {
+        throw new Error(`All ${candidates.length} router simulations failed on chain ${chainId}. Broadcast aborted to save gas.`);
+      }
+
+      logMsg(`[EXEC] Priority winner: ${winner.cand.label}`);
+      return await executeSimulatedCandidate(signer, chainId, winner.sim, winner.cand, rawAmountInWei, fromToken, toToken);
+    }
+
+        async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
       if (fromToken.chainId !== toToken.chainId) {
         throw new Error(`Cross-chain mismatch: ${fromToken.symbol} is on chain ${fromToken.chainId}, ${toToken.symbol} is on chain ${toToken.chainId}.`);
@@ -3027,65 +3175,18 @@
         }
       }
 
-      const canUseRotonRouter = Boolean(
-        meta.rotonRouter &&
-        validAddr(toToken.poolAddress) &&
-        !isOutNative
+      const execRes = await runFourRouterPipeline(
+        signer,
+        chainId,
+        effectiveTokenIn,
+        rawAmountInWei,
+        fromToken,
+        toToken,
+        isInNative,
+        isOutNative
       );
-
-      if (chainId === RH_CHAIN_ID && !canUseRotonRouter) {
-        throw new Error(`Robinhood (${RH_CHAIN_ID}) requires a valid poolAddress on ${toToken.symbol} for RotonRouter.`);
-      }
-
-      let usedEngine = "KyberSwap";
-      let receipt = null;
-      if (canUseRotonRouter) {
-        try {
-          await ensureErc20Approval(signer, effectiveTokenIn, meta.rotonRouter, rawAmountInWei, fromToken.symbol);
-          const router = new ethers.Contract(normAddr(meta.rotonRouter), ROTON_ROUTER_ABI, signer);
-          const tx = await router.swapDirect(
-            normAddr(toToken.poolAddress),
-            effectiveTokenIn,
-            normAddr(toToken.address),
-            rawAmountInWei,
-            1n
-          );
-          logMsg(`RotonRouter swapDirect tx: ${tx.hash}`);
-          receipt = await tx.wait();
-          if (!receipt || receipt.status === 0) {
-            throw new Error(`RotonRouter swapDirect reverted on-chain: ${tx.hash}`);
-          }
-          usedEngine = "RotonRouter";
-        } catch (routerErr) {
-          if (chainId === RH_CHAIN_ID) {
-            throw routerErr;
-          }
-          logMsg(`RotonRouter fallback to KyberSwap: ${routerErr.shortMessage || routerErr.message}`);
-          const kyberRes = await executeKyberSwap(
-            signer,
-            chainId,
-            effectiveTokenIn,
-            toToken.address,
-            rawAmountInWei,
-            fromToken.symbol,
-            toToken.symbol
-          );
-          receipt = kyberRes.receipt;
-          if (kyberRes.usedFallback) usedEngine = "V2 Router";
-        }
-      } else {
-        const kyberRes = await executeKyberSwap(
-          signer,
-          chainId,
-          effectiveTokenIn,
-          toToken.address,
-          rawAmountInWei,
-          fromToken.symbol,
-          toToken.symbol
-        );
-        receipt = kyberRes.receipt;
-        if (kyberRes.usedFallback) usedEngine = "V2 Router";
-      }
+      const receipt = execRes.receipt;
+      const usedEngine = execRes.usedEngine;
 
       const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
       const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
@@ -3112,9 +3213,6 @@
       renderPnl();
       await refreshAllBalances();
       logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received via ${usedEngine}.`);
-      if (receipt?.hash) {
-        submitTxToBing(receipt.hash, `${fromToken.symbol}->${toToken.symbol}`).catch(() => {});
-      }
       return { receipt, receivedWei, receivedHuman, decOut, usdEst };
     }
 
@@ -3157,17 +3255,16 @@
         const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
 
         if (autoSell && res.receivedWei > 0n) {
-          const sellTarget = getSellBackTargetToken();
           const reason = await runHoldStopTimerMonitor(selectedToToken, holdSec);
-          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${sellTarget.symbol}...`);
+          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
           try {
-            const sellRes = await executeUniversalSwap(selectedToToken, sellTarget, res.receivedHuman);
-            await recordSellBackRoundTrip(selectedToToken, sellTarget, res.receivedHuman, sellRes.receivedHuman);
+            const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
+            await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
             clearStrandedRescue();
           } catch (sellErr) {
             const sMsg = sellErr.shortMessage || sellErr.message || String(sellErr);
             logMsg(`Return swap FAILED (${sMsg}). Token left in wallet — Rescue options shown above.`, true);
-            showStrandedRescue(selectedToToken, sellTarget, res.receivedHuman, sMsg);
+            showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, sMsg);
           }
         } else if (autoSell && res.receivedWei === 0n) {
           logMsg(`Skipped auto sell-back for ${selectedToToken.symbol}: 0 tokens received.`, true);
@@ -3197,15 +3294,13 @@
           return;
         }
         const humanBal = ethers.formatUnits(rawBal, dec);
-        const sellTarget = getSellBackTargetToken();
-        const sellRes = await executeUniversalSwap(selectedToToken, sellTarget, humanBal);
-        await recordSellBackRoundTrip(selectedToToken, sellTarget, humanBal, sellRes.receivedHuman);
+        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
+        await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
       } catch (err) {
         const msg = err.shortMessage || err.message || String(err);
         logMsg(`Sell-back error: ${msg}`, true);
-        const sellTarget = getSellBackTargetToken();
-        if (selectedToToken && sellTarget) {
-          showStrandedRescue(selectedToToken, sellTarget, "held balance", msg);
+        if (selectedToToken && selectedFromToken) {
+          showStrandedRescue(selectedToToken, selectedFromToken, "held balance", msg);
         }
       } finally {
         busy = false;
