@@ -585,10 +585,31 @@
             Engine: <strong id="selected-engine-label" class="text-amber-300">—</strong> ·
             Est Value: <strong id="summary-usd-label" class="text-emerald-300">$0.00</strong>
           </div>
-          <div class="btn-row">
-            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
-            <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
-            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label for="sell-back-to-select" class="text-xs text-slate-400">Sell Back To (Wallet Token Swap Utility)</label>
+              <select id="sell-back-to-select" class="!mb-0 mt-1" onchange="syncSellBackToLabel()"></select>
+              <div class="text-[11px] font-mono text-sky-400">
+                Target: <span id="sell-back-to-label">Same as From Token</span>
+              </div>
+            </div>
+            <div class="btn-row !mt-0">
+              <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+              <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → Selected)</button>
+              <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+            </div>
+          </div>
+
+          <!-- Bing / IndexNow Transaction Submission Utility -->
+          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center gap-2 text-xs">
+            <label class="inline-flex items-center gap-1 text-slate-300 font-mono">
+              <input id="chk-bing-submit" type="checkbox" checked class="!w-auto !m-0" />
+              <span>Bing Submit on Tx</span>
+            </label>
+            <input id="bing-api-key" type="password" placeholder="Bing Webmaster / IndexNow Key (optional)" class="!w-56 !mb-0 text-xs font-mono" onchange="saveBingConfig()" />
+            <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="submitTxToBing('manual-ping', 'ping')">Ping Bing</button>
+            <span id="bing-submit-status" class="text-[11px] font-mono text-slate-400">Bing: Idle</span>
           </div>
         </div>
 
@@ -711,8 +732,20 @@
             Last Action: <span id="pnl-last-note" class="text-slate-400">No trades yet</span>
           </div>
         </div>
-        <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.4) ready (Robinhood 4663 fixes + resilient init).</div>
+        <div class="flex items-center justify-between gap-2 text-xs font-mono pt-1">
+          <span class="text-slate-400">Console Log</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="selectConsoleLogAll()">Select All</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="copyConsoleLog()">Copy Log</button>
+          </div>
+        </div>
+        <div
+          id="console-log"
+          tabindex="0"
+          onkeydown="handleConsoleLogKeydown(event)"
+          class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800 select-text focus:outline-none focus:border-emerald-500/70"
+        >
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.5) ready (Sell-Back-To + Bing Utility + Scoped Log Select All).</div>
         </div>
       </div>
     </div>
@@ -755,6 +788,8 @@
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
     const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
     const STORAGE_PRICE_HISTORY = "roton_token_price_history_v1";
+    const STORAGE_BING_KEY = "roton_bing_api_key_v1";
+    let selectedSellBackToToken = null;
 
     const NETWORKS = [
       {
@@ -1381,6 +1416,132 @@
       }
     }
 
+    function saveBingConfig() {
+      const val = document.getElementById("bing-api-key")?.value.trim() || "";
+      if (val) {
+        localStorage.setItem(STORAGE_BING_KEY, val);
+        logMsg("Saved Bing / IndexNow API key locally.");
+      } else {
+        localStorage.removeItem(STORAGE_BING_KEY);
+      }
+    }
+
+    async function submitTxToBing(txHash, label = "swap") {
+      const enabled = document.getElementById("chk-bing-submit")?.checked;
+      const statusEl = document.getElementById("bing-submit-status");
+      if (!enabled && txHash !== "manual-ping") return;
+
+      const apiKey = (document.getElementById("bing-api-key")?.value || localStorage.getItem(STORAGE_BING_KEY) || "").trim();
+      const pageUrl = window.location.href.split("#")[0];
+      const host = window.location.hostname || "rotonserver.github.io";
+
+      if (statusEl) statusEl.textContent = "Bing: Submitting...";
+      try {
+        const payload = {
+          host,
+          key: apiKey || "rotonwallet-indexnow",
+          keyLocation: `${window.location.origin}/${apiKey || "rotonwallet-indexnow"}.txt`,
+          urlList: [
+            pageUrl,
+            txHash && txHash !== "manual-ping" ? `${pageUrl}?tx=${encodeURIComponent(txHash)}` : pageUrl
+          ]
+        };
+        const res = await fetchWithTimeout("https://api.indexnow.org/indexnow", {
+          method: "POST",
+          headers: { "Content-Type": "application/json; charset=utf-8" },
+          body: JSON.stringify(payload)
+        }, 5000);
+
+        if (res.ok || res.status === 202) {
+          if (statusEl) statusEl.textContent = `Bing: OK (${res.status})`;
+          logMsg(`[BING] Submitted ${label}${txHash && txHash !== "manual-ping" ? ` (${txHash.slice(0, 12)}...)` : ""} → HTTP ${res.status}`);
+        } else {
+          if (statusEl) statusEl.textContent = `Bing: HTTP ${res.status}`;
+          logMsg(`[BING] Submission returned HTTP ${res.status}. Ensure your IndexNow key file is hosted at /<key>.txt.`, true);
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = "Bing: Blocked/Err";
+        logMsg(`[BING] Submit skipped (${err.message || err})`, true);
+      }
+    }
+
+    function populateSellBackToDropdown() {
+      const sel = document.getElementById("sell-back-to-select");
+      if (!sel) return;
+      const prevId = sel.value || selectedSellBackToToken?.id;
+      sel.innerHTML = "";
+
+      const sameOpt = document.createElement("option");
+      sameOpt.value = "__SAME_AS_FROM__";
+      sameOpt.textContent = `Same as From (${selectedFromToken?.symbol || "—"})`;
+      sel.appendChild(sameOpt);
+
+      const targetChainId = selectedToToken?.chainId ?? selectedFromToken?.chainId;
+      const candidates = WALLET_FROM_TOKENS.filter(t => !targetChainId || Number(t.chainId) === Number(targetChainId));
+      candidates.forEach((t) => {
+        const opt = document.createElement("option");
+        opt.value = t.id;
+        const balStr = getHeldHuman(t.chainId, t.address, t.decimals);
+        opt.textContent = `${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId}) · ${balStr}`;
+        if (t.id === prevId) opt.selected = true;
+        sel.appendChild(opt);
+      });
+
+      syncSellBackToLabel();
+    }
+
+    function syncSellBackToLabel() {
+      const sel = document.getElementById("sell-back-to-select");
+      const lbl = document.getElementById("sell-back-to-label");
+      if (!sel || !lbl) return;
+      if (!sel.value || sel.value === "__SAME_AS_FROM__") {
+        selectedSellBackToToken = null;
+        lbl.textContent = selectedFromToken
+          ? `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`
+          : "Same as From Token";
+      } else {
+        selectedSellBackToToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || null;
+        lbl.textContent = selectedSellBackToToken
+          ? `${selectedSellBackToToken.symbol} (${CHAIN_META[selectedSellBackToToken.chainId]?.name || selectedSellBackToToken.chainId})`
+          : "Same as From Token";
+      }
+    }
+
+    function getSellBackTargetToken() {
+      return selectedSellBackToToken || selectedFromToken;
+    }
+
+    function selectConsoleLogAll() {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      box.focus();
+    }
+
+    function handleConsoleLogKeydown(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") {
+        e.preventDefault();
+        e.stopPropagation();
+        selectConsoleLogAll();
+      }
+    }
+
+    async function copyConsoleLog() {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      try {
+        await navigator.clipboard.writeText(box.innerText);
+        logMsg("Console log copied to clipboard.");
+      } catch (_) {
+        selectConsoleLogAll();
+        document.execCommand("copy");
+      }
+    }
+
     function applyModeUI() {
       setExecMode(execMode);
     }
@@ -1404,6 +1565,12 @@
         if (savedKsKey) {
           const ksInput = document.getElementById("ks-api-key");
           if (ksInput) ksInput.value = savedKsKey;
+        }
+
+        const savedBingKey = localStorage.getItem(STORAGE_BING_KEY);
+        if (savedBingKey) {
+          const bingInput = document.getElementById("bing-api-key");
+          if (bingInput) bingInput.value = savedBingKey;
         }
 
         loadCustomChainsIntoRuntime();
@@ -2044,6 +2211,7 @@
         document.getElementById("summary-to-label").textContent = "Select a To Token below";
         document.getElementById("selected-engine-label").textContent = "—";
       }
+      populateSellBackToDropdown();
       updateTradeInputUsdHints();
     }
 
@@ -2944,6 +3112,9 @@
       renderPnl();
       await refreshAllBalances();
       logMsg(`Swap complete: +${Number(receivedHuman).toFixed(6)} ${toToken.symbol} received via ${usedEngine}.`);
+      if (receipt?.hash) {
+        submitTxToBing(receipt.hash, `${fromToken.symbol}->${toToken.symbol}`).catch(() => {});
+      }
       return { receipt, receivedWei, receivedHuman, decOut, usdEst };
     }
 
@@ -2986,16 +3157,17 @@
         const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
 
         if (autoSell && res.receivedWei > 0n) {
+          const sellTarget = getSellBackTargetToken();
           const reason = await runHoldStopTimerMonitor(selectedToToken, holdSec);
-          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${selectedFromToken.symbol}...`);
+          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol} → ${sellTarget.symbol}...`);
           try {
-            const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
-            await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
+            const sellRes = await executeUniversalSwap(selectedToToken, sellTarget, res.receivedHuman);
+            await recordSellBackRoundTrip(selectedToToken, sellTarget, res.receivedHuman, sellRes.receivedHuman);
             clearStrandedRescue();
           } catch (sellErr) {
             const sMsg = sellErr.shortMessage || sellErr.message || String(sellErr);
             logMsg(`Return swap FAILED (${sMsg}). Token left in wallet — Rescue options shown above.`, true);
-            showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, sMsg);
+            showStrandedRescue(selectedToToken, sellTarget, res.receivedHuman, sMsg);
           }
         } else if (autoSell && res.receivedWei === 0n) {
           logMsg(`Skipped auto sell-back for ${selectedToToken.symbol}: 0 tokens received.`, true);
@@ -3025,13 +3197,15 @@
           return;
         }
         const humanBal = ethers.formatUnits(rawBal, dec);
-        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
-        await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
+        const sellTarget = getSellBackTargetToken();
+        const sellRes = await executeUniversalSwap(selectedToToken, sellTarget, humanBal);
+        await recordSellBackRoundTrip(selectedToToken, sellTarget, humanBal, sellRes.receivedHuman);
       } catch (err) {
         const msg = err.shortMessage || err.message || String(err);
         logMsg(`Sell-back error: ${msg}`, true);
-        if (selectedToToken && selectedFromToken) {
-          showStrandedRescue(selectedToToken, selectedFromToken, "held balance", msg);
+        const sellTarget = getSellBackTargetToken();
+        if (selectedToToken && sellTarget) {
+          showStrandedRescue(selectedToToken, sellTarget, "held balance", msg);
         }
       } finally {
         busy = false;
