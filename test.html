@@ -586,7 +586,41 @@
 
         <input id="ks-client-id" type="hidden" value="kyberswap-ui" />
 
-        <div id="manual-panel" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
+        
+<div id="multi-timer-chain-card" class="card space-y-3">
+  <div class="flex flex-wrap justify-between items-center gap-2">
+    <strong class="text-sm text-emerald-400">Multi-Timer Swap Chain (3-4 Legs · Live Balance Gated)</strong>
+    <div class="btn-row !mt-0">
+      <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="startMultiTimerChainUI()">Run Chain</button>
+      <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseMultiTimerChain()">Pause / Resume</button>
+      <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopMultiTimerChain()">Stop</button>
+    </div>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs font-mono">
+    <div class="p-2 rounded bg-slate-950 border border-slate-800 space-y-1">
+      <div class="text-sky-400">Leg 1 (RRTR -> WBNB)</div>
+      <input id="chain-leg-0-timer" type="number" value="180" class="!mb-0 text-xs" />
+      <div id="chain-leg-0-status" class="text-slate-400">Idle · Δ: 0</div>
+    </div>
+    <div class="p-2 rounded bg-slate-950 border border-slate-800 space-y-1">
+      <div class="text-emerald-400">Leg 2 (USDT -> USDC)</div>
+      <input id="chain-leg-1-timer" type="number" value="120" class="!mb-0 text-xs" />
+      <div id="chain-leg-1-status" class="text-slate-400">Idle · Δ: 0</div>
+    </div>
+    <div class="p-2 rounded bg-slate-950 border border-slate-800 space-y-1">
+      <div class="text-amber-300">Leg 3 (Optional)</div>
+      <input id="chain-leg-2-timer" type="number" value="60" class="!mb-0 text-xs" />
+      <div id="chain-leg-2-status" class="text-slate-400">Idle · Δ: 0</div>
+    </div>
+    <div class="p-2 rounded bg-slate-950 border border-slate-800 space-y-1">
+      <div class="text-purple-300">Leg 4 (Optional)</div>
+      <input id="chain-leg-3-timer" type="number" value="60" class="!mb-0 text-xs" />
+      <div id="chain-leg-3-status" class="text-slate-400">Idle · Δ: 0</div>
+    </div>
+  </div>
+</div>
+
+<div id="manual-panel" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
           <div class="text-xs font-mono text-slate-300">
             From: <strong id="summary-from-label" class="text-sky-400">—</strong> →
             To: <strong id="summary-to-label" class="text-emerald-400">None</strong> ·
@@ -3194,7 +3228,225 @@
       return await executeSimulatedCandidate(signer, chainId, winner.sim, winner.cand, rawAmountInWei, fromToken, toToken);
     }
 
-    async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
+    
+const ROTON_FEE_EXECUTOR_ADDRS = {
+  56: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
+  137: null,
+  4663: null,
+  1: null
+};
+const ROTON_FEE_BPS = 15;
+const ROTON_MIN_SWAP_USD = 0.01;
+const ROTON_MAX_REVERSE_LOSS_PCT = 35;
+
+const ROTON_FEE_EXECUTOR_ABI = [
+  "function allowedRouters(address router) view returns (bool)",
+  "function feeBps() view returns (uint256)",
+  "function executeTokenSwap(address router, address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, bytes swapData) returns (uint256 amountOut)",
+  "function executeNativeSwap(address router, address tokenOut, uint256 minOut, bytes swapData) payable returns (uint256 amountOut)"
+];
+
+function isNonBlockingTelemetryErr(err) {
+  const msg = String(err?.message || err || "");
+  return / (403|429|NetworkError|Failed to fetch|CORS) /i.test(msg);
+}
+
+async function verifyLiveBalanceDelta(pub, owner, token, beforeRaw, label = "leg") {
+  const isNative =
+    Boolean(token?.isNative) ||
+    !validAddr(token?.address) ||
+    token.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const dec = isNative ? 18 : await resolveTokenDecimals(pub, token, token.decimals ?? 18);
+  const afterRaw = isNative
+    ? BigInt(await pub.getBalance(owner))
+    : BigInt(await new ethers.Contract(normAddr(token.address), ERC20_ABI, pub).balanceOf(owner));
+  const deltaRaw = afterRaw > beforeRaw ? (afterRaw - beforeRaw) : 0n;
+  const deltaHuman = ethers.formatUnits(deltaRaw, dec);
+  logMsg(`[LIVE BAL] ${label} ${token.symbol} Δ=${Number(deltaHuman).toFixed(6)} (${deltaRaw > 0n ? "CONFIRMED" : "PENDING/NO_DELTA"})`);
+  return { afterRaw, deltaRaw, deltaHuman, dec };
+}
+
+async function validateHoneypotAndMinSwap(signer, chainId, fromToken, toToken, rawAmountInWei, decIn, usdEst, mode = "manual") {
+  if (rawAmountInWei <= 0n) throw new Error("Swap amount must be greater than zero.");
+  if (usdEst > 0 && usdEst < ROTON_MIN_SWAP_USD) {
+    throw new Error(`Swap below minimum floor ($${ROTON_MIN_SWAP_USD.toFixed(2)}).`);
+  }
+  const meta = CHAIN_META[chainId];
+  const isInNative = !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const isOutNative = !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  if (meta?.v2Router && meta?.wrappedAddress && !isOutNative) {
+    try {
+      const v2 = new ethers.Contract(normAddr(meta.v2Router), UNISWAP_V2_ROUTER_ABI, signer.provider);
+      const wAddr = normAddr(meta.wrappedAddress);
+      const inAddr = isInNative ? wAddr : normAddr(fromToken.address);
+      const outAddr = normAddr(toToken.address);
+      const fwdPath = (inAddr.toLowerCase() === wAddr.toLowerCase() || outAddr.toLowerCase() === wAddr.toLowerCase())
+        ? [inAddr, outAddr] : [inAddr, wAddr, outAddr];
+      const fwdOut = (await v2.getAmountsOut(rawAmountInWei, fwdPath)).at(-1) || 0n;
+      if (fwdOut > 0n) {
+        const revPath = (outAddr.toLowerCase() === wAddr.toLowerCase() || inAddr.toLowerCase() === wAddr.toLowerCase())
+          ? [outAddr, inAddr] : [outAddr, wAddr, inAddr];
+        const revOut = (await v2.getAmountsOut(fwdOut, revPath)).at(-1) || 0n;
+        const lossPct = ((Number(rawAmountInWei - revOut) / Number(rawAmountInWei)) * 100);
+        if (revOut === 0n || lossPct >= ROTON_MAX_REVERSE_LOSS_PCT) {
+          const msg = `Honeypot/tax warning on ${toToken.symbol} (reverse loss ~${lossPct.toFixed(1)}%).`;
+          if (mode === "auto") throw new Error(`Blocked in Auto mode: ${msg}`);
+          logMsg(`[WARN] ${msg}`, true);
+        }
+      }
+    } catch (err) {
+      if (mode === "auto" && /Blocked in Auto mode/i.test(err?.message || "")) throw err;
+    }
+  }
+}
+
+async function executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei) {
+  const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
+  const meta = CHAIN_META[chainId];
+  if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress) return null;
+  const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
+  const routerAddr = normAddr(meta.v2Router);
+  let allowed = false;
+  try {
+    allowed = Boolean(await executor.allowedRouters(routerAddr));
+  } catch (err) {
+    if (isNonBlockingTelemetryErr(err)) return null;
+    return null;
+  }
+  if (!allowed) return null;
+  const iface = new ethers.Interface(UNISWAP_V2_ROUTER_ABI);
+  const wAddr = normAddr(meta.wrappedAddress);
+  const isInNative = !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const isOutNative = !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
+  const netIn = rawAmountInWei - ((rawAmountInWei * BigInt(ROTON_FEE_BPS)) / 10000n);
+  if (netIn <= 0n) throw new Error("Amount too small after 15 bps fee.");
+  if (isInNative) {
+    const path = [wAddr, normAddr(toToken.address)];
+    const swapData = iface.encodeFunctionData(
+      "swapExactETHForTokensSupportingFeeOnTransferTokens",
+      [1n, path, executorAddr, deadline]
+    );
+    const tx = await executor.executeNativeSwap(routerAddr, normAddr(toToken.address), 1n, swapData, { value: rawAmountInWei });
+    logMsg(`[FEE-WRAPPER 15bps] executeNativeSwap tx: ${tx.hash}`);
+    const receipt = await tx.wait();
+    if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor native swap reverted: ${tx.hash}`);
+    return { receipt, usedEngine: "RotonFeeExecutor+V2" };
+  }
+  await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
+  const normIn = normAddr(fromToken.address);
+  const normOut = isOutNative ? wAddr : normAddr(toToken.address);
+  const path = (normIn.toLowerCase() === wAddr.toLowerCase() || normOut.toLowerCase() === wAddr.toLowerCase())
+    ? [normIn, normOut] : [normIn, wAddr, normOut];
+  const swapData = isOutNative
+    ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline])
+    : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline]);
+  const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, 1n, swapData);
+  logMsg(`[FEE-WRAPPER 15bps] executeTokenSwap tx: ${tx.hash}`);
+  const receipt = await tx.wait();
+  if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor token swap reverted: ${tx.hash}`);
+  return { receipt, usedEngine: "RotonFeeExecutor+V2" };
+}
+
+let multiTimerPaused = false;
+let multiTimerStop = false;
+
+function togglePauseMultiTimerChain() {
+  multiTimerPaused = !multiTimerPaused;
+  logMsg(`[CHAIN] ${multiTimerPaused ? "Paused" : "Resumed"} multi-timer chain.`);
+}
+
+function stopMultiTimerChain() {
+  multiTimerStop = true;
+  stopTimerRequested = true;
+  logMsg("[CHAIN] Stop requested for multi-timer chain.");
+}
+
+async function waitLegTimer(seconds, legIdx, label) {
+  let rem = Math.max(0, Number(seconds) || 0);
+  const el = document.getElementById(`chain-leg-${legIdx}-status`);
+  while (rem > 0) {
+    if (multiTimerStop) return "stopped";
+    if (!multiTimerPaused) {
+      if (el) el.textContent = `Wait ${rem}s · ${label}`;
+      rem -= 1;
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  return "done";
+}
+
+async function startMultiTimerChainUI() {
+  if (busy) {
+    logMsg("[CHAIN] Busy with another swap/stage.", true);
+    return;
+  }
+  busy = true;
+  multiTimerPaused = false;
+  multiTimerStop = false;
+  let carriedDeltaHuman = null;
+  try {
+    const legConfigs = [
+      { idx: 0, timer: Number(document.getElementById("chain-leg-0-timer")?.value || 180), from: selectedFromToken, to: selectedToToken, amt: document.getElementById("trade-amount")?.value },
+      { idx: 1, timer: Number(document.getElementById("chain-leg-1-timer")?.value || 120), from: null, to: null, amt: null },
+      { idx: 2, timer: Number(document.getElementById("chain-leg-2-timer")?.value || 60), from: null, to: null, amt: null },
+      { idx: 3, timer: Number(document.getElementById("chain-leg-3-timer")?.value || 60), from: null, to: null, amt: null }
+    ];
+    for (const leg of legConfigs) {
+      if (multiTimerStop) break;
+      const statusEl = document.getElementById(`chain-leg-${leg.idx}-status`);
+      if (leg.idx > 0) {
+        if (!carriedDeltaHuman || Number(carriedDeltaHuman) <= 0) {
+          if (statusEl) statusEl.textContent = "Skipped · No live Δ";
+          break;
+        }
+        const prev = legConfigs[leg.idx - 1];
+        if (!prev?.to) break;
+        const nextTo = getAllToTokens().find(t => t.chainId === prev.to.chainId && t.address.toLowerCase() !== prev.to.address.toLowerCase());
+        if (!nextTo) {
+          if (statusEl) statusEl.textContent = "Stopped · No next pair";
+          break;
+        }
+        leg.from = prev.to;
+        leg.to = nextTo;
+        leg.amt = carriedDeltaHuman;
+      }
+      if (!leg.from || !leg.to || !leg.amt) continue;
+      const signer = await getSignerForChain(leg.from.chainId);
+      const owner = await signer.getAddress();
+      const outIsNative = !validAddr(leg.to.address) || leg.to.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const outDec = outIsNative ? 18 : await resolveTokenDecimals(signer.provider, leg.to, leg.to.decimals ?? 18);
+      const beforeRaw = outIsNative
+        ? BigInt(await signer.provider.getBalance(owner))
+        : BigInt(await new ethers.Contract(normAddr(leg.to.address), ERC20_ABI, signer.provider).balanceOf(owner));
+      try {
+        await executeUniversalSwap(leg.from, leg.to, leg.amt, { skipAutoSell: true, mode: "auto" });
+      } catch (err) {
+        if (isNonBlockingTelemetryErr(err)) {
+          logMsg(`[WARN] Leg ${leg.idx + 1} telemetry/API warning; checking live balance after timer.`);
+        } else {
+          if (statusEl) statusEl.textContent = `Err · Δ: ${carriedDeltaHuman || "0"}`;
+          throw err;
+        }
+      }
+      const waitState = await waitLegTimer(leg.timer, leg.idx, `${leg.from.symbol}->${leg.to.symbol}`);
+      if (waitState === "stopped") break;
+      const live = await verifyLiveBalanceDelta(signer.provider, owner, leg.to, beforeRaw, `Leg ${leg.idx + 1}`);
+      carriedDeltaHuman = live.deltaRaw > 0n ? ethers.formatUnits(live.deltaRaw, outDec) : "0";
+      if (statusEl) {
+        statusEl.textContent = `${live.deltaRaw > 0n ? "OK" : "Pending"} · Δ: ${Number(carriedDeltaHuman).toFixed(6)}`;
+      }
+      if (live.deltaRaw <= 0n) {
+        logMsg(`[CHAIN] Halted at Leg ${leg.idx + 1}: no live balance increase yet.`, true);
+        break;
+      }
+    }
+  } finally {
+    busy = false;
+  }
+}
+
+async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
       if (isSameTokenPair(fromToken, toToken)) {
         throw new Error(`Same-token swap blocked: ${fromToken.symbol} and ${toToken.symbol} are the same token on chain ${fromToken.chainId}.`);
