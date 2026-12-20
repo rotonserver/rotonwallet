@@ -378,12 +378,27 @@
             <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Active: <strong id="hm-token">Idle</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Entry: <strong id="hm-entry-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Live: <strong id="hm-live-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Δ%: <strong id="hm-pnl-pct">0.00%</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Timer: <strong id="hm-timer">0s</strong></div>
+        <div class="overflow-x-auto">
+          <table id="hold-timer-table" class="w-full text-left text-xs font-mono border border-slate-800 rounded-lg overflow-hidden">
+            <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 px-3">Active Token</th>
+                <th class="py-2 px-3">Entry Price</th>
+                <th class="py-2 px-3">Live Price</th>
+                <th class="py-2 px-3">Δ%</th>
+                <th class="py-2 px-3">Hold Timer</th>
+              </tr>
+            </thead>
+            <tbody class="bg-slate-950/60 divide-y divide-slate-800">
+              <tr>
+                <td class="py-2.5 px-3"><strong id="hm-token">Idle</strong></td>
+                <td class="py-2.5 px-3"><strong id="hm-entry-price">—</strong></td>
+                <td class="py-2.5 px-3"><strong id="hm-live-price">—</strong></td>
+                <td class="py-2.5 px-3"><strong id="hm-pnl-pct">0.00%</strong></td>
+                <td class="py-2.5 px-3"><strong id="hm-timer">0s</strong></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
@@ -457,39 +472,6 @@
               <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
               <span>Auto Sell-Back</span>
             </label>
-          </div>
-        </div>
-
-        <div id="multi-timer-chain-card" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-xs text-emerald-400">Multi-Timer Swap Chain (Live Multi-Tx Enabled · Max 3 Slots)</strong>
-            <div class="btn-row !mt-0">
-              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="startMultiTimerChainUI()">Run Chain</button>
-              <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseMultiTimerChain()">Pause / Resume</button>
-              <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopMultiTimerChain()">Stop</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs font-mono">
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-sky-400">Leg 1</div>
-              <input id="chain-leg-0-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-0-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-emerald-400">Leg 2</div>
-              <input id="chain-leg-1-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-1-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-amber-300">Leg 3</div>
-              <input id="chain-leg-2-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-2-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-purple-300">Leg 4</div>
-              <input id="chain-leg-3-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-3-status" class="text-slate-400">Idle</div>
-            </div>
           </div>
         </div>
 
@@ -894,14 +876,14 @@
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
-    const isNonBlockingTelemetryErr = (err) => /\b(403|429|NetworkError|Failed to fetch|CORS)\b/i.test(String(err?.message || err || ""));
+    const isNonBlockingTelemetryErr = (err) => / (403|429|NetworkError|Failed to fetch|CORS) /i.test(String(err?.message || err || ""));
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
       if (KNOWN_STOCK_TICKERS.has(sym)) return true;
-      return /\b(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)\b/i.test(full);
+      return / (xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity) /i.test(full);
     }
 
     function setStatus(msg) {
@@ -1752,73 +1734,76 @@
       return found;
     }
 
-    async function discoverRobinhoodItems(seenAddrs) {
-      const items = await fetchGeckoTerminalPoolsForChain(
-        RH_CHAIN_ID,
-        ["robinhood-chain", "robinhood_chain", "robinhood"],
-        seenAddrs,
-        15
-      );
-
-      for (const q of ["WETH robinhood", "RRTR", "AAPLX", "TSLAX", "NVDAX"]) {
+    async function discoverGeckoTerminalNetworkItems(chainId, networkSlug, seenAddrs, fallbackToken = null) {
+      const items = [];
+      const pushUnique = (item) => {
+        if (!item || Number(item.chainId) !== Number(chainId) || !validAddr(item.address)) return;
+        const addr = normAddr(item.address);
+        const k = keyFor(chainId, addr);
+        if (seenAddrs.has(k)) return;
+        seenAddrs.add(k);
+        items.push({ ...item, address: addr, chainId: Number(chainId) });
+      };
+      for (const ep of [
+        `${GT_PUBLIC_BASE}/networks/${networkSlug}/trending_pools?page=1`,
+        `${GT_PUBLIC_BASE}/networks/${networkSlug}/pools?page=1`
+      ]) {
         try {
-          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`, {}, 5000);
+          const r = await fetchWithTimeout(ep, {}, 4500);
           if (!r.ok) continue;
-          const pairs = (await r.json())?.pairs || [];
-          for (const p of pairs) {
-            const cidStr = String(p.chainId || "").toLowerCase();
-            if (cidStr !== "robinhood" && cidStr !== "robinhood-chain" && Number(p.chainId) !== RH_CHAIN_ID) continue;
-            if (!validAddr(p.baseToken?.address)) continue;
-
-            const norm = normAddr(p.baseToken.address);
-            const k = keyFor(RH_CHAIN_ID, norm);
-            if (seenAddrs.has(k)) continue;
-            seenAddrs.add(k);
-
-            const pUsd = Number(p.priceUsd || 0);
-            const chg = Number(p.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-            items.push({
-              id: `dyn-rh-ds-${norm.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(p.baseToken.symbol, p.baseToken.name) ? "stocks" : "nonbase",
-              symbol: p.baseToken.symbol,
+          const pools = (await r.json())?.data || [];
+          for (const pool of pools.slice(0, 20)) {
+            const attr = pool.attributes || {};
+            const baseRel = pool.relationships?.base_token?.data?.id || "";
+            const addr = baseRel.includes("_") ? baseRel.split("_")[1] : attr.address;
+            const rawName = String(attr.name || "").trim();
+            const sym = (rawName.split("/")[0] || "").trim();
+            if (!sym || !validAddr(addr)) continue;
+            const norm = normAddr(addr);
+            const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
+            const chg24 = Number(attr.price_change_percentage?.h24);
+            if (priceUsd > 0) tokenUsdCache.set(keyFor(chainId, norm), priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(keyFor(chainId, norm), chg24);
+            const cat = isDynamicTokenizedStock(sym, rawName)
+              ? "stocks"
+              : (/^(WETH|WBNB|WPOL|USDT|USDC|DAI)$/i.test(sym) ? "base" : "nonbase");
+            pushUnique({
+              id: `dyn-${networkSlug}-gt-${norm.slice(2, 8)}`,
+              category: cat,
+              symbol: sym,
               address: norm,
               decimals: 18,
-              chainId: RH_CHAIN_ID,
-              poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
+              poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
+              priceUsd,
+              priceChange24h: Number.isFinite(chg24) ? chg24 : null
             });
           }
         } catch (_) {}
       }
-
-      const rhDefaults = [
-        { symbol: "WETH", address: RH_WETH_ADDR, category: "base", priceUsd: usdPriceMap.WETH || 2000 },
-        { symbol: "RRTR", address: CHAIN_META[RH_CHAIN_ID].rrtrAddress, category: "nonbase", priceUsd: usdPriceMap.RRTR || 1.0 }
-      ];
-      for (const def of rhDefaults) {
-        if (!validAddr(def.address)) continue;
-        const norm = normAddr(def.address);
-        const k = keyFor(RH_CHAIN_ID, norm);
-        if (!seenAddrs.has(k)) {
-          seenAddrs.add(k);
-          items.push({
-            id: `rh-default-${norm.slice(2, 8)}`,
-            category: def.category,
-            symbol: def.symbol,
-            address: norm,
-            decimals: 18,
-            chainId: RH_CHAIN_ID,
-            poolAddress: "",
-            priceUsd: def.priceUsd,
-            priceChange24h: tokenChange24hCache.get(k) ?? null
-          });
-        }
-      }
+      if (!items.length && fallbackToken) pushUnique(fallbackToken);
       return items;
+    }
+
+    async function discoverRobinhoodItems(seenAddrs) {
+      return await discoverGeckoTerminalNetworkItems(
+        RH_CHAIN_ID,
+        "robinhood",
+        seenAddrs,
+        {
+          id: "rh-base-weth",
+          category: "base",
+          symbol: "WETH",
+          address: RH_WETH_ADDR,
+          decimals: 18,
+          poolAddress: "",
+          priceUsd: usdPriceMap.WETH || 2000,
+          priceChange24h: null
+        }
+      );
+    }
+
+    async function discoverEthereumOnlineItems(seenAddrs) {
+      return await discoverGeckoTerminalNetworkItems(1, "eth", seenAddrs, null);
     }
 
     async function syncLiveTrendingTokens(silent = false) {
@@ -2182,8 +2167,7 @@
           if (!winner) throw new Error(`All router simulations failed on chain ${chainId}.`);
           await enforceFeeContractGate(pub, chainId, winner.sim.routerAddress, winner.cand.label);
 
-          const winEngine = winner.cand?.engine || winner.engine;
-          if (winEngine === "rotonRouter" || winEngine === "robinhoodRouter") {
+          if (winner.engine === "rotonRouter" || winner.engine === "robinhoodRouter" || winner.cand?.engine === "rotonRouter" || winner.cand?.engine === "robinhoodRouter") {
             await ensureErc20Approval(signer, effectiveIn, winner.sim.routerAddress, rawAmountInWei, fromToken.symbol);
             const router = new ethers.Contract(winner.sim.routerAddress, ROTON_ROUTER_ABI, signer);
             const tx = await router.swapDirect(winner.cand.poolAddress, effectiveIn, normAddr(toToken.address), rawAmountInWei, 1n);
