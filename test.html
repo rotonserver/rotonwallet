@@ -369,25 +369,41 @@
         </div>
       </div>
 
-      <div class="card space-y-3">
+      <div id="hold-timer-card" class="card space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Price Exit</strong>
           <div class="flex items-center gap-2">
+            <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Parallel Execution (Max 4)</strong>
+            <span id="hold-active-count" class="badge">0 / 4 Held</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
             <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
             <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
-            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
+            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-emerald text-xs" onclick="stopAndExecuteSelectedSlot()">Stop &amp; Execute Selected</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseAllHoldTimers()">Pause / Resume</button>
+            <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopAllHoldTimers()">Stop All</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Active: <strong id="hm-token">Idle</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Entry: <strong id="hm-entry-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Live: <strong id="hm-live-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Δ%: <strong id="hm-pnl-pct">0.00%</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Timer: <strong id="hm-timer">0s</strong></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono" style="min-width:600px; border-collapse:collapse;">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">Sel</th>
+                <th class="py-1.5 pr-2">Active Pair (Chain)</th>
+                <th class="py-1.5 pr-2">Entry</th>
+                <th class="py-1.5 pr-2">Live (&Delta;%)</th>
+                <th class="py-1.5 pr-2">Timer (sec)</th>
+                <th class="py-1.5">Action</th>
+              </tr>
+            </thead>
+            <tbody id="hold-slots-tbody"></tbody>
+          </table>
+        </div>
+        <div class="text-[11px] font-mono text-slate-400">
+          Click any row to select it. Up to 4 transactions can run in parallel (each held row submits to its respective router when its timer ends or on Stop &amp; Execute).
         </div>
       </div>
 
-      <div class="card space-y-4">
+            <div class="card space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <strong class="text-sm">Mode, FeeExecutor &amp; Swap Controls</strong>
@@ -457,39 +473,6 @@
               <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
               <span>Auto Sell-Back</span>
             </label>
-          </div>
-        </div>
-
-        <div id="multi-timer-chain-card" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-xs text-emerald-400">Multi-Timer Swap Chain (Live Multi-Tx Enabled · Max 3 Slots)</strong>
-            <div class="btn-row !mt-0">
-              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="startMultiTimerChainUI()">Run Chain</button>
-              <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseMultiTimerChain()">Pause / Resume</button>
-              <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopMultiTimerChain()">Stop</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs font-mono">
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-sky-400">Leg 1</div>
-              <input id="chain-leg-0-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-0-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-emerald-400">Leg 2</div>
-              <input id="chain-leg-1-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-1-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-amber-300">Leg 3</div>
-              <input id="chain-leg-2-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-2-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-purple-300">Leg 4</div>
-              <input id="chain-leg-3-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-3-status" class="text-slate-400">Idle</div>
-            </div>
           </div>
         </div>
 
@@ -612,7 +595,7 @@
               Trades (Buy/Sell): <strong id="pnl-trade-count">0 / 0</strong> ·
               Last Leg Δ$: <strong id="pnl-last-delta">0.000000</strong> ·
               Leg Δ$ Sum: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> ·
-              Active Tx Slots: <strong id="active-tx-slots">0 / 3</strong>
+              Active Tx Slots: <strong id="active-tx-slots">0 / 4</strong>
             </span>
             <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
           </div>
@@ -795,7 +778,7 @@
       "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external"
     ];
 
-    const MAX_CONCURRENT_TX_SLOTS = 3;
+    const MAX_CONCURRENT_TX_SLOTS = 4;
     let activeTxSlots = 0;
     const txSlotWaiters = [];
 
@@ -1756,6 +1739,7 @@
       buildDynamicFromTokens();
       syncFromDropdownAndSummary();
       renderTable();
+      syncHoldSlotsWithPriceList();
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
       if (!silent) logMsg(`Synced ${added.length} live pools.`);
     }
@@ -2122,28 +2106,25 @@
     }
 
     async function handleManualBuy() {
-      if (busy) return;
-      if (!selectedToToken) { logMsg("Select a target To Token first.", true); return; }
-      busy = true;
-      try {
-        const amtStr = selectedFromToken.chainId === 137 && selectedFromToken.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value
-          : (selectedFromToken.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value
-            : (selectedFromToken.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
-        const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr);
-        if (document.getElementById("chk-auto-sellback")?.checked && res.receivedWei > 0n) {
-          const reason = await runHoldStopTimerMonitor(selectedToToken, Number(document.getElementById("hold-seconds")?.value || 0));
-          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol}...`);
-          try {
-            const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
-            await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
-            clearStrandedRescue();
-          } catch (sellErr) {
-            const msg = sellErr.shortMessage || sellErr.message || String(sellErr);
-            showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, msg);
-          }
+      if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
+      const fromSnap = { ...selectedFromToken };
+      const toSnap = { ...selectedToToken };
+      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value
+        : (fromSnap.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value
+          : (fromSnap.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
+      const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
+      if (holdSec > 0) {
+        multiTimerPaused = false;
+        multiTimerStop = false;
+        const slotIdx = startHoldSlot(fromSnap, toSnap, amtStr, holdSec);
+        if (slotIdx !== -1) {
+          logMsg(`[HOLD Slot ${slotIdx + 1}] Queued ${fromSnap.symbol} -> ${toSnap.symbol} (${fromSnap.chainId}) for ${holdSec}s.`);
         }
+        return;
+      }
+      try {
+        await executeUniversalSwap(fromSnap, toSnap, amtStr);
       } catch (err) { logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true); }
-      finally { busy = false; }
     }
 
     async function handleManualSell() {
@@ -2180,26 +2161,210 @@
       finally { busy = false; }
     }
 
-    async function startMultiTimerChainUI() {
-      multiTimerPaused = false; multiTimerStop = false;
-      await Promise.allSettled([0, 1, 2, 3].map(async (i) => {
-        if (multiTimerStop || !selectedFromToken || !selectedToToken) return;
-        const statusEl = document.getElementById(`chain-leg-${i}-status`);
-        const amt = document.getElementById("trade-amount")?.value || "0.00005";
-        try {
-          if (statusEl) statusEl.textContent = "Submitting...";
-          const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amt);
-          if (statusEl) statusEl.textContent = `OK (${res.usedEngine})`;
-        } catch (err) {
-          if (!isNonBlockingTelemetryErr(err) && statusEl) statusEl.textContent = "Err";
-          logMsg(`[CHAIN Leg ${i + 1}] ${err.shortMessage || err.message || err}`, true);
-        }
-        let rem = Number(document.getElementById(`chain-leg-${i}-timer`)?.value || 0);
-        while (rem > 0 && !multiTimerStop) { if (!multiTimerPaused) rem -= 1; await new Promise(r => setTimeout(r, 1000)); }
-      }));
+    const MAX_HOLD_SLOTS = 4;
+    let selectedHoldSlotIdx = 0;
+    const holdSlots = Array.from({ length: MAX_HOLD_SLOTS }, (_, i) => ({
+      slot: i + 1,
+      state: "idle", // "idle" | "holding" | "executing" | "done" | "err"
+      fromToken: null,
+      toToken: null,
+      amount: "0",
+      entryPrice: null,
+      livePrice: null,
+      remainingSec: 0,
+      intervalId: null,
+      onDone: null
+    }));
+
+    function getSyncedTokenPrice(tokenObj) {
+      if (!tokenObj) return null;
+      if (validAddr(tokenObj.address)) {
+        const cached = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+        if (cached && Number(cached) > 0) return Number(cached);
+      }
+      const poolMatch = getAllToTokens().find(
+        (t) =>
+          Number(t.chainId) === Number(tokenObj.chainId) &&
+          (
+            (validAddr(t.address) &&
+              validAddr(tokenObj.address) &&
+              t.address.toLowerCase() === tokenObj.address.toLowerCase()) ||
+            t.symbol === tokenObj.symbol
+          )
+      );
+      if (poolMatch) {
+        const p = getTokenUsdPrice(poolMatch);
+        if (p > 0) return p;
+      }
+      const fallback = getTokenUsdPrice(tokenObj);
+      return fallback > 0 ? fallback : null;
     }
-    function togglePauseMultiTimerChain() { multiTimerPaused = !multiTimerPaused; }
-    function stopMultiTimerChain() { multiTimerStop = true; }
+
+    function syncHoldSlotsWithPriceList() {
+      let changed = false;
+      for (const slot of holdSlots) {
+        if (slot.state !== "holding" || !slot.toToken) continue;
+        const synced = getSyncedTokenPrice(slot.toToken);
+        if (synced != null && synced !== slot.livePrice) {
+          slot.livePrice = synced;
+          changed = true;
+        }
+      }
+      if (changed) renderHoldSlotsTable();
+    }
+
+    function selectHoldSlot(idx) {
+      selectedHoldSlotIdx = idx;
+      renderHoldSlotsTable();
+    }
+
+    function stopAndExecuteSelectedSlot() {
+      if (selectedHoldSlotIdx >= 0 && selectedHoldSlotIdx < holdSlots.length) {
+        stopAndExecuteSlot(selectedHoldSlotIdx);
+      }
+    }
+
+    function renderHoldSlotsTable() {
+      const tbody = document.getElementById("hold-slots-tbody");
+      const counter = document.getElementById("hold-active-count");
+      const topStopBtn = document.getElementById("btn-stop-timer-sell");
+      if (!tbody) return;
+
+      const activeCount = holdSlots.filter(s => s.state === "holding" || s.state === "executing").length;
+      if (counter) counter.textContent = `${activeCount} / ${MAX_HOLD_SLOTS} Held`;
+      if (topStopBtn) {
+        const sel = holdSlots[selectedHoldSlotIdx];
+        topStopBtn.disabled = !(sel && sel.state === "holding");
+      }
+
+      tbody.innerHTML = holdSlots.map((s, idx) => {
+        const isSel = idx === selectedHoldSlotIdx;
+        const pair = s.fromToken && s.toToken
+          ? `${s.fromToken.symbol} &rarr; ${s.toToken.symbol} (${s.fromToken.chainId})`
+          : "&mdash;";
+        const entry = s.entryPrice != null ? fmtShortUsd(s.entryPrice) : "&mdash;";
+        const deltaPct = (s.entryPrice && s.livePrice && s.entryPrice > 0)
+          ? ((s.livePrice - s.entryPrice) / s.entryPrice) * 100
+          : null;
+        const deltaHtml = deltaPct == null
+          ? ""
+          : ` <span style="color:${deltaPct >= 0 ? "#34d399" : "#f87171"};">(${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(2)}%)</span>`;
+        const live = s.livePrice != null ? `${fmtShortUsd(s.livePrice)}${deltaHtml}` : "&mdash;";
+        const timer = s.state === "holding"
+          ? `${s.remainingSec}s`
+          : (s.state === "executing" ? "SWAPPING..." : s.state.toUpperCase());
+        const disabled = s.state !== "holding";
+
+        return `
+          <tr onclick="selectHoldSlot(${idx})" style="cursor:pointer; border-bottom:1px solid #1e293b; background:${isSel ? "rgba(16,185,129,0.12)" : "transparent"};">
+            <td class="py-1.5 pr-2">
+              <input type="radio" name="hold-slot-radio" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); selectHoldSlot(${idx});" style="width:auto; margin:0;" />
+            </td>
+            <td class="py-1.5 pr-2 text-slate-200">${pair}</td>
+            <td class="py-1.5 pr-2 text-slate-300">${entry}</td>
+            <td class="py-1.5 pr-2 text-slate-200">${live}</td>
+            <td class="py-1.5 pr-2 text-amber-300" id="hold-slot-timer-${idx}">${timer}</td>
+            <td class="py-1.5">
+              <button
+                type="button"
+                class="ui-btn ${disabled ? "ui-btn-secondary" : "ui-btn-emerald"} text-[11px] py-1 px-2"
+                onclick="event.stopPropagation(); stopAndExecuteSlot(${idx})"
+                ${disabled ? "disabled" : ""}>
+                ${s.state === "executing" ? "Swapping..." : "Stop &amp; Execute"}
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function startHoldSlot(fromToken, toToken, amount, holdSeconds, providedEntryPrice = null) {
+      let targetIdx = holdSlots.findIndex(s => s.state !== "holding" && s.state !== "executing");
+      if (targetIdx === -1) {
+        logMsg(`All ${MAX_HOLD_SLOTS} Hold Stop-Timer slots are active. Wait for one to finish or click Stop & Execute.`, true);
+        return -1;
+      }
+
+      const safeToToken = { ...toToken, chainId: fromToken.chainId };
+      const entryPrice = providedEntryPrice ?? getSyncedTokenPrice(safeToToken) ?? getSyncedTokenPrice(fromToken);
+      const slot = holdSlots[targetIdx];
+      if (slot.intervalId) clearInterval(slot.intervalId);
+
+      slot.state = "holding";
+      slot.fromToken = { ...fromToken };
+      slot.toToken = safeToToken;
+      slot.amount = String(amount).trim();
+      slot.entryPrice = entryPrice;
+      slot.livePrice = entryPrice;
+      slot.remainingSec = Math.max(1, Math.floor(Number(holdSeconds) || 5));
+
+      selectedHoldSlotIdx = targetIdx;
+
+      slot.intervalId = setInterval(() => {
+        if (multiTimerStop) {
+          clearInterval(slot.intervalId);
+          slot.state = "idle";
+          renderHoldSlotsTable();
+          return;
+        }
+        if (multiTimerPaused || slot.state !== "holding") return;
+        slot.remainingSec = Math.max(0, slot.remainingSec - 1);
+        const idx = holdSlots.indexOf(slot);
+        if (idx !== -1) {
+          const cell = document.getElementById(`hold-slot-timer-${idx}`);
+          if (cell) cell.textContent = `${slot.remainingSec}s`;
+        }
+        // Check target gain %
+        if (slot.entryPrice && slot.livePrice && slot.entryPrice > 0) {
+          const gainPct = ((slot.livePrice - slot.entryPrice) / slot.entryPrice) * 100;
+          const targetPct = parseFloat(document.getElementById("target-gain-pct")?.value || "5") || 5;
+          if (gainPct >= targetPct) {
+            clearInterval(slot.intervalId);
+            stopAndExecuteSlot(holdSlots.indexOf(slot));
+            return;
+          }
+        }
+        if (slot.remainingSec === 0) {
+          clearInterval(slot.intervalId);
+          stopAndExecuteSlot(holdSlots.indexOf(slot));
+        }
+      }, 1000);
+
+      renderHoldSlotsTable();
+      return targetIdx;
+    }
+
+    async function stopAndExecuteSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot || slot.state !== "holding") return;
+      if (slot.intervalId) clearInterval(slot.intervalId);
+      slot.state = "executing";
+      renderHoldSlotsTable();
+      try {
+        const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
+        slot.state = "done";
+        logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
+      } catch (err) {
+        slot.state = "err";
+        logMsg(`[HOLD Slot ${idx + 1}] ${err.shortMessage || err.message || err}`, true);
+      } finally {
+        renderHoldSlotsTable();
+      }
+    }
+
+    function togglePauseAllHoldTimers() {
+      multiTimerPaused = !multiTimerPaused;
+      logMsg(`[HOLD] ${multiTimerPaused ? "Paused" : "Resumed"} all hold timers.`);
+    }
+
+    function stopAllHoldTimers() {
+      multiTimerStop = true;
+      holdSlots.forEach(s => {
+        if (s.intervalId) clearInterval(s.intervalId);
+        if (s.state === "holding") s.state = "idle";
+      });
+      renderHoldSlotsTable();
+      logMsg("[HOLD] Stopped all held timers.");
+    }
 
     function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
       buildDynamicFromTokens();
@@ -2279,6 +2444,7 @@
         syncFromDropdownAndSummary();
         renderWrapUi();
         renderTable();
+        renderHoldSlotsTable();
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
