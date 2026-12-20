@@ -1885,6 +1885,20 @@
       throw new Error(`Cannot execute engine ${sim.engine}`);
     }
 
+      const ROUTER_SIM_JSON_KEY = "roton_router_sim_report_v1";
+
+    function writeRouterSimJson(report) {
+      const serialized = JSON.stringify(report, null, 2);
+      window.__rotonLastRouterSim = report;
+      try { localStorage.setItem(ROUTER_SIM_JSON_KEY, serialized); } catch (_) {}
+      return serialized;
+    }
+
+    function deleteRouterSimJson() {
+      try { localStorage.removeItem(ROUTER_SIM_JSON_KEY); } catch (_) {}
+      window.__rotonLastRouterSim = null;
+    }
+
     async function runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInGross, fromToken, toToken, isInNative, isOutNative) {
       const feeCfg = await readFeeContractConfig(signer.provider);
       const feeAmt = feeCfg.enabled ? (rawAmountInGross * feeCfg.feeBps) / feeCfg.denom : 0n;
@@ -1892,42 +1906,90 @@
       const recipientForQuote = feeCfg.enabled ? feeCfg.address : await signer.getAddress();
 
       const candidates = getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative);
-      const settled = await Promise.allSettled(candidates.map(async (cand) => ({ cand, sim: await simulateRouterCandidate(signer, chainId, cand, simAmountInWei, fromToken, toToken, isInNative, isOutNative, recipientForQuote) })));
+      const fcRead = feeCfg.enabled ? new ethers.Contract(feeCfg.address, FEES_CONTRACT_ABI, signer.provider) : null;
 
-      const simResults = settled.map((res, i) => {
-        const cand = candidates[i];
-        if (res.status === "fulfilled") {
-          logMsg(`[SIM OK] ${cand.label} out=${res.value.sim.simulatedOutWei.toString()} gas≈${res.value.sim.gasEst}`);
-          return { cand, sim: res.value.sim, error: null };
+      const tempReport = {
+        chainId,
+        status: "in_progress",
+        feeContract: feeCfg.address,
+        feeBps: feeCfg.feeBps.toString(),
+        startedAt: new Date().toISOString(),
+        completedAt: null,
+        selectedEngine: null,
+        results: []
+      };
+      writeRouterSimJson(tempReport);
+
+      try {
+        for (const cand of candidates) {
+          const entry = {
+            engine: cand.engine,
+            label: cand.label,
+            isRoton: Boolean(cand.isRoton),
+            routerAddress: cand.routerAddress || null,
+            ok: false,
+            allowlisted: !feeCfg.enabled,
+            qualified: false,
+            simulatedOutWei: "0",
+            gasEst: null,
+            sim: null,
+            cand,
+            error: null
+          };
+
+          try {
+            const sim = await simulateRouterCandidate(
+              signer, chainId, cand, simAmountInWei, fromToken, toToken, isInNative, isOutNative, recipientForQuote
+            );
+            const outWei = BigInt(sim?.simulatedOutWei ?? 0n);
+            if (!sim?.ok || outWei <= 0n) throw new Error("Simulation returned zero output");
+
+            entry.ok = true;
+            entry.simulatedOutWei = outWei.toString();
+            entry.gasEst = sim.gasEst || null;
+            entry.sim = sim;
+
+            if (feeCfg.enabled && fcRead) {
+              entry.allowlisted = Boolean(await fcRead.allowedRouters(sim.routerAddress).catch(() => false));
+              if (!entry.allowlisted) logMsg(`[FEE GATE] ${cand.label} (${sim.routerAddress}) not allowlisted.`, true);
+            }
+            entry.qualified = entry.ok && entry.allowlisted;
+            logMsg(`[SIM ${entry.qualified ? "OK" : "SKIP"}] ${cand.label} out=${outWei.toString()} gas≈${entry.gasEst}`);
+          } catch (err) {
+            entry.error = err?.shortMessage || err?.message || String(err);
+            logMsg(`[SIM FAIL] ${cand.label}: ${entry.error}`, true);
+          }
+
+          tempReport.results.push(entry);
+          writeRouterSimJson(tempReport);
         }
-        const reason = res.reason?.shortMessage || res.reason?.message || String(res.reason);
-        logMsg(`[SIM FAIL] ${cand.label}: ${reason}`, true);
-        return { cand, sim: null, error: reason };
-      });
 
-      let okResults = simResults.filter((r) => r.sim?.ok);
+        tempReport.status = "completed";
+        tempReport.completedAt = new Date().toISOString();
+        writeRouterSimJson(tempReport);
 
-      if (feeCfg.enabled && okResults.length) {
-        const fcRead = new ethers.Contract(feeCfg.address, FEES_CONTRACT_ABI, signer.provider);
-        const allowlisted = [];
-        for (const item of okResults) {
-          const isAllowed = await fcRead.allowedRouters(item.sim.routerAddress).catch(() => false);
-          if (isAllowed) allowlisted.push(item);
-          else logMsg(`[FEE GATE] ${item.cand.label} (${item.sim.routerAddress}) is not allowlisted on FeeContract.`, true);
-        }
-        if (allowlisted.length) okResults = allowlisted;
+        const qualified = tempReport.results.filter((r) => r.qualified);
+        const rotonWinner = qualified.find((r) => r.isRoton);
+        const othersSorted = qualified
+          .filter((r) => !r.isRoton)
+          .sort((a, b) => (BigInt(b.simulatedOutWei) > BigInt(a.simulatedOutWei) ? 1 : -1));
+        const winner = rotonWinner || othersSorted[0] || null;
+
+        if (!winner) throw new Error(`All ${candidates.length} router simulations/allowlist checks failed on chain ${chainId}.`);
+
+        tempReport.selectedEngine = winner.engine;
+        writeRouterSimJson(tempReport);
+        logMsg(`[EXEC] Winner from JSON: ${winner.cand.label}`);
+
+        return await executeSimulatedCandidate(
+          signer, chainId, winner.sim, winner.cand, rawAmountInGross, fromToken, toToken, feeCfg
+        );
+      } finally {
+        deleteRouterSimJson();
       }
-
-      const rotonWinner = okResults.find((r) => r.cand.isRoton);
-      const nonRotonSorted = okResults.filter((r) => !r.cand.isRoton).sort((a, b) => Number(BigInt(b.sim.simulatedOutWei || 0n) > BigInt(a.sim.simulatedOutWei || 0n) ? 1 : -1));
-      const winner = rotonWinner || nonRotonSorted[0] || null;
-
-      window.__rotonLastRouterSim = { chainId, selectedEngine: winner?.cand.engine || null, feeContract: feeCfg.address, feeBps: feeCfg.feeBps.toString(), timestamp: new Date().toISOString() };
-      if (!winner) throw new Error(`All ${candidates.length} router simulations/allowlist checks failed on chain ${chainId}.`);
-
-      logMsg(`[EXEC] Winner: ${winner.cand.label}`);
-      return await executeSimulatedCandidate(signer, chainId, winner.sim, winner.cand, rawAmountInGross, fromToken, toToken, feeCfg);
     }
+
+
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
