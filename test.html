@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.10 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.9 (Merged)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.10 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.9 Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -165,7 +165,7 @@
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
       </div>
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. Merged v3.4.10 active: BSC FeeExecutor wrapping + allowlist gating, 7-router simulation, Hold Stop-Timer, 4-leg Multi-Timer Chain, and live pool discovery.</div>
+        <div class="gemini-msg-ai">Ready. Merged v3.4.9 active: BSC FeeExecutor wrapping + allowlist gating, 7-router simulation, Hold Stop-Timer, 4-leg Multi-Timer Chain, and live pool discovery.</div>
       </div>
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
         <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, fees, or router sims..." class="!mb-0 flex-1" required />
@@ -378,27 +378,12 @@
             <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
           </div>
         </div>
-        <div class="overflow-x-auto">
-          <table id="hold-timer-table" class="w-full text-left text-xs font-mono border border-slate-800 rounded-lg overflow-hidden">
-            <thead class="bg-slate-950 text-slate-400 border-b border-slate-800">
-              <tr>
-                <th class="py-2 px-3">Active Token</th>
-                <th class="py-2 px-3">Entry Price</th>
-                <th class="py-2 px-3">Live Price</th>
-                <th class="py-2 px-3">Δ%</th>
-                <th class="py-2 px-3">Hold Timer</th>
-              </tr>
-            </thead>
-            <tbody class="bg-slate-950/60 divide-y divide-slate-800">
-              <tr>
-                <td class="py-2.5 px-3"><strong id="hm-token">Idle</strong></td>
-                <td class="py-2.5 px-3"><strong id="hm-entry-price">—</strong></td>
-                <td class="py-2.5 px-3"><strong id="hm-live-price">—</strong></td>
-                <td class="py-2.5 px-3"><strong id="hm-pnl-pct">0.00%</strong></td>
-                <td class="py-2.5 px-3"><strong id="hm-timer">0s</strong></td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Active: <strong id="hm-token">Idle</strong></div>
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Entry: <strong id="hm-entry-price">—</strong></div>
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Live: <strong id="hm-live-price">—</strong></div>
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Δ%: <strong id="hm-pnl-pct">0.00%</strong></div>
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Timer: <strong id="hm-timer">0s</strong></div>
         </div>
       </div>
 
@@ -472,6 +457,39 @@
               <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
               <span>Auto Sell-Back</span>
             </label>
+          </div>
+        </div>
+
+        <div id="multi-timer-chain-card" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <strong class="text-xs text-emerald-400">Multi-Timer Swap Chain (Live Multi-Tx Enabled · Max 3 Slots)</strong>
+            <div class="btn-row !mt-0">
+              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="startMultiTimerChainUI()">Run Chain</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseMultiTimerChain()">Pause / Resume</button>
+              <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopMultiTimerChain()">Stop</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs font-mono">
+            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
+              <div class="text-sky-400">Leg 1</div>
+              <input id="chain-leg-0-timer" type="number" value="5" class="!mb-0 text-xs" />
+              <div id="chain-leg-0-status" class="text-slate-400">Idle</div>
+            </div>
+            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
+              <div class="text-emerald-400">Leg 2</div>
+              <input id="chain-leg-1-timer" type="number" value="5" class="!mb-0 text-xs" />
+              <div id="chain-leg-1-status" class="text-slate-400">Idle</div>
+            </div>
+            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
+              <div class="text-amber-300">Leg 3</div>
+              <input id="chain-leg-2-timer" type="number" value="5" class="!mb-0 text-xs" />
+              <div id="chain-leg-2-status" class="text-slate-400">Idle</div>
+            </div>
+            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
+              <div class="text-purple-300">Leg 4</div>
+              <input id="chain-leg-3-timer" type="number" value="5" class="!mb-0 text-xs" />
+              <div id="chain-leg-3-status" class="text-slate-400">Idle</div>
+            </div>
           </div>
         </div>
 
@@ -604,7 +622,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] ROTON Merged v3.4.10 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
+          <div>[SYSTEM] ROTON Merged v3.4.9 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
         </div>
       </div>
     </div>
@@ -865,7 +883,7 @@
     ]);
 
     const ROUTER_ENGINE_CONFIG_JSON = {
-      version: "3.4.10-merged-4chain-uniform",
+      version: "3.4.9-merged-4chain-uniform",
       selectionPolicy: { simulateAllCandidatesInParallel: true, preferRotonIfSimulatedOk: true, slippageBpsDefault: 150, deadlineSeconds: 600 },
       lastSimulationReport: null
     };
@@ -1674,82 +1692,19 @@
       } catch (err) { logMsg(`Wrap/Unwrap failed: ${err.shortMessage || err.message || err}`, true); }
     }
 
-    async function fetchGeckoTerminalPoolsForChain(chainId, gtNetworkSlugs, seenAddrs, maxPools = 15) {
-      const found = [];
-      const gtHeaders = { Accept: "application/json;version=20230302" };
-
-      for (const slug of gtNetworkSlugs) {
-        for (const endpoint of ["trending_pools", "pools"]) {
-          if (found.length >= maxPools) break;
-          try {
-            const res = await fetchWithTimeout(
-              `${GT_PUBLIC_BASE}/networks/${slug}/${endpoint}?page=1`,
-              { headers: gtHeaders },
-              6000
-            );
-            if (!res.ok) continue;
-            const json = await res.json();
-            const pools = Array.isArray(json?.data) ? json.data : [];
-
-            for (const pool of pools) {
-              if (found.length >= maxPools) break;
-              const attr = pool.attributes || {};
-              const baseRel = String(pool.relationships?.base_token?.data?.id || "");
-              const rawAddr = baseRel.includes("_")
-                ? baseRel.slice(baseRel.lastIndexOf("_") + 1)
-                : attr.address;
-              const rawName = String(attr.name || "").trim();
-              const sym = (rawName.split("/")[0] || "").trim();
-
-              if (!sym || !validAddr(rawAddr)) continue;
-              const norm = normAddr(rawAddr);
-              const k = keyFor(chainId, norm);
-              if (seenAddrs.has(k)) continue;
-              seenAddrs.add(k);
-
-              const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
-              const chg24 = Number(attr.price_change_percentage?.h24);
-              if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
-              if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
-
-              const isBase = /^(WETH|ETH|USDC|USDT|DAI|WBTC)$/i.test(sym);
-              found.push({
-                id: `dyn-gt-${chainId}-${norm.slice(2, 8)}`,
-                category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : (isBase ? "base" : "nonbase"),
-                symbol: sym,
-                address: norm,
-                decimals: 18,
-                chainId,
-                poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
-                priceUsd,
-                priceChange24h: Number.isFinite(chg24) ? chg24 : null
-              });
-            }
-          } catch (err) {
-            logMsg(`[GT ${slug}/${endpoint}] ${err.message || err}`, true);
-          }
-        }
-        if (found.length > 0) break;
-      }
-      return found;
-    }
-
-    async function discoverGeckoTerminalNetworkItems(chainId, networkSlug, seenAddrs, fallbackToken = null) {
+    async function discoverRobinhoodItems(seenAddrs) {
       const items = [];
       const pushUnique = (item) => {
-        if (!item || Number(item.chainId) !== Number(chainId) || !validAddr(item.address)) return;
+        if (!item || Number(item.chainId) !== RH_CHAIN_ID || !validAddr(item.address)) return;
         const addr = normAddr(item.address);
-        const k = keyFor(chainId, addr);
+        const k = keyFor(RH_CHAIN_ID, addr);
         if (seenAddrs.has(k)) return;
         seenAddrs.add(k);
-        items.push({ ...item, address: addr, chainId: Number(chainId) });
+        items.push({ ...item, address: addr, chainId: RH_CHAIN_ID });
       };
-      for (const ep of [
-        `${GT_PUBLIC_BASE}/networks/${networkSlug}/trending_pools?page=1`,
-        `${GT_PUBLIC_BASE}/networks/${networkSlug}/pools?page=1`
-      ]) {
+      for (const ep of [`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?page=1`, `${GT_PUBLIC_BASE}/networks/robinhood/pools?page=1`]) {
         try {
-          const r = await fetchWithTimeout(ep, {}, 4500);
+          const r = await fetchWithTimeout(ep, {}, 4000);
           if (!r.ok) continue;
           const pools = (await r.json())?.data || [];
           for (const pool of pools.slice(0, 20)) {
@@ -1762,48 +1717,14 @@
             const norm = normAddr(addr);
             const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
             const chg24 = Number(attr.price_change_percentage?.h24);
-            if (priceUsd > 0) tokenUsdCache.set(keyFor(chainId, norm), priceUsd);
-            if (Number.isFinite(chg24)) tokenChange24hCache.set(keyFor(chainId, norm), chg24);
-            const cat = isDynamicTokenizedStock(sym, rawName)
-              ? "stocks"
-              : (/^(WETH|WBNB|WPOL|USDT|USDC|DAI)$/i.test(sym) ? "base" : "nonbase");
-            pushUnique({
-              id: `dyn-${networkSlug}-gt-${norm.slice(2, 8)}`,
-              category: cat,
-              symbol: sym,
-              address: norm,
-              decimals: 18,
-              poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
-              priceUsd,
-              priceChange24h: Number.isFinite(chg24) ? chg24 : null
-            });
+            if (priceUsd > 0) tokenUsdCache.set(keyFor(RH_CHAIN_ID, norm), priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(keyFor(RH_CHAIN_ID, norm), chg24);
+            pushUnique({ id: `dyn-rh-gt-${norm.slice(2, 8)}`, category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : "nonbase", symbol: sym, address: norm, decimals: 18, poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "", priceUsd, priceChange24h: Number.isFinite(chg24) ? chg24 : null });
           }
         } catch (_) {}
       }
-      if (!items.length && fallbackToken) pushUnique(fallbackToken);
+      if (!items.length) pushUnique({ id: "rh-base-weth", category: "base", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, poolAddress: "", priceUsd: usdPriceMap.WETH || 2000, priceChange24h: null });
       return items;
-    }
-
-    async function discoverRobinhoodItems(seenAddrs) {
-      return await discoverGeckoTerminalNetworkItems(
-        RH_CHAIN_ID,
-        "robinhood",
-        seenAddrs,
-        {
-          id: "rh-base-weth",
-          category: "base",
-          symbol: "WETH",
-          address: RH_WETH_ADDR,
-          decimals: 18,
-          poolAddress: "",
-          priceUsd: usdPriceMap.WETH || 2000,
-          priceChange24h: null
-        }
-      );
-    }
-
-    async function discoverEthereumOnlineItems(seenAddrs) {
-      return await discoverGeckoTerminalNetworkItems(1, "eth", seenAddrs, null);
     }
 
     async function syncLiveTrendingTokens(silent = false) {
@@ -1813,115 +1734,36 @@
       const seenAddrs = new Set();
 
       const queries = [
-        { q: "USDT WBNB", cid: 56, cat: "base" },
-        { q: "CAKE WBNB", cid: 56, cat: "nonbase" },
-        { q: "RRTR", cid: 56, cat: "nonbase" },
-        { q: "USDC WPOL", cid: 137, cat: "base" },
-        { q: "JPYC", cid: 137, cat: "forex" },
-        { q: "EURe", cid: 137, cat: "forex" },
-        { q: "USDC WETH", cid: 1, cat: "base" },
-        { q: "WBTC WETH", cid: 1, cat: "nonbase" },
-        { q: "PEPE WETH", cid: 1, cat: "nonbase" },
-        { q: "LINK WETH", cid: 1, cat: "nonbase" }
+        { q: "USDT WBNB", cid: 56, cat: "base" }, { q: "CAKE WBNB", cid: 56, cat: "nonbase" }, { q: "RRTR", cid: 56, cat: "nonbase" },
+        { q: "USDC WPOL", cid: 137, cat: "base" }, { q: "JPYC", cid: 137, cat: "forex" }, { q: "EURe", cid: 137, cat: "forex" },
+        { q: "USDC WETH", cid: 1, cat: "base" }, { q: "WBTC WETH", cid: 1, cat: "nonbase" }
       ];
-
       await Promise.allSettled(queries.map(async (item) => {
         try {
-          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 5000);
+          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 4000);
           if (!r.ok) return;
           const slug = CHAIN_META[item.cid]?.slug;
-          const best = ((await r.json())?.pairs || [])
-            .filter(p => !slug || String(p.chainId || "").toLowerCase() === slug)
-            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
+          const best = ((await r.json())?.pairs || []).filter(p => !slug || String(p.chainId || "").toLowerCase() === slug).sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
           if (!best || !validAddr(best.baseToken?.address)) return;
-
           const addr = normAddr(best.baseToken.address);
           const k = keyFor(item.cid, addr);
           if (seenAddrs.has(k)) return;
           seenAddrs.add(k);
-
           const pUsd = Number(best.priceUsd || 0);
           const chg = Number(best.priceChange?.h24);
           if (pUsd > 0) tokenUsdCache.set(k, pUsd);
           if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-          added.push({
-            id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`,
-            category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : item.cat,
-            symbol: best.baseToken.symbol,
-            address: addr,
-            decimals: 18,
-            chainId: item.cid,
-            poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
-            priceUsd: pUsd,
-            priceChange24h: Number.isFinite(chg) ? chg : null
-          });
+          added.push({ id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`, category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : item.cat, symbol: best.baseToken.symbol, address: addr, decimals: 18, chainId: item.cid, poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "", priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null });
         } catch (_) {}
       }));
 
-      const [ethGtPools, rhItems] = await Promise.all([
-        fetchGeckoTerminalPoolsForChain(1, ["eth", "ethereum"], seenAddrs, 12),
-        discoverRobinhoodItems(seenAddrs)
-      ]);
-      added.push(...ethGtPools, ...rhItems);
-
-      try {
-        const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
-        if (bRes.ok) {
-          const boosts = await bRes.json();
-          const slugToCid = { ethereum: 1, bsc: 56, polygon: 137 };
-          const topByChain = (Array.isArray(boosts) ? boosts : [])
-            .filter(b => slugToCid[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
-            .slice(0, 18);
-
-          await Promise.allSettled(topByChain.map(async (b) => {
-            const cid = slugToCid[String(b.chainId).toLowerCase()];
-            const addr = normAddr(b.tokenAddress);
-            const k = keyFor(cid, addr);
-            if (seenAddrs.has(k)) return;
-
-            const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${addr}`, {}, 4500);
-            if (!tRes.ok) return;
-            const pairs = ((await tRes.json())?.pairs || [])
-              .filter(p => String(p.chainId || "").toLowerCase() === String(b.chainId).toLowerCase())
-              .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
-            const best = pairs[0];
-            if (!best || seenAddrs.has(k)) return;
-            seenAddrs.add(k);
-
-            const pUsd = Number(best.priceUsd || 0);
-            const chg = Number(best.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-            added.push({
-              id: `dyn-boost-${cid}-${addr.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : "nonbase",
-              symbol: best.baseToken.symbol,
-              address: addr,
-              decimals: 18,
-              chainId: cid,
-              poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
-            });
-          }));
-        }
-      } catch (_) {}
-
-      if (added.length) {
-        dynamicTrendingTokens = added;
-        lastTrendingSyncAt = Date.now();
-      }
+      added.push(...await discoverRobinhoodItems(seenAddrs));
+      if (added.length) { dynamicTrendingTokens = added; lastTrendingSyncAt = Date.now(); }
       buildDynamicFromTokens();
       syncFromDropdownAndSummary();
       renderTable();
-
-      const counts = added.reduce((acc, t) => { acc[t.chainId] = (acc[t.chainId] || 0) + 1; return acc; }, {});
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      if (!silent) {
-        logMsg(`Synced ${added.length} live pools (BSC:${counts[56] || 0}, Poly:${counts[137] || 0}, RH:${counts[4663] || 0}, ETH:${counts[1] || 0}).`);
-      }
+      if (!silent) logMsg(`Synced ${added.length} live pools.`);
     }
 
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
