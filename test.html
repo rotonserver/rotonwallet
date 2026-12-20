@@ -775,11 +775,24 @@
     const FEE_CONTRACT_ABI = [
       "function allowedRouters(address router) view returns (bool)",
       "function feeBps() view returns (uint256)",
-      "function feeRecipient() view returns (address)"
+      "function feeRecipient() view returns (address)",
+      "function executeTokenSwap(address router, address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, bytes swapData) returns (uint256 amountOut)"
     ];
     const FEE_CONTRACT_CONFIG = {
+      1: {
+        address: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F",
+        collectPreSwapErc20: false
+      },
       56: {
         address: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
+        collectPreSwapErc20: false
+      },
+      137: {
+        address: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
+        collectPreSwapErc20: false
+      },
+      4663: {
+        address: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
         collectPreSwapErc20: false
       }
     };
@@ -848,7 +861,8 @@
         wrappedSymbol: "WETH",
         wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
         usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
-        usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48"
+        usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        feeContract: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F"
       },
       56: {
         name: "BSC",
@@ -861,7 +875,8 @@
         wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
         usdcAddress: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
-        rrtrAddress: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30"
+        rrtrAddress: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30",
+        feeContract: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719"
       },
       137: {
         name: "Polygon",
@@ -874,7 +889,8 @@
         wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
         usdtAddress: null,
         usdcAddress: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-        rrtrnAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2"
+        rrtrnAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
+        feeContract: "0xAfBc2C052033A81A09e9177F35F597840C9949AA"
       },
       4663: {
         name: "Robinhood",
@@ -886,7 +902,8 @@
         wrappedSymbol: "WETH",
         wrappedAddress: RH_WETH_ADDR,
         usdtAddress: null,
-        usdcAddress: null
+        usdcAddress: null,
+        feeContract: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b"
       }
     };
 
@@ -3201,8 +3218,33 @@
         return { receipt, usedEngine: cand.label };
       }
 
-if (sim.engine === "kyberSwap" || sim.engine === "metamask" || sim.engine === "trustWallet" || sim.engine === "bungee") {
-        if (cand.tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) {
+      const feeCfg = FEE_CONTRACT_CONFIG[Number(chainId)];
+      const feeAddr = (feeCfg && validAddr(feeCfg.address)) ? normAddr(feeCfg.address) : (CHAIN_META[chainId]?.feeContract ? normAddr(CHAIN_META[chainId].feeContract) : null);
+      const isNativeIn = !validAddr(cand.tokenIn) || cand.tokenIn.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+
+      if (sim.engine === "kyberSwap" || sim.engine === "metamask" || sim.engine === "trustWallet" || sim.engine === "bungee") {
+        if (feeAddr && !isNativeIn) {
+          const routerAddr = normAddr(sim.builtTx.to);
+          const feeContract = new ethers.Contract(feeAddr, FEE_CONTRACT_ABI, signer);
+          const isAllowed = await feeContract.allowedRouters(routerAddr);
+          if (isAllowed) {
+            await ensureErc20Approval(signer, cand.tokenIn, feeAddr, rawAmountInWei, fromToken.symbol);
+            const tx = await feeContract.executeTokenSwap(
+              routerAddr,
+              normAddr(cand.tokenIn),
+              normAddr(cand.tokenOut),
+              rawAmountInWei,
+              1n,
+              sim.builtTx.data
+            );
+            logMsg(`${cand.label} via RotonFeeExecutor (${feeAddr.slice(0, 8)}...) tx: ${tx.hash}`);
+            const receipt = await tx.wait();
+            if (!receipt || receipt.status === 0) throw new Error(`${cand.label} (FeeExecutor) reverted: ${tx.hash}`);
+            return { receipt, usedEngine: `${cand.label}+Fee` };
+          }
+          logMsg(`[FEE SKIP] ${cand.label} router ${routerAddr.slice(0, 8)}... not allowlisted on RotonFeeExecutor; executing direct.`, true);
+        }
+        if (!isNativeIn) {
           await ensureErc20Approval(signer, cand.tokenIn, sim.builtTx.to, rawAmountInWei, fromToken.symbol);
         }
         const tx = await signer.sendTransaction(sim.builtTx);
@@ -3213,6 +3255,32 @@ if (sim.engine === "kyberSwap" || sim.engine === "metamask" || sim.engine === "t
       }
 
       if (sim.engine === "uniswapV2") {
+        if (feeAddr && !isNativeIn && !sim.builtTx?.isOutNative) {
+          const routerAddr = normAddr(cand.routerAddress);
+          const feeContract = new ethers.Contract(feeAddr, FEE_CONTRACT_ABI, signer);
+          const isAllowed = await feeContract.allowedRouters(routerAddr);
+          if (isAllowed) {
+            const v2Iface = new ethers.Interface(UNISWAP_V2_ROUTER_ABI);
+            const swapData = v2Iface.encodeFunctionData(
+              "swapExactTokensForTokensSupportingFeeOnTransferTokens",
+              [rawAmountInWei, 1n, sim.builtTx.path, feeAddr, sim.builtTx.deadline]
+            );
+            await ensureErc20Approval(signer, cand.tokenIn, feeAddr, rawAmountInWei, fromToken.symbol);
+            const tx = await feeContract.executeTokenSwap(
+              routerAddr,
+              normAddr(cand.tokenIn),
+              normAddr(cand.tokenOut),
+              rawAmountInWei,
+              1n,
+              swapData
+            );
+            logMsg(`UniswapV2 via RotonFeeExecutor (${feeAddr.slice(0, 8)}...) tx: ${tx.hash}`);
+            const receipt = await tx.wait();
+            if (!receipt || receipt.status === 0) throw new Error(`UniswapV2 (FeeExecutor) reverted: ${tx.hash}`);
+            return { receipt, usedEngine: "UniswapV2+Fee" };
+          }
+          logMsg(`[FEE SKIP] UniswapV2 router ${routerAddr.slice(0, 8)}... not allowlisted on RotonFeeExecutor; executing direct.`, true);
+        }
         const { receipt } = await executeUniswapV2Fallback(
           signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol
         );
