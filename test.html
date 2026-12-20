@@ -894,14 +894,14 @@
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
-    const isNonBlockingTelemetryErr = (err) => / (403|429|NetworkError|Failed to fetch|CORS) /i.test(String(err?.message || err || ""));
+    const isNonBlockingTelemetryErr = (err) => /\b(403|429|NetworkError|Failed to fetch|CORS)\b/i.test(String(err?.message || err || ""));
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
       if (KNOWN_STOCK_TICKERS.has(sym)) return true;
-      return / (xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity) /i.test(full);
+      return /\b(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)\b/i.test(full);
     }
 
     function setStatus(msg) {
@@ -2182,7 +2182,8 @@
           if (!winner) throw new Error(`All router simulations failed on chain ${chainId}.`);
           await enforceFeeContractGate(pub, chainId, winner.sim.routerAddress, winner.cand.label);
 
-          if (winner.engine === "rotonRouter" || winner.engine === "robinhoodRouter" || winner.cand?.engine === "rotonRouter" || winner.cand?.engine === "robinhoodRouter") {
+          const winEngine = winner.cand?.engine || winner.engine;
+          if (winEngine === "rotonRouter" || winEngine === "robinhoodRouter") {
             await ensureErc20Approval(signer, effectiveIn, winner.sim.routerAddress, rawAmountInWei, fromToken.symbol);
             const router = new ethers.Contract(winner.sim.routerAddress, ROTON_ROUTER_ABI, signer);
             const tx = await router.swapDirect(winner.cand.poolAddress, effectiveIn, normAddr(toToken.address), rawAmountInWei, 1n);
