@@ -2279,8 +2279,8 @@
 
       slot.intervalId = setInterval(() => {
         if (multiTimerStop) {
-          clearInterval(slot.intervalId);
-          slot.state = "idle";
+          const i = holdSlots.indexOf(slot);
+          if (i !== -1) clearHoldSlot(i);
           renderHoldSlotsTable();
           return;
         }
@@ -2311,20 +2311,32 @@
       return targetIdx;
     }
 
+    function clearHoldSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot) return;
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
+      slot.state = "idle";
+      slot.fromToken = null;
+      slot.toToken = null;
+      slot.amount = "0";
+      slot.entryPrice = null;
+      slot.livePrice = null;
+      slot.remainingSec = 0;
+    }
+
     async function stopAndExecuteSlot(idx) {
       const slot = holdSlots[idx];
       if (!slot || slot.state !== "holding") return;
-      if (slot.intervalId) clearInterval(slot.intervalId);
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
       slot.state = "executing";
       renderHoldSlotsTable();
       try {
         const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
-        slot.state = "done";
         logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
       } catch (err) {
-        slot.state = "err";
         logMsg(`[HOLD Slot ${idx + 1}] ${err.shortMessage || err.message || err}`, true);
       } finally {
+        clearHoldSlot(idx);
         renderHoldSlotsTable();
       }
     }
@@ -2335,13 +2347,11 @@
     }
 
     function stopAllHoldTimers() {
-      multiTimerStop = true;
-      holdSlots.forEach(s => {
-        if (s.intervalId) clearInterval(s.intervalId);
-        if (s.state === "holding") s.state = "idle";
-      });
+      multiTimerStop = false;
+      multiTimerPaused = false;
+      holdSlots.forEach((_, i) => clearHoldSlot(i));
       renderHoldSlotsTable();
-      logMsg("[HOLD] Stopped all held timers.");
+      logMsg("[HOLD] Stopped and cleared all timer rows.");
     }
 
     function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
