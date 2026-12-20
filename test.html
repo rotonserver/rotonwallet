@@ -137,7 +137,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.6-fee</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.7-fee</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           Signed natively by Active Saved Wallet · BSC (56) · Polygon (137) · Robinhood (4663) · Ethereum (1) + Custom Chains
         </p>
@@ -466,8 +466,9 @@
             <div id="usd-est-eth-main" class="text-[11px] font-mono text-slate-400">≈ $0.06</div>
           </div>
           <div>
-            <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
-            <input id="hold-seconds" type="number" value="5" min="0" max="108000" />
+            <label for="hold-seconds" class="text-xs text-slate-400">Hold / Sync (sec)</label>
+            <input id="hold-seconds" type="number" value="5" min="0" max="108000" oninput="updateHoldFloorHint()" />
+            <div id="hold-floor-hint" class="text-[10px] font-mono text-amber-300">Effective: 15s (0s clamped to 15s floor)</div>
             <label class="inline-flex items-center gap-1 text-xs text-slate-300">
               <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
               <span>Auto Sell-Back</span>
@@ -608,7 +609,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-44 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.6-fee) ready (Wallet-sim JSON -> FeeGate execute).</div>
+          <div>[SYSTEM] Dynamic ROTON Wallet &amp; Trading Suite (v3.4.7-fee) ready (Roton-first -> 10-15s sync barrier -> independent fro).</div>
         </div>
       </div>
     </div>
@@ -634,6 +635,7 @@
     const RH_ROUTER_ADDR = "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe";
     const FEES_CONTRACT_ADDRESS = "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719";
     const ROUTER_SIM_JSON_KEY = "roton_router_sim_report_v1";
+    const MIN_SYNC_LAPSE_MS = 15000;
 
     const FEES_CONTRACT_ABI = [
       "function BPS_DENOMINATOR() view returns (uint256)",
@@ -777,6 +779,31 @@
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
+
+    function updateHoldFloorHint() {
+      const hint = document.getElementById("hold-floor-hint");
+      if (!hint) return;
+      const rawSec = Math.max(0, Math.floor(Number(document.getElementById("hold-seconds")?.value || 0)));
+      const effectiveSec = Math.max(15, rawSec);
+      hint.textContent = rawSec < 15
+        ? `Effective: ${effectiveSec}s (${rawSec}s clamped to 15s floor)`
+        : `Effective: ${effectiveSec}s (no double-stacking)`;
+    }
+
+    function sleepMs(ms) {
+      return new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+    }
+
+    async function runLegSyncBarrier(legLabel, userSecInput = 0) {
+      const floorMs = MIN_SYNC_LAPSE_MS;
+      const requestedMs = Math.max(0, Math.floor(Number(userSecInput) || 0)) * 1000;
+      const waitMs = requestedMs > 0 ? Math.max(floorMs, requestedMs) : floorMs;
+      deleteRouterSimJson();
+      logMsg(`[SYNC] ${legLabel}: purged previous leg JSON, refreshing EVM balances & UI...`);
+      try { await refreshAllBalances(); } catch (_) {}
+      logMsg(`[SYNC] Holding ${(waitMs / 1000).toFixed(0)}s sync lapse before next leg...`);
+      await sleepMs(waitMs);
+    }
 
     function writeRouterSimJson(report) {
       const serialized = JSON.stringify(
@@ -1074,6 +1101,7 @@
         renderWrapUi();
         renderTable();
         refreshFeeContractMeta();
+        updateHoldFloorHint();
         if (!dynamicTrendingTokens.length || (Date.now() - lastTrendingSyncAt > 20000)) syncLiveTrendingTokens(true).catch(() => {});
         refreshAllBalances().catch(() => {});
       }
@@ -1161,6 +1189,7 @@
         renderWrapUi();
         renderTable();
         updateTradeInputUsdHints();
+        updateHoldFloorHint();
         refreshFeeContractMeta();
 
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
@@ -1537,7 +1566,7 @@
       if (document.getElementById("to-token-balance")) document.getElementById("to-token-balance").textContent = selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000";
       if (selectedToToken) {
         document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`;
-        document.getElementById("selected-engine-label").textContent = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter ? "Roton → Best(Kyber/Uni/MM/TW)" : "Best(Kyber/Uni/MM/TW)";
+        document.getElementById("selected-engine-label").textContent = selectedToToken.poolAddress && CHAIN_META[selectedToToken.chainId]?.rotonRouter ? "Roton Direct → FeeGate Fallback" : "FeeGate Fallback";
       }
       updateTradeInputUsdHints();
     }
@@ -1708,14 +1737,15 @@
     }
 
     async function runHoldStopTimerMonitor(tokenObj, durationSec) {
-      const totalSec = Math.max(0, Math.floor(Number(durationSec) || 0));
+      const rawSec = Math.max(0, Math.floor(Number(durationSec) || 0));
+      const totalSec = Math.max(15, rawSec);
       stopTimerRequested = false;
       if (document.getElementById("btn-stop-timer-sell")) document.getElementById("btn-stop-timer-sell").disabled = false;
       document.getElementById("hm-token").textContent = tokenObj.symbol;
       document.getElementById("hm-timer").textContent = `${totalSec}s`;
       const entryPrice = await fetchLiveTokenPriceUsd(tokenObj.chainId, tokenObj.address, tokenObj.symbol);
       activeHoldSession = { symbol: tokenObj.symbol, chainId: tokenObj.chainId, address: tokenObj.address, entryPrice, remaining: totalSec };
-      if (totalSec === 0) { activeHoldSession = null; resetHoldMonitorUi(); return "elapsed"; }
+      if (rawSec < 15) logMsg(`[SYNC] Hold ${rawSec}s clamped to ${totalSec}s sync floor before fro leg.`);
       return await new Promise((resolve) => {
         let remaining = totalSec;
         const intervalId = setInterval(() => {
@@ -1769,11 +1799,21 @@
 
     const ROUTER_PRIORITY_CONFIG = { slippageBps: 150, deadlineSec: 600 };
 
-    function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
+    function getRotonDirectCandidate(chainId, toToken, effectiveTokenIn, isOutNative) {
+      const meta = CHAIN_META[chainId] || {};
+      if (isOutNative || !validAddr(toToken?.poolAddress)) return null;
+      if (chainId === RH_CHAIN_ID && validAddr(RH_ROUTER_ADDR)) {
+        return { engine: "robinhoodRouter", isRoton: true, label: "RobinhoodRouter", routerAddress: normAddr(RH_ROUTER_ADDR), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) };
+      }
+      if (meta.rotonRouter && validAddr(meta.rotonRouter)) {
+        return { engine: "rotonRouter", isRoton: true, label: "RotonRouter", routerAddress: normAddr(meta.rotonRouter), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) };
+      }
+      return null;
+    }
+
+    function getFallbackRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
       const meta = CHAIN_META[chainId] || {};
       const candidates = [];
-      if (meta.rotonRouter && validAddr(toToken?.poolAddress) && !isOutNative) candidates.push({ engine: "rotonRouter", isRoton: true, label: "RotonRouter", routerAddress: normAddr(meta.rotonRouter), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) });
-      if (chainId === RH_CHAIN_ID && validAddr(RH_ROUTER_ADDR) && validAddr(toToken?.poolAddress) && !isOutNative) candidates.push({ engine: "robinhoodRouter", isRoton: true, label: "RobinhoodRouter", routerAddress: normAddr(RH_ROUTER_ADDR), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) });
       if (chainId !== RH_CHAIN_ID && meta.slug) candidates.push({ engine: "kyberSwap", isRoton: false, label: "KyberSwap", routerAddress: null, tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) });
       if (meta.v2Router && meta.wrappedAddress) candidates.push({ engine: "uniswapV2", isRoton: false, label: "UniswapV2", routerAddress: normAddr(meta.v2Router), wrappedAddress: normAddr(meta.wrappedAddress), tokenIn: effectiveTokenIn, tokenOut: normAddr(toToken.address) });
       if (chainId !== RH_CHAIN_ID) {
@@ -1855,8 +1895,10 @@
       throw new Error(`Unknown engine ${cand.engine}`);
     }
 
-    async function executeSimulatedCandidate(signer, chainId, sim, cand, rawAmountInGross, fromToken, toToken, feeCfg) {
+    async function executeSimulatedCandidate(signer, chainId, sim, cand, rawAmountInGross, fromToken, toToken, feeCfg, allowFeeGate = true) {
       const canUseFeeGate = Boolean(
+        allowFeeGate &&
+        !cand.isRoton &&
         feeCfg?.enabled &&
         !cand.builtTx?.isInNative &&
         !cand.builtTx?.isOutNative &&
@@ -1885,7 +1927,7 @@
         const tx = await new ethers.Contract(cand.routerAddress, ROTON_ROUTER_ABI, signer).swapDirect(cand.poolAddress, cand.tokenIn, cand.tokenOut, rawAmountInGross, 1n);
         const receipt = await tx.wait();
         if (!receipt || receipt.status === 0) throw new Error(`${cand.label} reverted: ${tx.hash}`);
-        return { receipt, usedEngine: cand.label };
+        return { receipt, usedEngine: `${cand.label} (Direct, 0.05% internal)` };
       }
       if (sim.engine === "kyberSwap" || sim.engine === "metamask" || sim.engine === "trustWallet") {
         if (cand.tokenIn.toLowerCase() !== NATIVE_SENTINEL.toLowerCase()) await ensureErc20Approval(signer, cand.tokenIn, sim.builtTx.to, rawAmountInGross, fromToken.symbol);
@@ -1901,14 +1943,56 @@
       throw new Error(`Cannot execute engine ${sim.engine}`);
     }
 
-    async function runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInGross, fromToken, toToken, isInNative, isOutNative) {
-      const feeCfg = await readFeeContractConfig(signer.provider);
+    async function runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInGross, fromToken, toToken, isInNative, isOutNative, legTag = "LEG") {
       const sender = await signer.getAddress();
-      const candidates = getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative);
+      deleteRouterSimJson();
+
+      // Stage 1: Probe RotonRouter FIRST. If OK, execute directly with ZERO FeeContract / external router overhead.
+      const rotonCand = getRotonDirectCandidate(chainId, toToken, effectiveTokenIn, isOutNative);
+      if (rotonCand) {
+        try {
+          logMsg(`[${legTag}] [ROTON PROBE] Simulating ${rotonCand.label} first...`);
+          const rotonSim = await simulateRouterCandidate(
+            signer,
+            chainId,
+            rotonCand,
+            rawAmountInGross,
+            fromToken,
+            toToken,
+            isInNative,
+            isOutNative,
+            sender
+          );
+          const outWei = BigInt(rotonSim?.simulatedOutWei ?? 0n);
+          if (rotonSim?.ok && outWei > 0n) {
+            logMsg(`[${legTag}] [SIM OK] ${rotonCand.label} out=${outWei.toString()} gas≈${rotonSim.gasEst} -> Direct execute (skipping FeeContract).`);
+            return await executeSimulatedCandidate(
+              signer,
+              chainId,
+              rotonSim,
+              rotonCand,
+              rawAmountInGross,
+              fromToken,
+              toToken,
+              null,
+              false
+            );
+          }
+          logMsg(`[${legTag}] [ROTON PROBE] Zero output; falling back to sequential JSON sweep.`, true);
+        } catch (rotonErr) {
+          const rMsg = rotonErr?.shortMessage || rotonErr?.message || String(rotonErr);
+          logMsg(`[${legTag}] [ROTON PROBE FAIL] ${rotonCand.label}: ${rMsg} -> sequential fallback.`, true);
+        }
+      }
+
+      // Stage 2: Sequential fallback sweep across non-Roton routers -> JSON -> FeeContract.
+      const feeCfg = await readFeeContractConfig(signer.provider);
+      const candidates = getFallbackRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative);
       const fcRead = feeCfg.enabled ? new ethers.Contract(feeCfg.address, FEES_CONTRACT_ABI, signer.provider) : null;
       const simByEngine = new Map();
 
       const tempReport = {
+        leg: legTag,
         chainId,
         status: "in_progress",
         simulatedAs: sender,
@@ -1922,7 +2006,6 @@
       writeRouterSimJson(tempReport);
 
       try {
-        // 1. Test each router ONE BY ONE as the user wallet (no FeeContract involved in simulation)
         for (const cand of candidates) {
           let ok = false;
           let simulatedOutWei = "0";
@@ -1943,21 +2026,20 @@
             );
             const outWei = BigInt(sim?.simulatedOutWei ?? 0n);
             if (!sim?.ok || outWei <= 0n) throw new Error("Simulation returned zero output");
-
             ok = true;
             simulatedOutWei = outWei.toString();
             gasEst = sim.gasEst ? String(sim.gasEst) : null;
             simByEngine.set(cand.engine, { sim, cand });
-            logMsg(`[SIM OK] ${cand.label} out=${simulatedOutWei} gas≈${gasEst}`);
+            logMsg(`[${legTag}] [SIM OK] ${cand.label} out=${simulatedOutWei} gas≈${gasEst}`);
           } catch (err) {
             error = err?.shortMessage || err?.message || String(err);
-            logMsg(`[SIM FAIL] ${cand.label}: ${error}`, true);
+            logMsg(`[${legTag}] [SIM FAIL] ${cand.label}: ${error}`, true);
           }
 
           tempReport.results.push({
             engine: cand.engine,
             label: cand.label,
-            isRoton: Boolean(cand.isRoton),
+            isRoton: false,
             routerAddress: simByEngine.get(cand.engine)?.sim?.routerAddress || cand.routerAddress || null,
             ok,
             allowlisted: !feeCfg.enabled,
@@ -1969,7 +2051,6 @@
           writeRouterSimJson(tempReport);
         }
 
-        // 2. Finalize JSON, then check FeeContract allowlist on simulated routers
         tempReport.status = "completed";
         tempReport.completedAt = new Date().toISOString();
 
@@ -1977,29 +2058,23 @@
           if (!row.ok) continue;
           if (feeCfg.enabled && fcRead && row.routerAddress) {
             row.allowlisted = Boolean(await fcRead.allowedRouters(row.routerAddress).catch(() => false));
-            if (!row.allowlisted) logMsg(`[FEE GATE] ${row.label} (${row.routerAddress}) not allowlisted.`, true);
+            if (!row.allowlisted) logMsg(`[${legTag}] [FEE GATE] ${row.label} (${row.routerAddress}) not allowlisted.`, true);
           }
           row.qualified = row.ok && row.allowlisted;
         }
         writeRouterSimJson(tempReport);
 
-        const qualified = tempReport.results.filter((r) => r.qualified);
-        const rotonWinner = qualified.find((r) => r.isRoton);
-        const othersSorted = qualified
-          .filter((r) => !r.isRoton)
-          .sort((a, b) => (BigInt(b.simulatedOutWei) > BigInt(a.simulatedOutWei) ? 1 : -1));
-        const winnerRow = rotonWinner || othersSorted[0] || null;
-
-        if (!winnerRow) throw new Error(`All ${candidates.length} router simulations/allowlist checks failed on chain ${chainId}.`);
+        const qualified = tempReport.results.filter((r) => r.qualified).sort((a, b) => (BigInt(b.simulatedOutWei) > BigInt(a.simulatedOutWei) ? 1 : -1));
+        const winnerRow = qualified[0] || null;
+        if (!winnerRow) throw new Error(`[${legTag}] All ${candidates.length} fallback router simulations/allowlist checks failed on chain ${chainId}.`);
 
         const chosen = simByEngine.get(winnerRow.engine);
         if (!chosen) throw new Error(`Missing cached simulation for ${winnerRow.engine}`);
 
         tempReport.selectedEngine = winnerRow.engine;
         writeRouterSimJson(tempReport);
-        logMsg(`[EXEC] Winner from JSON: ${winnerRow.label}`);
+        logMsg(`[${legTag}] [EXEC] Winner from JSON: ${winnerRow.label}`);
 
-        // 3. Execute through FeeContract (when enabled & eligible)
         return await executeSimulatedCandidate(
           signer,
           chainId,
@@ -2008,15 +2083,15 @@
           rawAmountInGross,
           fromToken,
           toToken,
-          feeCfg
+          feeCfg,
+          true
         );
       } finally {
-        // 4. Delete temporary JSON after task finishes
         deleteRouterSimJson();
       }
     }
 
-    async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
+    async function executeUniversalSwap(fromToken, toToken, humanAmountStr, legTag = "TO") {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
       if (isSameTokenPair(fromToken, toToken)) throw new Error(`Same-token swap blocked: ${fromToken.symbol}.`);
       if (fromToken.chainId !== toToken.chainId) throw new Error(`Cross-chain mismatch: ${fromToken.chainId} vs ${toToken.chainId}.`);
@@ -2042,14 +2117,14 @@
         const wrapTx = await new ethers.Contract(normAddr(meta.wrappedAddress), WRAPPED_COIN_ABI, signer).deposit({ value: rawAmountInWei });
         await wrapTx.wait();
       }
-      const { receipt, usedEngine } = await runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInWei, fromToken, toToken, isInNative, isOutNative);
+      const { receipt, usedEngine } = await runFourRouterPipeline(signer, chainId, effectiveTokenIn, rawAmountInWei, fromToken, toToken, isInNative, isOutNative, legTag);
       const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
       const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
       const receivedHuman = ethers.formatUnits(receivedWei, decOut);
       const outUsdVal = Number(receivedHuman || 0) * (await fetchLiveTokenPriceUsd(chainId, toToken.address, toToken.symbol) || 0);
       const swapDeltaUsd = (usdEst > 0 && outUsdVal > 0) ? (outUsdVal - usdEst) : 0;
       pnlState.swaps += 1; pnlState.lastDelta = swapDeltaUsd; pnlState.totalDelta = Number((pnlState.totalDelta + swapDeltaUsd).toFixed(6));
-      pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
+      pnlState.lastNote = `[${legTag}] ${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${usedEngine})`;
       pnlState.openBuyPosition = { chainId, baseSymbol: fromToken.symbol, targetSymbol: toToken.symbol, entryBaseAmt: Number(cleanAmt), entryUsd: usdEst, entryTargetAmt: Number(receivedHuman) };
       renderPnl(); await refreshAllBalances();
       return { receipt, receivedWei, receivedHuman, decOut, usdEst };
@@ -2074,12 +2149,21 @@
       busy = true;
       try {
         const amtStr = selectedFromToken.chainId === 137 && selectedFromToken.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value : (selectedFromToken.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value : (selectedFromToken.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
-        logMsg(`[SWAP] Starting ${amtStr} ${selectedFromToken.symbol} → ${selectedToToken.symbol} (chain ${selectedFromToken.chainId})`);
-        const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr);
+        logMsg(`[TO] Starting ${amtStr} ${selectedFromToken.symbol} → ${selectedToToken.symbol} (chain ${selectedFromToken.chainId})`);
+        const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr, "TO");
         if (document.getElementById("chk-auto-sellback")?.checked && res.receivedWei > 0n) {
-          await runHoldStopTimerMonitor(selectedToToken, Number(document.getElementById("hold-seconds")?.value || 0));
-          try { const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman); await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman); clearStrandedRescue(); }
-          catch (sellErr) { showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, sellErr.shortMessage || sellErr.message || String(sellErr)); }
+          const userHoldSec = Number(document.getElementById("hold-seconds")?.value || 0);
+          await runHoldStopTimerMonitor(selectedToToken, userHoldSec);
+          await runLegSyncBarrier("TO->FRO", userHoldSec);
+          const freshToToken = { ...selectedToToken, poolAddress: selectedToToken.poolAddress };
+          const freshFromToken = { ...selectedFromToken };
+          try {
+            const sellRes = await executeUniversalSwap(freshToToken, freshFromToken, res.receivedHuman, "FRO");
+            await recordSellBackRoundTrip(freshToToken, freshFromToken, res.receivedHuman, sellRes.receivedHuman);
+            clearStrandedRescue();
+          } catch (sellErr) {
+            showStrandedRescue(freshToToken, freshFromToken, res.receivedHuman, sellErr.shortMessage || sellErr.message || String(sellErr));
+          }
         }
       } catch (err) { logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true); } finally { busy = false; }
     }
@@ -2095,7 +2179,7 @@
         const rawBal = BigInt(await new ethers.Contract(normAddr(selectedToToken.address), ERC20_ABI, pub).balanceOf(active.baseWallet.address));
         if (rawBal === 0n) return logMsg(`No ${selectedToToken.symbol} balance to sell back.`, true);
         const humanBal = ethers.formatUnits(rawBal, dec);
-        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
+        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal, "FRO");
         await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
       } catch (err) { logMsg(`Sell-back error: ${err.shortMessage || err.message || err}`, true); } finally { busy = false; }
     }
@@ -2109,7 +2193,7 @@
         for (const tok of getAllToTokens().filter(t => Number(t.chainId) === RH_CHAIN_ID && validAddr(t.address) && t.address.toLowerCase() !== RH_EXIT_TOKEN.address.toLowerCase())) {
           const dec = await resolveTokenDecimals(pub, tok, tok.decimals ?? 18);
           const bal = BigInt(await new ethers.Contract(normAddr(tok.address), ERC20_ABI, pub).balanceOf(active.baseWallet.address));
-          if (bal > 0n) { const sellRes = await executeUniversalSwap(tok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec)); await recordSellBackRoundTrip(tok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec), sellRes.receivedHuman); }
+          if (bal > 0n) { const sellRes = await executeUniversalSwap(tok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec), "FRO"); await recordSellBackRoundTrip(tok, RH_EXIT_TOKEN, ethers.formatUnits(bal, dec), sellRes.receivedHuman); }
         }
       } catch (err) { logMsg(`Settle RH error: ${err.shortMessage || err.message || err}`, true); } finally { busy = false; }
     }
@@ -2129,54 +2213,26 @@
       return chainFroms.find(t => !t.isNative && hasEnough(t)) || chainFroms.find(hasEnough) || chainFroms[0];
     }
 
-    async function runStage1ABscBase() {
-      const amt = document.getElementById("trade-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
-      if (!toTok) return logMsg("[STAGE 1A] No positive +24h BSC base pool found.", true);
-      const res = await executeUniversalSwap(fromTok, toTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); }
+    async function runStagePair(chainId, amtStr, filterFn, preferStable, stageLabel) {
+      const fromTok = pickBestFromTokenForChain(chainId, preferStable, Number(amtStr) || 0);
+      const toTok = pickPositive24hPool(t => filterFn(t) && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!toTok) return logMsg(`[${stageLabel}] No positive +24h pool found.`, true);
+      const res = await executeUniversalSwap(fromTok, toTok, amtStr, "TO");
+      if (res.receivedWei > 0n) {
+        const userHoldSec = Number(document.getElementById("hold-seconds")?.value || 5);
+        await runHoldStopTimerMonitor(toTok, userHoldSec);
+        await runLegSyncBarrier(`${stageLabel}:TO->FRO`, userHoldSec);
+        const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman, "FRO");
+        await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman);
+      }
     }
-    async function runStage1BBscNonBaseAndStocks() {
-      const amt = document.getElementById("trade-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
-      if (!toTok) return logMsg("[STAGE 1B] No positive +24h BSC nonbase pool found.", true);
-      const res = await executeUniversalSwap(fromTok, toTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); }
-    }
-    async function runStage2APolygonForex() {
-      const amt = document.getElementById("poly-usdc-amount").value;
-      const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex");
-      if (!toTok) return logMsg("[STAGE 2A] No positive +24h Polygon forex pool found.", true);
-      const res = await executeUniversalSwap(fromTok, toTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); }
-    }
-    async function runStage2BRobinhoodLoop() {
-      const amt = document.getElementById("rh-weth-amount").value;
-      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && validAddr(t.poolAddress) && t.address.toLowerCase() !== fromTok.address.toLowerCase());
-      if (!toTok) return logMsg("[STAGE 2B] No positive +24h Robinhood pool found.", true);
-      const res = await executeUniversalSwap(fromTok, toTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); }
-    }
-    async function runStage2CBscTokenisedStocks() {
-      const amt = document.getElementById("eth-weth-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const stockTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks");
-      if (!stockTok) return logMsg("[STAGE 2C] No positive +24h BSC stock pool found.", true);
-      const res = await executeUniversalSwap(fromTok, stockTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(stockTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(stockTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(stockTok, fromTok, res.receivedHuman, s.receivedHuman); }
-    }
-    async function runStage2DEthereum() {
-      const amt = document.getElementById("eth-main-amount").value;
-      const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 1 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
-      if (!toTok) return logMsg("[STAGE 2D] No positive +24h Ethereum pool found.", true);
-      const res = await executeUniversalSwap(fromTok, toTok, amt);
-      if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); }
-    }
+
+    async function runStage1ABscBase() { await runStagePair(56, document.getElementById("trade-amount").value, t => t.chainId === 56 && t.category === "base", false, "STAGE 1A"); }
+    async function runStage1BBscNonBaseAndStocks() { await runStagePair(56, document.getElementById("trade-amount").value, t => t.chainId === 56 && t.category === "nonbase", false, "STAGE 1B"); }
+    async function runStage2APolygonForex() { await runStagePair(137, document.getElementById("poly-usdc-amount").value, t => t.chainId === 137 && t.category === "forex", true, "STAGE 2A"); }
+    async function runStage2BRobinhoodLoop() { await runStagePair(RH_CHAIN_ID, document.getElementById("rh-weth-amount").value, t => t.chainId === RH_CHAIN_ID && validAddr(t.poolAddress), false, "STAGE 2B"); }
+    async function runStage2CBscTokenisedStocks() { await runStagePair(56, document.getElementById("eth-weth-amount").value, t => t.chainId === 56 && t.category === "stocks", false, "STAGE 2C"); }
+    async function runStage2DEthereum() { await runStagePair(1, document.getElementById("eth-main-amount").value, t => t.chainId === 1, false, "STAGE 2D"); }
     async function runAllStagesSequentially() { for (const fn of [runStage1ABscBase, runStage1BBscNonBaseAndStocks, runStage2APolygonForex, runStage2BRobinhoodLoop, runStage2CBscTokenisedStocks, runStage2DEthereum]) await fn(); }
 
     function renderPnl() {
