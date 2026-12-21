@@ -413,7 +413,7 @@
           <div class="flex flex-wrap gap-2 items-center">
             <label class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
               <input id="chk-use-fee-executor" type="checkbox" checked class="!w-auto !m-0" />
-              <span>Use FeeExecutor (BSC)</span>
+              <span>Use FeeExecutor (All Chains)</span>
             </label>
             <label class="inline-flex items-center gap-1.5 text-xs font-mono text-amber-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
               <input id="chk-fee-gate" type="checkbox" class="!w-auto !m-0" />
@@ -2139,6 +2139,8 @@
       if (isInNative) tx = await v2.swapExactETHForTokensSupportingFeeOnTransferTokens(1n, path, sender, deadline, { value: rawAmountInWei });
       else if (isOutNative) { await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn); tx = await v2.swapExactTokensForETHSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline); }
       else { await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn); tx = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline); }
+      logMsg(`[TX-SENT] V2 fallback tx: ${tx.hash}`);
+      recordTxHash(chainId, tx.hash, `${symbolIn}->${symbolOut} (UniswapV2 fallback)`);
       const receipt = await tx.wait();
       if (!receipt || receipt.status === 0) throw new Error(`V2 fallback reverted: ${tx.hash}`);
       return { receipt, usedEngine: "UniswapV2" };
@@ -2167,9 +2169,10 @@
         const balBefore = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
-        if (chainId === 56 && meta?.v2Router) {
+        if (ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router) {
+          const feeLabel = chainId === 56 ? "RotonFeeExecutor+PancakeV2" : `RotonFeeExecutor+UniswapV2`;
           try {
-            await enforceFeeContractGate(pub, chainId, meta.v2Router, "RotonFeeExecutor+PancakeV2");
+            await enforceFeeContractGate(pub, chainId, meta.v2Router, feeLabel);
             execRes = await executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei);
           } catch (feeErr) {
             logMsg(`[FEE-FALLBACK] ${feeErr.shortMessage || feeErr.message || feeErr}`, true);
@@ -2177,13 +2180,18 @@
         }
 
         if (!execRes) {
+          let simIsInNative = isInNative;
           const effectiveIn = isInNative && chainId === RH_CHAIN_ID && meta?.wrappedAddress ? normAddr(meta.wrappedAddress) : normAddr(fromToken.address);
           if (isInNative && chainId === RH_CHAIN_ID && meta?.wrappedAddress) {
             const wEth = new ethers.Contract(normAddr(meta.wrappedAddress), WRAPPED_COIN_ABI, signer);
             const wrapTx = await wEth.deposit({ value: rawAmountInWei });
-            await wrapTx.wait();
+            logMsg(`[RH-WRAP] deposit tx: ${wrapTx.hash}`);
+            recordTxHash(chainId, wrapTx.hash, "Robinhood WETH wrap");
+            const wrapRec = await wrapTx.wait();
+            if (!wrapRec || wrapRec.status === 0) throw new Error(`Robinhood WETH wrap reverted: ${wrapTx.hash}`);
+            simIsInNative = false;
           }
-          const { winner } = await runSevenRouterSimulation(signer, chainId, effectiveIn, rawAmountInWei, toToken, isInNative, isOutNative);
+          const { winner } = await runSevenRouterSimulation(signer, chainId, effectiveIn, rawAmountInWei, toToken, simIsInNative, isOutNative);
           if (!winner) throw new Error(`All router simulations failed on chain ${chainId}.`);
           await enforceFeeContractGate(pub, chainId, winner.sim.routerAddress, winner.cand.label);
 
@@ -2191,12 +2199,18 @@
             await ensureErc20Approval(signer, effectiveIn, winner.sim.routerAddress, rawAmountInWei, fromToken.symbol);
             const router = new ethers.Contract(winner.sim.routerAddress, ROTON_ROUTER_ABI, signer);
             const tx = await router.swapDirect(winner.cand.poolAddress, effectiveIn, normAddr(toToken.address), rawAmountInWei, 1n);
+            logMsg(`[TX-SENT] ${winner.cand.label} swapDirect: ${tx.hash}`);
+            recordTxHash(chainId, tx.hash, `${fromToken.symbol}->${toToken.symbol} (${winner.cand.label})`);
             const receipt = await tx.wait();
+            if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} swap reverted: ${tx.hash}`);
             execRes = { receipt, usedEngine: winner.cand.label };
           } else if (winner.sim.builtTx?.to) {
-            if (!isInNative) await ensureErc20Approval(signer, effectiveIn, winner.sim.builtTx.to, rawAmountInWei, fromToken.symbol);
+            if (!simIsInNative) await ensureErc20Approval(signer, effectiveIn, winner.sim.builtTx.to, rawAmountInWei, fromToken.symbol);
             const tx = await signer.sendTransaction(winner.sim.builtTx);
+            logMsg(`[TX-SENT] ${winner.cand.label} tx: ${tx.hash}`);
+            recordTxHash(chainId, tx.hash, `${fromToken.symbol}->${toToken.symbol} (${winner.cand.label})`);
             const receipt = await tx.wait();
+            if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} tx reverted: ${tx.hash}`);
             execRes = { receipt, usedEngine: winner.cand.label };
           } else {
             execRes = await executeUniswapV2Fallback(signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol);
@@ -2797,5 +2811,6 @@
       await initApp();
     });
   </script>
+  <script data-goatcounter="https://roton.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
