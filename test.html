@@ -2919,6 +2919,17 @@
     }
 
     async function initApp() {
+
+      
+      window.addEventListener("error", (e) => {
+  logMsg(`[UNCAUGHT ERR] ${e.message || e.error || "unknown"}`, true);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  const r = e.reason?.shortMessage || e.reason?.message || String(e.reason || "rejected");
+  logMsg(`[UNCAUGHT PROMISE] ${r}`, true);
+});
+
+      
       try {
         if (typeof ethers === "undefined") { setStatus("Error: ethers.js failed to load."); return; }
         for (const [id, key] of [["gemini-api-key", STORAGE_GEMINI_KEY], ["ks-api-key", STORAGE_KS_KEY], ["mm-api-key", STORAGE_MM_KEY], ["bungee-api-key", STORAGE_BUNGEE_KEY]]) {
