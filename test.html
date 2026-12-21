@@ -1823,19 +1823,33 @@
     }
 
     async function executeWrappedViaFeeExecutor(signer, chainId, fromToken, toToken, rawAmountInWei, routerAddress, engineLabel = "Router", builtTx = null) {
-      if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
       const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
+      if (document.getElementById("chk-use-fee-executor")?.checked === false) {
+        logMsg(`[CHAIN ${chainId} FEE-SKIP] chk-use-fee-executor is unchecked.`);
+        return null;
+      }
       const meta = CHAIN_META[chainId];
-      if (!executorAddr || !validAddr(executorAddr)) return null;
+      if (!executorAddr || !validAddr(executorAddr)) {
+        logMsg(`[CHAIN ${chainId} FEE-SKIP] No FeeExecutor address configured.`);
+        return null;
+      }
 
       const executor = new ethers.Contract(normAddr(executorAddr), ROTON_FEE_EXECUTOR_ABI, signer);
       const targetRouter = validAddr(routerAddress) ? normAddr(routerAddress) : (meta?.v2Router ? normAddr(meta.v2Router) : null);
-      if (!targetRouter) return null;
+      if (!targetRouter) {
+        logMsg(`[CHAIN ${chainId} FEE-SKIP] No target router for FeeExecutor ${executorAddr.slice(0, 8)}...`);
+        return null;
+      }
 
       let allowed = false;
-      try { allowed = Boolean(await executor.allowedRouters(targetRouter)); } catch (_) { return null; }
+      try {
+        allowed = Boolean(await executor.allowedRouters(targetRouter));
+      } catch (allowErr) {
+        logMsg(`[CHAIN ${chainId} FEE-SKIP] allowedRouters() read failed on ${executorAddr.slice(0, 8)}...: ${allowErr.shortMessage || allowErr.message || allowErr}`, true);
+        return null;
+      }
       if (!allowed) {
-        logMsg(`[FEE-SKIP] ${engineLabel} (${targetRouter.slice(0, 8)}...) not allowlisted on FeeExecutor (${chainId}).`);
+        logMsg(`[CHAIN ${chainId} FEE-SKIP] ${engineLabel} (${targetRouter.slice(0, 8)}...) not allowlisted on FeeExecutor ${executorAddr.slice(0, 8)}...`);
         return null;
       }
 
@@ -2064,8 +2078,13 @@
         }
 
         // Single-chain simulation only (no cross-chain simulation)
-        const { winner } = await runSevenRouterSimulation(signer, chainId, effectiveIn, rawAmountInWei, toToken, isInNative, isOutNative);
-        if (!winner) throw new Error(`All router simulations failed on chain ${chainId}.`);
+        const { winner, results } = await runSevenRouterSimulation(signer, chainId, effectiveIn, rawAmountInWei, toToken, isInNative, isOutNative);
+        if (!winner) {
+          const reasons = (results || []).map(r => `${r.cand.label}: ${r.error || "failed"}`).join(" | ");
+          logMsg(`[CHAIN ${chainId} SIM-SUMMARY] ${reasons}`, true);
+          throw new Error(`All router simulations failed on chain ${chainId}.`);
+        }
+        logMsg(`[CHAIN ${chainId} SIM-WINNER] ${winner.cand.label} (${winner.sim.routerAddress || "n/a"}) out=${winner.sim.simulatedOutWei}`);
 
         let execRes = null;
         const isRotonWinner = Boolean(winner.cand?.isRoton || winner.engine === "rotonRouter" || winner.engine === "robinhoodRouter");
@@ -2123,15 +2142,19 @@
 
     // Isolated per-chain swap functions (no cross-chain simulation)
     async function executeSwapOnBsc(fromToken, toToken, humanAmountStr) {
+      logMsg(`[BSC 56] ${fromToken.symbol} -> ${toToken.symbol} (${humanAmountStr}) via FeeExecutor ${ROTON_FEE_EXECUTOR_ADDRS[56].slice(0, 8)}...`);
       return await executeChainSwapCore(56, fromToken, toToken, humanAmountStr);
     }
     async function executeSwapOnPolygon(fromToken, toToken, humanAmountStr) {
+      logMsg(`[POLYGON 137] ${fromToken.symbol} -> ${toToken.symbol} (${humanAmountStr}) via FeeExecutor ${ROTON_FEE_EXECUTOR_ADDRS[137].slice(0, 8)}...`);
       return await executeChainSwapCore(137, fromToken, toToken, humanAmountStr);
     }
     async function executeSwapOnRobinhood(fromToken, toToken, humanAmountStr) {
+      logMsg(`[ROBINHOOD 4663] ${fromToken.symbol} -> ${toToken.symbol} (${humanAmountStr}) via FeeExecutor ${ROTON_FEE_EXECUTOR_ADDRS[4663].slice(0, 8)}...`);
       return await executeChainSwapCore(4663, fromToken, toToken, humanAmountStr);
     }
     async function executeSwapOnEthereum(fromToken, toToken, humanAmountStr) {
+      logMsg(`[ETHEREUM 1] ${fromToken.symbol} -> ${toToken.symbol} (${humanAmountStr}) via FeeExecutor ${ROTON_FEE_EXECUTOR_ADDRS[1].slice(0, 8)}...`);
       return await executeChainSwapCore(1, fromToken, toToken, humanAmountStr);
     }
 
