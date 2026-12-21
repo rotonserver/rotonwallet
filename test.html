@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_3 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_4 (Merged)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_3 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_4 Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -597,14 +597,19 @@
               Leg Δ$ Sum: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> ·
               Active Tx Slots: <strong id="active-tx-slots">0 / 4</strong>
             </span>
-            <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="selectAllConsoleLog()">Select All Log</button>
+              <button type="button" class="ui-btn ui-btn-emerald text-xs py-1 px-2.5" onclick="copyConsoleLog()">Copy Log</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="clearConsoleLog()">Clear Log</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="resetPnl()">Reset P&amp;L</button>
+            </div>
           </div>
           <div class="text-slate-300">
             Round-Trip P&amp;L: <strong id="pnl-roundtrip-summary" class="text-sky-300">No round-trip yet</strong> ·
             Last Action: <span id="pnl-last-note" class="text-slate-400">No trades yet</span>
           </div>
         </div>
-        <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800">
+        <div id="console-log" tabindex="0" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800 select-text" style="-webkit-user-select:text; user-select:text;">
           <div>[SYSTEM] ROTON Merged v3.4.8 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
         </div>
       </div>
@@ -1674,20 +1679,32 @@
       } catch (err) { logMsg(`Wrap/Unwrap failed: ${err.shortMessage || err.message || err}`, true); }
     }
 
+    const gtDeadSlugs = new Set();
+    const gtWorkingSlugByChain = new Map();
+
     async function fetchGeckoTerminalPoolsForChain(chainId, gtNetworkSlugs, seenAddrs, maxPools = 15) {
       const found = [];
       const gtHeaders = { Accept: "application/json;version=20230302" };
+      const cachedSlug = gtWorkingSlugByChain.get(chainId);
+      const slugsToTry = cachedSlug
+        ? [cachedSlug, ...gtNetworkSlugs.filter(s => s !== cachedSlug)]
+        : gtNetworkSlugs;
 
-      for (const slug of gtNetworkSlugs) {
+      for (const slug of slugsToTry) {
+        const slugKey = `${chainId}:${slug}`;
+        if (gtDeadSlugs.has(slugKey)) continue;
+        let anyOk = false;
         for (const endpoint of ["trending_pools", "pools"]) {
           if (found.length >= maxPools) break;
           try {
             const res = await fetchWithTimeout(
               `${GT_PUBLIC_BASE}/networks/${slug}/${endpoint}?page=1`,
               { headers: gtHeaders },
-              6000
+              4500
             );
             if (!res.ok) continue;
+            anyOk = true;
+            gtWorkingSlugByChain.set(chainId, slug);
             const json = await res.json();
             const pools = Array.isArray(json?.data) ? json.data : [];
 
@@ -1726,9 +1743,13 @@
               });
             }
           } catch (err) {
-            logMsg(`[GT ${slug}/${endpoint}] ${err.message || err}`, true);
+            const msg = String(err?.message || err || "");
+            if (!/abort|NetworkError|Failed to fetch/i.test(msg)) {
+              logMsg(`[GT ${slug}/${endpoint}] ${msg}`, true);
+            }
           }
         }
+        if (!anyOk) gtDeadSlugs.add(slugKey);
         if (found.length > 0) break;
       }
       return found;
@@ -2620,6 +2641,64 @@
       document.getElementById("pnl-last-note").textContent = pnlState.lastNote;
       document.getElementById("pnl-roundtrip-summary").textContent = pnlState.roundTripsCompleted > 0 ? `#${pnlState.roundTripsCompleted}: ${pnlState.lastRoundTripSummary}` : "No round-trip yet";
     }
+
+    function getConsoleLogText() {
+      const box = document.getElementById("console-log");
+      if (!box) return "";
+      return Array.from(box.children).map(el => el.textContent || "").join("\n").trim() || (box.innerText || "").trim();
+    }
+
+    function selectAllConsoleLog() {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        const sel = window.getSelection();
+        if (sel) {
+          sel.removeAllRanges();
+          sel.addRange(range);
+        }
+        box.focus();
+        setStatus("Log selected. Tap Copy Log (or Ctrl/Cmd+C).");
+      } catch (_) {}
+    }
+
+    async function copyConsoleLog() {
+      const text = getConsoleLogText();
+      if (!text) { setStatus("Log is empty."); return; }
+      selectAllConsoleLog();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          setStatus(`Copied ${text.split("\n").length} log lines to clipboard.`);
+          return;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        const ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        setStatus(ok ? `Copied ${text.split("\n").length} log lines to clipboard.` : "Log selected — use browser Copy.");
+      } catch (_) {
+        setStatus("Log selected — use browser Copy.");
+      }
+    }
+
+    function clearConsoleLog() {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      box.innerHTML = "<div>[SYSTEM] Log cleared.</div>";
+      setStatus("Console log cleared.");
+    }
+
     function resetPnl() { Object.assign(pnlState, { swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0, lastNote: "Reset", roundTripsCompleted: 0, lastRoundTripSummary: "No round-trip yet", openBuyPosition: null }); renderPnl(); }
 
     function toggleGeminiPanel() { const p = document.getElementById("gemini-ai-panel"); const hidden = p.style.display === "none"; p.style.display = hidden ? "block" : "none"; document.getElementById("tab-ai-btn").className = hidden ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary"; }
