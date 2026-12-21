@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_4 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_5 (Merged)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_4 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -600,6 +600,7 @@
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="selectAllConsoleLog()">Select All Log</button>
               <button type="button" class="ui-btn ui-btn-emerald text-xs py-1 px-2.5" onclick="copyConsoleLog()">Copy Log</button>
+              <button type="button" class="ui-btn text-xs py-1 px-2.5" onclick="openSubmitTxToBing()">Submit Tx to Bing</button>
               <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="clearConsoleLog()">Clear Log</button>
               <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="resetPnl()">Reset P&amp;L</button>
             </div>
@@ -1978,7 +1979,7 @@
       if (isInNative) {
         const swapData = iface.encodeFunctionData("swapExactETHForTokensSupportingFeeOnTransferTokens", [1n, [wAddr, normAddr(toToken.address)], executorAddr, deadline]);
         const tx = await executor.executeNativeSwap(routerAddr, normAddr(toToken.address), 1n, swapData, { value: rawAmountInWei });
-        logMsg(`[FEE-EXECUTOR] executeNativeSwap tx: ${tx.hash}`);
+        logMsg(`[FEE-EXECUTOR] executeNativeSwap tx: ${tx.hash}`); recordTxHash(chainId, tx.hash, "FeeExecutor native swap");
         const receipt = await tx.wait();
         if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor native swap reverted: ${tx.hash}`);
         return { receipt, usedEngine: "RotonFeeExecutor+PancakeV2" };
@@ -1992,7 +1993,7 @@
         ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline])
         : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline]);
       const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, 1n, swapData);
-      logMsg(`[FEE-EXECUTOR] executeTokenSwap tx: ${tx.hash}`);
+      logMsg(`[FEE-EXECUTOR] executeTokenSwap tx: ${tx.hash}`); recordTxHash(chainId, tx.hash, "FeeExecutor token swap");
       const receipt = await tx.wait();
       if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor token swap reverted: ${tx.hash}`);
       return { receipt, usedEngine: "RotonFeeExecutor+PancakeV2" };
@@ -2217,6 +2218,7 @@
         pnlState.openBuyPosition = { chainId, baseSymbol: fromToken.symbol, targetSymbol: toToken.symbol, entryBaseAmt: Number(cleanAmt), entryUsd: usdEst, entryTargetAmt: Number(receivedHuman) };
         renderPnl();
         await refreshAllBalances();
+        if (execRes?.receipt?.hash) recordTxHash(chainId, execRes.receipt.hash, `${fromToken.symbol}->${toToken.symbol} (${execRes.usedEngine})`);
         return { receipt: execRes.receipt, usedEngine: execRes.usedEngine, receivedWei, receivedHuman, decOut, usdEst };
       });
     }
@@ -2697,6 +2699,41 @@
       if (!box) return;
       box.innerHTML = "<div>[SYSTEM] Log cleared.</div>";
       setStatus("Console log cleared.");
+    }
+
+
+    const STORAGE_TX_SUBMISSIONS = "roton_tx_submissions_v1";
+    let lastSubmittedTxHash = "";
+
+    function recordTxHash(chainId, txHash, note = "") {
+      if (!/^0x[a-fA-F0-9]{64}$/.test(String(txHash || "").trim())) return;
+      const hash = txHash.trim();
+      lastSubmittedTxHash = hash;
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_TX_SUBMISSIONS) || "[]");
+        if (!list.some(item => String(item.hash).toLowerCase() === hash.toLowerCase())) {
+          list.unshift({ hash, chainId: Number(chainId || 56), note, ts: Date.now() });
+          localStorage.setItem(STORAGE_TX_SUBMISSIONS, JSON.stringify(list.slice(0, 200)));
+        }
+      } catch (_) {}
+    }
+
+    function extractLatestTxHashFromLog() {
+      if (lastSubmittedTxHash) return lastSubmittedTxHash;
+      const text = getConsoleLogText();
+      const matches = text.match(/0x[a-fA-F0-9]{64}/g);
+      return matches ? matches[matches.length - 1] : "";
+    }
+
+    function openSubmitTxToBing() {
+      const txHash = extractLatestTxHashFromLog();
+      const chainId = Number(selectedFromToken?.chainId || NETWORKS[activeNetIndex]?.chainId || 56);
+      const params = new URLSearchParams();
+      if (txHash) params.set("tx", txHash);
+      params.set("chainId", String(chainId));
+      const target = `./transactions.html?${params.toString()}`;
+      logMsg(`[BING] Opening transactions.html${txHash ? ` with tx ${txHash.slice(0, 12)}...` : ""}`);
+      window.open(target, "_blank", "noopener,noreferrer");
     }
 
     function resetPnl() { Object.assign(pnlState, { swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0, lastNote: "Reset", roundTripsCompleted: 0, lastRoundTripSummary: "No round-trip yet", openBuyPosition: null }); renderPnl(); }
