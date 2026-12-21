@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.10 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8 (Merged)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.10 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8 Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -165,7 +165,7 @@
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
       </div>
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. Merged v3.4.10 active: BSC FeeExecutor wrapping + allowlist gating, 7-router simulation, Hold Stop-Timer, 4-leg Multi-Timer Chain, and live pool discovery.</div>
+        <div class="gemini-msg-ai">Ready. Merged v3.4.8 active: BSC FeeExecutor wrapping + allowlist gating, 7-router simulation, Hold Stop-Timer, 4-leg Multi-Timer Chain, and live pool discovery.</div>
       </div>
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
         <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, fees, or router sims..." class="!mb-0 flex-1" required />
@@ -369,25 +369,41 @@
         </div>
       </div>
 
-      <div class="card space-y-3">
+      <div id="hold-timer-card" class="card space-y-3">
         <div class="flex flex-wrap justify-between items-center gap-2">
-          <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Price Exit</strong>
           <div class="flex items-center gap-2">
+            <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Parallel Execution (Max 4)</strong>
+            <span id="hold-active-count" class="badge">0 / 4 Held</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
             <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
             <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
-            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-danger" onclick="requestStopTimer()">Stop &amp; Sell Now</button>
+            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-emerald text-xs" onclick="stopAndExecuteSelectedSlot()">Stop &amp; Execute Selected</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseAllHoldTimers()">Pause / Resume</button>
+            <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopAllHoldTimers()">Stop All</button>
           </div>
         </div>
-        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Active: <strong id="hm-token">Idle</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Entry: <strong id="hm-entry-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Live: <strong id="hm-live-price">—</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Δ%: <strong id="hm-pnl-pct">0.00%</strong></div>
-          <div class="p-2.5 rounded bg-slate-950 border border-slate-800">Timer: <strong id="hm-timer">0s</strong></div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono" style="min-width:600px; border-collapse:collapse;">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">Sel</th>
+                <th class="py-1.5 pr-2">Active Pair (Chain)</th>
+                <th class="py-1.5 pr-2">Entry</th>
+                <th class="py-1.5 pr-2">Live (&Delta;%)</th>
+                <th class="py-1.5 pr-2">Timer (sec)</th>
+                <th class="py-1.5">Action</th>
+              </tr>
+            </thead>
+            <tbody id="hold-slots-tbody"></tbody>
+          </table>
+        </div>
+        <div class="text-[11px] font-mono text-slate-400">
+          Click any row to select it. Up to 4 transactions can run in parallel (each held row submits to its respective router when its timer ends or on Stop &amp; Execute).
         </div>
       </div>
 
-      <div class="card space-y-4">
+            <div class="card space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <strong class="text-sm">Mode, FeeExecutor &amp; Swap Controls</strong>
@@ -457,39 +473,6 @@
               <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
               <span>Auto Sell-Back</span>
             </label>
-          </div>
-        </div>
-
-        <div id="multi-timer-chain-card" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
-          <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-xs text-emerald-400">Multi-Timer Swap Chain (Live Multi-Tx Enabled · Max 3 Slots)</strong>
-            <div class="btn-row !mt-0">
-              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="startMultiTimerChainUI()">Run Chain</button>
-              <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseMultiTimerChain()">Pause / Resume</button>
-              <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopMultiTimerChain()">Stop</button>
-            </div>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-2 text-xs font-mono">
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-sky-400">Leg 1</div>
-              <input id="chain-leg-0-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-0-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-emerald-400">Leg 2</div>
-              <input id="chain-leg-1-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-1-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-amber-300">Leg 3</div>
-              <input id="chain-leg-2-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-2-status" class="text-slate-400">Idle</div>
-            </div>
-            <div class="p-2 rounded bg-slate-900 border border-slate-800 space-y-1">
-              <div class="text-purple-300">Leg 4</div>
-              <input id="chain-leg-3-timer" type="number" value="5" class="!mb-0 text-xs" />
-              <div id="chain-leg-3-status" class="text-slate-400">Idle</div>
-            </div>
           </div>
         </div>
 
@@ -612,7 +595,7 @@
               Trades (Buy/Sell): <strong id="pnl-trade-count">0 / 0</strong> ·
               Last Leg Δ$: <strong id="pnl-last-delta">0.000000</strong> ·
               Leg Δ$ Sum: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> ·
-              Active Tx Slots: <strong id="active-tx-slots">0 / 3</strong>
+              Active Tx Slots: <strong id="active-tx-slots">0 / 4</strong>
             </span>
             <button type="button" class="ui-btn ui-btn-secondary" onclick="resetPnl()">Reset P&amp;L</button>
           </div>
@@ -622,7 +605,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] ROTON Merged v3.4.10 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
+          <div>[SYSTEM] ROTON Merged v3.4.8 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
         </div>
       </div>
     </div>
@@ -645,7 +628,7 @@
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const RH_CHAIN_ID = 4663;
     const RH_WETH_ADDR = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
-    const RH_ROUTER_ADDR = "0xFE4fF6fC6Dab6C1A2dA0F88dfC10d8475dd58944";
+    const RH_ROUTER_ADDR = "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe";
 
     const KS_PUBLIC_BASE_URL = "https://aggregator-api.kyberswap.com";
     const KS_GATEWAY_BASE_URL = "https://api.kyberswap.com/swap";
@@ -674,9 +657,9 @@
 
     const ROTON_FEE_EXECUTOR_ADDRS = {
       56: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
-      137: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
-      4663: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
-      1: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F"
+      137: null,
+      4663: null,
+      1: null
     };
     const ROTON_FEE_BPS = 15;
 
@@ -701,24 +684,22 @@
         name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH",
         rpcs: ["https://ethereum-rpc.publicnode.com"],
         explorer: "https://etherscan.io/address/",
-        rotonRouter: "0x81C7D0628521Af4027e515bF778492990c522808", v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        rotonRouter: null, v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
         wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
         usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
         usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
-        rrtrAddress: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA",
         feeContract: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F",
         tokens: [
           { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
           { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
-          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 },
-          { symbol: "RRTR", address: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA", decimals: 18 }
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 }
         ]
       },
       56: {
         name: "BSC", slug: "bsc", nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
         explorer: "https://bscscan.com/address/",
-        rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
+        rotonRouter: "0xE16164955FeDF637E87CEa8aE193CD65be5CCeC5",
         v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
         wrappedSymbol: "WBNB", wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
@@ -736,12 +717,11 @@
         name: "Polygon", slug: "polygon", nativeSymbol: "POL",
         rpcs: ["https://polygon-bor-rpc.publicnode.com"],
         explorer: "https://polygonscan.com/address/",
-        rotonRouter: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e",
+        rotonRouter: "0xc1db80f6de524fd6ccf828f3c2a38778158aae76",
         v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
         wrappedSymbol: "WPOL", wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
         usdtAddress: null,
         usdcAddress: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-        rrtrAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
         rrtrnAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
         feeContract: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
         tokens: [
@@ -749,8 +729,7 @@
           { symbol: "USDC.e", address: "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174", decimals: 6 },
           { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
           { symbol: "WETH", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619", decimals: 18 },
-          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
-          { symbol: "RRTR", address: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2", decimals: 18 }
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 }
         ]
       },
       4663: {
@@ -760,11 +739,9 @@
         rotonRouter: RH_ROUTER_ADDR, v2Router: null,
         wrappedSymbol: "WETH", wrappedAddress: RH_WETH_ADDR,
         usdtAddress: null, usdcAddress: null,
-        rrtrAddress: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336",
         feeContract: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
         tokens: [
-          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 },
-          { symbol: "RRTR", address: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336", decimals: 18 }
+          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 }
         ]
       }
     };
@@ -801,7 +778,7 @@
       "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external"
     ];
 
-    const MAX_CONCURRENT_TX_SLOTS = 3;
+    const MAX_CONCURRENT_TX_SLOTS = 4;
     let activeTxSlots = 0;
     const txSlotWaiters = [];
 
@@ -883,7 +860,7 @@
     ]);
 
     const ROUTER_ENGINE_CONFIG_JSON = {
-      version: "3.4.10-merged-4chain-uniform",
+      version: "3.4.8-merged-roton-first",
       selectionPolicy: { simulateAllCandidatesInParallel: true, preferRotonIfSimulatedOk: true, slippageBpsDefault: 150, deadlineSeconds: 600 },
       lastSimulationReport: null
     };
@@ -1692,132 +1669,38 @@
       } catch (err) { logMsg(`Wrap/Unwrap failed: ${err.shortMessage || err.message || err}`, true); }
     }
 
-    async function fetchGeckoTerminalPoolsForChain(chainId, gtNetworkSlugs, seenAddrs, maxPools = 15) {
-      const found = [];
-      const gtHeaders = { Accept: "application/json;version=20230302" };
-
-      for (const slug of gtNetworkSlugs) {
-        for (const endpoint of ["trending_pools", "pools"]) {
-          if (found.length >= maxPools) break;
-          try {
-            const res = await fetchWithTimeout(
-              `${GT_PUBLIC_BASE}/networks/${slug}/${endpoint}?page=1`,
-              { headers: gtHeaders },
-              6000
-            );
-            if (!res.ok) continue;
-            const json = await res.json();
-            const pools = Array.isArray(json?.data) ? json.data : [];
-
-            for (const pool of pools) {
-              if (found.length >= maxPools) break;
-              const attr = pool.attributes || {};
-              const baseRel = String(pool.relationships?.base_token?.data?.id || "");
-              const rawAddr = baseRel.includes("_")
-                ? baseRel.slice(baseRel.lastIndexOf("_") + 1)
-                : attr.address;
-              const rawName = String(attr.name || "").trim();
-              const sym = (rawName.split("/")[0] || "").trim();
-
-              if (!sym || !validAddr(rawAddr)) continue;
-              const norm = normAddr(rawAddr);
-              const k = keyFor(chainId, norm);
-              if (seenAddrs.has(k)) continue;
-              seenAddrs.add(k);
-
-              const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
-              const chg24 = Number(attr.price_change_percentage?.h24);
-              if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
-              if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
-
-              const isBase = /^(WETH|ETH|USDC|USDT|DAI|WBTC)$/i.test(sym);
-              found.push({
-                id: `dyn-gt-${chainId}-${norm.slice(2, 8)}`,
-                category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : (isBase ? "base" : "nonbase"),
-                symbol: sym,
-                address: norm,
-                decimals: 18,
-                chainId,
-                poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
-                priceUsd,
-                priceChange24h: Number.isFinite(chg24) ? chg24 : null
-              });
-            }
-          } catch (err) {
-            logMsg(`[GT ${slug}/${endpoint}] ${err.message || err}`, true);
-          }
-        }
-        if (found.length > 0) break;
-      }
-      return found;
-    }
-
     async function discoverRobinhoodItems(seenAddrs) {
-      const items = await fetchGeckoTerminalPoolsForChain(
-        RH_CHAIN_ID,
-        ["robinhood-chain", "robinhood_chain", "robinhood"],
-        seenAddrs,
-        15
-      );
-
-      for (const q of ["WETH robinhood", "RRTR", "AAPLX", "TSLAX", "NVDAX"]) {
+      const items = [];
+      const pushUnique = (item) => {
+        if (!item || Number(item.chainId) !== RH_CHAIN_ID || !validAddr(item.address)) return;
+        const addr = normAddr(item.address);
+        const k = keyFor(RH_CHAIN_ID, addr);
+        if (seenAddrs.has(k)) return;
+        seenAddrs.add(k);
+        items.push({ ...item, address: addr, chainId: RH_CHAIN_ID });
+      };
+      for (const ep of [`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?page=1`, `${GT_PUBLIC_BASE}/networks/robinhood/pools?page=1`]) {
         try {
-          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`, {}, 5000);
+          const r = await fetchWithTimeout(ep, {}, 4000);
           if (!r.ok) continue;
-          const pairs = (await r.json())?.pairs || [];
-          for (const p of pairs) {
-            const cidStr = String(p.chainId || "").toLowerCase();
-            if (cidStr !== "robinhood" && cidStr !== "robinhood-chain" && Number(p.chainId) !== RH_CHAIN_ID) continue;
-            if (!validAddr(p.baseToken?.address)) continue;
-
-            const norm = normAddr(p.baseToken.address);
-            const k = keyFor(RH_CHAIN_ID, norm);
-            if (seenAddrs.has(k)) continue;
-            seenAddrs.add(k);
-
-            const pUsd = Number(p.priceUsd || 0);
-            const chg = Number(p.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-            items.push({
-              id: `dyn-rh-ds-${norm.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(p.baseToken.symbol, p.baseToken.name) ? "stocks" : "nonbase",
-              symbol: p.baseToken.symbol,
-              address: norm,
-              decimals: 18,
-              chainId: RH_CHAIN_ID,
-              poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
-            });
+          const pools = (await r.json())?.data || [];
+          for (const pool of pools.slice(0, 20)) {
+            const attr = pool.attributes || {};
+            const baseRel = pool.relationships?.base_token?.data?.id || "";
+            const addr = baseRel.includes("_") ? baseRel.split("_")[1] : attr.address;
+            const rawName = String(attr.name || "").trim();
+            const sym = (rawName.split("/")[0] || "").trim();
+            if (!sym || !validAddr(addr)) continue;
+            const norm = normAddr(addr);
+            const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
+            const chg24 = Number(attr.price_change_percentage?.h24);
+            if (priceUsd > 0) tokenUsdCache.set(keyFor(RH_CHAIN_ID, norm), priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(keyFor(RH_CHAIN_ID, norm), chg24);
+            pushUnique({ id: `dyn-rh-gt-${norm.slice(2, 8)}`, category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : "nonbase", symbol: sym, address: norm, decimals: 18, poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "", priceUsd, priceChange24h: Number.isFinite(chg24) ? chg24 : null });
           }
         } catch (_) {}
       }
-
-      const rhDefaults = [
-        { symbol: "WETH", address: RH_WETH_ADDR, category: "base", priceUsd: usdPriceMap.WETH || 2000 },
-        { symbol: "RRTR", address: CHAIN_META[RH_CHAIN_ID].rrtrAddress, category: "nonbase", priceUsd: usdPriceMap.RRTR || 1.0 }
-      ];
-      for (const def of rhDefaults) {
-        if (!validAddr(def.address)) continue;
-        const norm = normAddr(def.address);
-        const k = keyFor(RH_CHAIN_ID, norm);
-        if (!seenAddrs.has(k)) {
-          seenAddrs.add(k);
-          items.push({
-            id: `rh-default-${norm.slice(2, 8)}`,
-            category: def.category,
-            symbol: def.symbol,
-            address: norm,
-            decimals: 18,
-            chainId: RH_CHAIN_ID,
-            poolAddress: "",
-            priceUsd: def.priceUsd,
-            priceChange24h: tokenChange24hCache.get(k) ?? null
-          });
-        }
-      }
+      if (!items.length) pushUnique({ id: "rh-base-weth", category: "base", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, poolAddress: "", priceUsd: usdPriceMap.WETH || 2000, priceChange24h: null });
       return items;
     }
 
@@ -1828,115 +1711,37 @@
       const seenAddrs = new Set();
 
       const queries = [
-        { q: "USDT WBNB", cid: 56, cat: "base" },
-        { q: "CAKE WBNB", cid: 56, cat: "nonbase" },
-        { q: "RRTR", cid: 56, cat: "nonbase" },
-        { q: "USDC WPOL", cid: 137, cat: "base" },
-        { q: "JPYC", cid: 137, cat: "forex" },
-        { q: "EURe", cid: 137, cat: "forex" },
-        { q: "USDC WETH", cid: 1, cat: "base" },
-        { q: "WBTC WETH", cid: 1, cat: "nonbase" },
-        { q: "PEPE WETH", cid: 1, cat: "nonbase" },
-        { q: "LINK WETH", cid: 1, cat: "nonbase" }
+        { q: "USDT WBNB", cid: 56, cat: "base" }, { q: "CAKE WBNB", cid: 56, cat: "nonbase" }, { q: "RRTR", cid: 56, cat: "nonbase" },
+        { q: "USDC WPOL", cid: 137, cat: "base" }, { q: "JPYC", cid: 137, cat: "forex" }, { q: "EURe", cid: 137, cat: "forex" },
+        { q: "USDC WETH", cid: 1, cat: "base" }, { q: "WBTC WETH", cid: 1, cat: "nonbase" }
       ];
-
       await Promise.allSettled(queries.map(async (item) => {
         try {
-          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 5000);
+          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 4000);
           if (!r.ok) return;
           const slug = CHAIN_META[item.cid]?.slug;
-          const best = ((await r.json())?.pairs || [])
-            .filter(p => !slug || String(p.chainId || "").toLowerCase() === slug)
-            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
+          const best = ((await r.json())?.pairs || []).filter(p => !slug || String(p.chainId || "").toLowerCase() === slug).sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
           if (!best || !validAddr(best.baseToken?.address)) return;
-
           const addr = normAddr(best.baseToken.address);
           const k = keyFor(item.cid, addr);
           if (seenAddrs.has(k)) return;
           seenAddrs.add(k);
-
           const pUsd = Number(best.priceUsd || 0);
           const chg = Number(best.priceChange?.h24);
           if (pUsd > 0) tokenUsdCache.set(k, pUsd);
           if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-          added.push({
-            id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`,
-            category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : item.cat,
-            symbol: best.baseToken.symbol,
-            address: addr,
-            decimals: 18,
-            chainId: item.cid,
-            poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
-            priceUsd: pUsd,
-            priceChange24h: Number.isFinite(chg) ? chg : null
-          });
+          added.push({ id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`, category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : item.cat, symbol: best.baseToken.symbol, address: addr, decimals: 18, chainId: item.cid, poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "", priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null });
         } catch (_) {}
       }));
 
-      const [ethGtPools, rhItems] = await Promise.all([
-        fetchGeckoTerminalPoolsForChain(1, ["eth", "ethereum"], seenAddrs, 12),
-        discoverRobinhoodItems(seenAddrs)
-      ]);
-      added.push(...ethGtPools, ...rhItems);
-
-      try {
-        const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
-        if (bRes.ok) {
-          const boosts = await bRes.json();
-          const slugToCid = { ethereum: 1, bsc: 56, polygon: 137 };
-          const topByChain = (Array.isArray(boosts) ? boosts : [])
-            .filter(b => slugToCid[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
-            .slice(0, 18);
-
-          await Promise.allSettled(topByChain.map(async (b) => {
-            const cid = slugToCid[String(b.chainId).toLowerCase()];
-            const addr = normAddr(b.tokenAddress);
-            const k = keyFor(cid, addr);
-            if (seenAddrs.has(k)) return;
-
-            const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${addr}`, {}, 4500);
-            if (!tRes.ok) return;
-            const pairs = ((await tRes.json())?.pairs || [])
-              .filter(p => String(p.chainId || "").toLowerCase() === String(b.chainId).toLowerCase())
-              .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
-            const best = pairs[0];
-            if (!best || seenAddrs.has(k)) return;
-            seenAddrs.add(k);
-
-            const pUsd = Number(best.priceUsd || 0);
-            const chg = Number(best.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-            added.push({
-              id: `dyn-boost-${cid}-${addr.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : "nonbase",
-              symbol: best.baseToken.symbol,
-              address: addr,
-              decimals: 18,
-              chainId: cid,
-              poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
-            });
-          }));
-        }
-      } catch (_) {}
-
-      if (added.length) {
-        dynamicTrendingTokens = added;
-        lastTrendingSyncAt = Date.now();
-      }
+      added.push(...await discoverRobinhoodItems(seenAddrs));
+      if (added.length) { dynamicTrendingTokens = added; lastTrendingSyncAt = Date.now(); }
       buildDynamicFromTokens();
       syncFromDropdownAndSummary();
       renderTable();
-
-      const counts = added.reduce((acc, t) => { acc[t.chainId] = (acc[t.chainId] || 0) + 1; return acc; }, {});
+      syncHoldSlotsWithPriceList();
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      if (!silent) {
-        logMsg(`Synced ${added.length} live pools (BSC:${counts[56] || 0}, Poly:${counts[137] || 0}, RH:${counts[4663] || 0}, ETH:${counts[1] || 0}).`);
-      }
+      if (!silent) logMsg(`Synced ${added.length} live pools.`);
     }
 
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
@@ -2219,44 +2024,22 @@
 
     function requestStopTimer() { if (activeHoldSession) { stopTimerRequested = true; logMsg(`[TIMER] Manual stop requested for ${activeHoldSession.symbol}...`); } }
     function resetHoldMonitorUi() {
-      document.getElementById("hm-token").textContent = "Idle";
-      document.getElementById("hm-entry-price").textContent = "—";
-      document.getElementById("hm-live-price").textContent = "—";
-      const pnlEl = document.getElementById("hm-pnl-pct"); pnlEl.textContent = "0.00%"; pnlEl.style.color = "#f8fafc";
-      document.getElementById("hm-timer").textContent = "0s";
-      const stopBtn = document.getElementById("btn-stop-timer-sell"); if (stopBtn) stopBtn.disabled = true;
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt("hm-token", "Idle");
+      setTxt("hm-entry-price", "—");
+      setTxt("hm-live-price", "—");
+      const pnlEl = document.getElementById("hm-pnl-pct");
+      if (pnlEl) { pnlEl.textContent = "0.00%"; pnlEl.style.color = "#f8fafc"; }
+      setTxt("hm-timer", "0s");
+      const stopBtn = document.getElementById("btn-stop-timer-sell");
+      if (stopBtn) stopBtn.disabled = !holdSlots.some(s => s.state === "holding");
     }
 
     async function runHoldStopTimerMonitor(tokenObj, durationSec) {
       const totalSec = Math.max(0, Math.floor(Number(durationSec) || 0));
-      stopTimerRequested = false;
-      const stopBtn = document.getElementById("btn-stop-timer-sell"); if (stopBtn) stopBtn.disabled = false;
-      document.getElementById("hm-token").textContent = tokenObj.symbol;
-      document.getElementById("hm-timer").textContent = `${totalSec}s`;
-      const entryPrice = await fetchLiveTokenPriceUsd(tokenObj.chainId, tokenObj.address, tokenObj.symbol);
-      document.getElementById("hm-entry-price").textContent = entryPrice > 0 ? fmtShortUsd(entryPrice) : "Tracking...";
-      document.getElementById("hm-live-price").textContent = entryPrice > 0 ? fmtShortUsd(entryPrice) : "Tracking...";
-      activeHoldSession = { symbol: tokenObj.symbol, chainId: tokenObj.chainId, address: tokenObj.address, entryPrice, remaining: totalSec };
-      if (totalSec === 0) { activeHoldSession = null; resetHoldMonitorUi(); return "elapsed"; }
+      if (totalSec === 0) return "elapsed";
       return await new Promise((resolve) => {
-        let remaining = totalSec, tick = 0;
-        const id = setInterval(async () => {
-          if (stopTimerRequested) { clearInterval(id); activeHoldSession = null; resetHoldMonitorUi(); resolve("manual_stop"); return; }
-          remaining -= 1; tick += 1;
-          document.getElementById("hm-timer").textContent = `${Math.max(0, remaining)}s`;
-          if (tick % 3 === 0 && entryPrice > 0) {
-            const livePrice = await fetchLiveTokenPriceUsd(tokenObj.chainId, tokenObj.address, tokenObj.symbol);
-            if (livePrice > 0) {
-              document.getElementById("hm-live-price").textContent = fmtShortUsd(livePrice);
-              const gainPct = ((livePrice - entryPrice) / entryPrice) * 100;
-              const pnlEl = document.getElementById("hm-pnl-pct");
-              pnlEl.textContent = `${gainPct >= 0 ? "+" : ""}${gainPct.toFixed(2)}%`;
-              pnlEl.style.color = gainPct >= 0 ? "#34d399" : "#f87171";
-              if (gainPct >= (parseFloat(document.getElementById("target-gain-pct")?.value || "5") || 5)) { clearInterval(id); activeHoldSession = null; resetHoldMonitorUi(); resolve("target_hit"); return; }
-            }
-          }
-          if (remaining <= 0) { clearInterval(id); activeHoldSession = null; resetHoldMonitorUi(); resolve("elapsed"); }
-        }, 1000);
+        setTimeout(() => resolve("elapsed"), totalSec * 1000);
       });
     }
 
@@ -2301,28 +2084,25 @@
     }
 
     async function handleManualBuy() {
-      if (busy) return;
-      if (!selectedToToken) { logMsg("Select a target To Token first.", true); return; }
-      busy = true;
-      try {
-        const amtStr = selectedFromToken.chainId === 137 && selectedFromToken.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value
-          : (selectedFromToken.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value
-            : (selectedFromToken.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
-        const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amtStr);
-        if (document.getElementById("chk-auto-sellback")?.checked && res.receivedWei > 0n) {
-          const reason = await runHoldStopTimerMonitor(selectedToToken, Number(document.getElementById("hold-seconds")?.value || 0));
-          logMsg(`Hold ended (${reason}). Selling back ${res.receivedHuman} ${selectedToToken.symbol}...`);
-          try {
-            const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, res.receivedHuman);
-            await recordSellBackRoundTrip(selectedToToken, selectedFromToken, res.receivedHuman, sellRes.receivedHuman);
-            clearStrandedRescue();
-          } catch (sellErr) {
-            const msg = sellErr.shortMessage || sellErr.message || String(sellErr);
-            showStrandedRescue(selectedToToken, selectedFromToken, res.receivedHuman, msg);
-          }
+      if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
+      const fromSnap = { ...selectedFromToken };
+      const toSnap = { ...selectedToToken };
+      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value
+        : (fromSnap.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value
+          : (fromSnap.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
+      const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
+      if (holdSec > 0) {
+        multiTimerPaused = false;
+        multiTimerStop = false;
+        const slotIdx = startHoldSlot(fromSnap, toSnap, amtStr, holdSec);
+        if (slotIdx !== -1) {
+          logMsg(`[HOLD Slot ${slotIdx + 1}] Queued ${fromSnap.symbol} -> ${toSnap.symbol} (${fromSnap.chainId}) for ${holdSec}s.`);
         }
+        return;
+      }
+      try {
+        await executeUniversalSwap(fromSnap, toSnap, amtStr);
       } catch (err) { logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true); }
-      finally { busy = false; }
     }
 
     async function handleManualSell() {
@@ -2359,26 +2139,220 @@
       finally { busy = false; }
     }
 
-    async function startMultiTimerChainUI() {
-      multiTimerPaused = false; multiTimerStop = false;
-      await Promise.allSettled([0, 1, 2, 3].map(async (i) => {
-        if (multiTimerStop || !selectedFromToken || !selectedToToken) return;
-        const statusEl = document.getElementById(`chain-leg-${i}-status`);
-        const amt = document.getElementById("trade-amount")?.value || "0.00005";
-        try {
-          if (statusEl) statusEl.textContent = "Submitting...";
-          const res = await executeUniversalSwap(selectedFromToken, selectedToToken, amt);
-          if (statusEl) statusEl.textContent = `OK (${res.usedEngine})`;
-        } catch (err) {
-          if (!isNonBlockingTelemetryErr(err) && statusEl) statusEl.textContent = "Err";
-          logMsg(`[CHAIN Leg ${i + 1}] ${err.shortMessage || err.message || err}`, true);
-        }
-        let rem = Number(document.getElementById(`chain-leg-${i}-timer`)?.value || 0);
-        while (rem > 0 && !multiTimerStop) { if (!multiTimerPaused) rem -= 1; await new Promise(r => setTimeout(r, 1000)); }
-      }));
+    const MAX_HOLD_SLOTS = 4;
+    let selectedHoldSlotIdx = 0;
+    const holdSlots = Array.from({ length: MAX_HOLD_SLOTS }, (_, i) => ({
+      slot: i + 1,
+      state: "idle", // "idle" | "holding" | "executing" | "done" | "err"
+      fromToken: null,
+      toToken: null,
+      amount: "0",
+      entryPrice: null,
+      livePrice: null,
+      remainingSec: 0,
+      intervalId: null,
+      onDone: null
+    }));
+
+    function getSyncedTokenPrice(tokenObj) {
+      if (!tokenObj) return null;
+      if (validAddr(tokenObj.address)) {
+        const cached = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+        if (cached && Number(cached) > 0) return Number(cached);
+      }
+      const poolMatch = getAllToTokens().find(
+        (t) =>
+          Number(t.chainId) === Number(tokenObj.chainId) &&
+          (
+            (validAddr(t.address) &&
+              validAddr(tokenObj.address) &&
+              t.address.toLowerCase() === tokenObj.address.toLowerCase()) ||
+            t.symbol === tokenObj.symbol
+          )
+      );
+      if (poolMatch) {
+        const p = getTokenUsdPrice(poolMatch);
+        if (p > 0) return p;
+      }
+      const fallback = getTokenUsdPrice(tokenObj);
+      return fallback > 0 ? fallback : null;
     }
-    function togglePauseMultiTimerChain() { multiTimerPaused = !multiTimerPaused; }
-    function stopMultiTimerChain() { multiTimerStop = true; }
+
+    function syncHoldSlotsWithPriceList() {
+      let changed = false;
+      for (const slot of holdSlots) {
+        if (slot.state !== "holding" || !slot.toToken) continue;
+        const synced = getSyncedTokenPrice(slot.toToken);
+        if (synced != null && synced !== slot.livePrice) {
+          slot.livePrice = synced;
+          changed = true;
+        }
+      }
+      if (changed) renderHoldSlotsTable();
+    }
+
+    function selectHoldSlot(idx) {
+      selectedHoldSlotIdx = idx;
+      renderHoldSlotsTable();
+    }
+
+    function stopAndExecuteSelectedSlot() {
+      if (selectedHoldSlotIdx >= 0 && selectedHoldSlotIdx < holdSlots.length) {
+        stopAndExecuteSlot(selectedHoldSlotIdx);
+      }
+    }
+
+    function renderHoldSlotsTable() {
+      const tbody = document.getElementById("hold-slots-tbody");
+      const counter = document.getElementById("hold-active-count");
+      const topStopBtn = document.getElementById("btn-stop-timer-sell");
+      if (!tbody) return;
+
+      const activeCount = holdSlots.filter(s => s.state === "holding" || s.state === "executing").length;
+      if (counter) counter.textContent = `${activeCount} / ${MAX_HOLD_SLOTS} Held`;
+      if (topStopBtn) {
+        const sel = holdSlots[selectedHoldSlotIdx];
+        topStopBtn.disabled = !(sel && sel.state === "holding");
+      }
+
+      tbody.innerHTML = holdSlots.map((s, idx) => {
+        const isSel = idx === selectedHoldSlotIdx;
+        const pair = s.fromToken && s.toToken
+          ? `${s.fromToken.symbol} &rarr; ${s.toToken.symbol} (${s.fromToken.chainId})`
+          : "&mdash;";
+        const entry = s.entryPrice != null ? fmtShortUsd(s.entryPrice) : "&mdash;";
+        const deltaPct = (s.entryPrice && s.livePrice && s.entryPrice > 0)
+          ? ((s.livePrice - s.entryPrice) / s.entryPrice) * 100
+          : null;
+        const deltaHtml = deltaPct == null
+          ? ""
+          : ` <span style="color:${deltaPct >= 0 ? "#34d399" : "#f87171"};">(${deltaPct >= 0 ? "+" : ""}${deltaPct.toFixed(2)}%)</span>`;
+        const live = s.livePrice != null ? `${fmtShortUsd(s.livePrice)}${deltaHtml}` : "&mdash;";
+        const timer = s.state === "holding"
+          ? `${s.remainingSec}s`
+          : (s.state === "executing" ? "SWAPPING..." : s.state.toUpperCase());
+        const disabled = s.state !== "holding";
+
+        return `
+          <tr onclick="selectHoldSlot(${idx})" style="cursor:pointer; border-bottom:1px solid #1e293b; background:${isSel ? "rgba(16,185,129,0.12)" : "transparent"};">
+            <td class="py-1.5 pr-2">
+              <input type="radio" name="hold-slot-radio" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); selectHoldSlot(${idx});" style="width:auto; margin:0;" />
+            </td>
+            <td class="py-1.5 pr-2 text-slate-200">${pair}</td>
+            <td class="py-1.5 pr-2 text-slate-300">${entry}</td>
+            <td class="py-1.5 pr-2 text-slate-200">${live}</td>
+            <td class="py-1.5 pr-2 text-amber-300" id="hold-slot-timer-${idx}">${timer}</td>
+            <td class="py-1.5">
+              <button
+                type="button"
+                class="ui-btn ${disabled ? "ui-btn-secondary" : "ui-btn-emerald"} text-[11px] py-1 px-2"
+                onclick="event.stopPropagation(); stopAndExecuteSlot(${idx})"
+                ${disabled ? "disabled" : ""}>
+                ${s.state === "executing" ? "Swapping..." : "Stop &amp; Execute"}
+              </button>
+            </td>
+          </tr>`;
+      }).join("");
+    }
+
+    function startHoldSlot(fromToken, toToken, amount, holdSeconds, providedEntryPrice = null) {
+      let targetIdx = holdSlots.findIndex(s => s.state !== "holding" && s.state !== "executing");
+      if (targetIdx === -1) {
+        logMsg(`All ${MAX_HOLD_SLOTS} Hold Stop-Timer slots are active. Wait for one to finish or click Stop & Execute.`, true);
+        return -1;
+      }
+
+      const safeToToken = { ...toToken, chainId: fromToken.chainId };
+      const entryPrice = providedEntryPrice ?? getSyncedTokenPrice(safeToToken) ?? getSyncedTokenPrice(fromToken);
+      const slot = holdSlots[targetIdx];
+      if (slot.intervalId) clearInterval(slot.intervalId);
+
+      slot.state = "holding";
+      slot.fromToken = { ...fromToken };
+      slot.toToken = safeToToken;
+      slot.amount = String(amount).trim();
+      slot.entryPrice = entryPrice;
+      slot.livePrice = entryPrice;
+      slot.remainingSec = Math.max(1, Math.floor(Number(holdSeconds) || 5));
+
+      selectedHoldSlotIdx = targetIdx;
+
+      slot.intervalId = setInterval(() => {
+        if (multiTimerStop) {
+          const i = holdSlots.indexOf(slot);
+          if (i !== -1) clearHoldSlot(i);
+          renderHoldSlotsTable();
+          return;
+        }
+        if (multiTimerPaused || slot.state !== "holding") return;
+        slot.remainingSec = Math.max(0, slot.remainingSec - 1);
+        const idx = holdSlots.indexOf(slot);
+        if (idx !== -1) {
+          const cell = document.getElementById(`hold-slot-timer-${idx}`);
+          if (cell) cell.textContent = `${slot.remainingSec}s`;
+        }
+        // Check target gain %
+        if (slot.entryPrice && slot.livePrice && slot.entryPrice > 0) {
+          const gainPct = ((slot.livePrice - slot.entryPrice) / slot.entryPrice) * 100;
+          const targetPct = parseFloat(document.getElementById("target-gain-pct")?.value || "5") || 5;
+          if (gainPct >= targetPct) {
+            clearInterval(slot.intervalId);
+            stopAndExecuteSlot(holdSlots.indexOf(slot));
+            return;
+          }
+        }
+        if (slot.remainingSec === 0) {
+          clearInterval(slot.intervalId);
+          stopAndExecuteSlot(holdSlots.indexOf(slot));
+        }
+      }, 1000);
+
+      renderHoldSlotsTable();
+      return targetIdx;
+    }
+
+    function clearHoldSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot) return;
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
+      slot.state = "idle";
+      slot.fromToken = null;
+      slot.toToken = null;
+      slot.amount = "0";
+      slot.entryPrice = null;
+      slot.livePrice = null;
+      slot.remainingSec = 0;
+    }
+
+    async function stopAndExecuteSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot || slot.state !== "holding") return;
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
+      slot.state = "executing";
+      renderHoldSlotsTable();
+      try {
+        const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
+        logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
+      } catch (err) {
+        logMsg(`[HOLD Slot ${idx + 1}] ${err.shortMessage || err.message || err}`, true);
+      } finally {
+        clearHoldSlot(idx);
+        renderHoldSlotsTable();
+      }
+    }
+
+    function togglePauseAllHoldTimers() {
+      multiTimerPaused = !multiTimerPaused;
+      logMsg(`[HOLD] ${multiTimerPaused ? "Paused" : "Resumed"} all hold timers.`);
+    }
+
+    function stopAllHoldTimers() {
+      multiTimerStop = false;
+      multiTimerPaused = false;
+      holdSlots.forEach((_, i) => clearHoldSlot(i));
+      renderHoldSlotsTable();
+      logMsg("[HOLD] Stopped and cleared all timer rows.");
+    }
 
     function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
       buildDynamicFromTokens();
@@ -2389,18 +2363,77 @@
     }
 
     async function runGuardedStage(stageFn) {
-      if (busy) { logMsg("Execution already in progress.", true); return; }
-      busy = true;
-      try { await stageFn(); } catch (err) { logMsg(`Stage error: ${err.shortMessage || err.message || err}`, true); }
-      finally { busy = false; }
+      try {
+        await stageFn();
+      } catch (err) {
+        logMsg(`Stage error: ${err.shortMessage || err.message || err}`, true);
+      }
     }
-    async function runStage1ABscBase() { const amt = document.getElementById("trade-amount").value; const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase()); if (!toTok) { logMsg("Skipped 1A: No +24h BSC Base pool.", true); return; } const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runStage1BBscNonBaseAndStocks() { const amt = document.getElementById("trade-amount").value; const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase()); if (!toTok) return; const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runStage2APolygonForex() { const amt = document.getElementById("poly-usdc-amount").value; const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex"); if (!toTok) return; const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runStage2BRobinhoodLoop() { const amt = document.getElementById("rh-weth-amount").value; const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && validAddr(t.poolAddress)); if (!toTok) return; const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runStage2CBscTokenisedStocks() { const amt = document.getElementById("eth-weth-amount").value; const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks"); if (!toTok) return; const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runStage2DEthereum() { const amt = document.getElementById("eth-main-amount").value; const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0); const toTok = pickPositive24hPool(t => t.chainId === 1 && t.address.toLowerCase() !== fromTok.address.toLowerCase()); if (!toTok) return; const res = await executeUniversalSwap(fromTok, toTok, amt); if (res.receivedWei > 0n) { await runHoldStopTimerMonitor(toTok, Number(document.getElementById("hold-seconds").value || 5)); const s = await executeUniversalSwap(toTok, fromTok, res.receivedHuman); await recordSellBackRoundTrip(toTok, fromTok, res.receivedHuman, s.receivedHuman); } }
-    async function runAllStagesSequentially() { for (const fn of [runStage1ABscBase, runStage1BBscNonBaseAndStocks, runStage2APolygonForex, runStage2BRobinhoodLoop, runStage2CBscTokenisedStocks, runStage2DEthereum]) await fn(); }
+
+    async function queueStageWithHoldSlot(stageLabel, fromTok, toTok, amt) {
+      if (!fromTok || !toTok) {
+        logMsg(`Skipped ${stageLabel}: missing From/To token.`, true);
+        return;
+      }
+      const res = await executeUniversalSwap(fromTok, toTok, amt);
+      const holdSec = Number(document.getElementById("hold-seconds")?.value || 5);
+      if (res && res.receivedWei > 0n && holdSec > 0) {
+        multiTimerPaused = false;
+        multiTimerStop = false;
+        const slotIdx = startHoldSlot(toTok, fromTok, res.receivedHuman, holdSec);
+        if (slotIdx !== -1) {
+          logMsg(`[${stageLabel} -> HOLD Slot ${slotIdx + 1}] Queued sell-back ${toTok.symbol} -> ${fromTok.symbol} for ${holdSec}s.`);
+        }
+      }
+    }
+
+    async function runStage1ABscBase() {
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!toTok) { logMsg("Skipped 1A: No +24h BSC Base pool.", true); return; }
+      await queueStageWithHoldSlot("1A", fromTok, toTok, amt);
+    }
+    async function runStage1BBscNonBaseAndStocks() {
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!toTok) { logMsg("Skipped 1B: No +24h BSC Non-Base pool.", true); return; }
+      await queueStageWithHoldSlot("1B", fromTok, toTok, amt);
+    }
+    async function runStage2APolygonForex() {
+      const amt = document.getElementById("poly-usdc-amount").value;
+      const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex");
+      if (!toTok) { logMsg("Skipped 2A: No +24h Polygon Forex pool.", true); return; }
+      await queueStageWithHoldSlot("2A", fromTok, toTok, amt);
+    }
+    async function runStage2BRobinhoodLoop() {
+      const amt = document.getElementById("rh-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && validAddr(t.poolAddress));
+      if (!toTok) { logMsg("Skipped 2B: No +24h Robinhood pool.", true); return; }
+      await queueStageWithHoldSlot("2B", fromTok, toTok, amt);
+    }
+    async function runStage2CBscTokenisedStocks() {
+      const amt = document.getElementById("eth-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks");
+      if (!toTok) { logMsg("Skipped 2C: No +24h BSC Stocks pool.", true); return; }
+      await queueStageWithHoldSlot("2C", fromTok, toTok, amt);
+    }
+    async function runStage2DEthereum() {
+      const amt = document.getElementById("eth-main-amount").value;
+      const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 1 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!toTok) { logMsg("Skipped 2D: No +24h Ethereum pool.", true); return; }
+      await queueStageWithHoldSlot("2D", fromTok, toTok, amt);
+    }
+    async function runAllStagesSequentially() {
+      for (const fn of [runStage1ABscBase, runStage1BBscNonBaseAndStocks, runStage2APolygonForex, runStage2BRobinhoodLoop, runStage2CBscTokenisedStocks, runStage2DEthereum]) {
+        await fn();
+      }
+    }
 
     function renderPnl() {
       document.getElementById("pnl-trade-count").textContent = `${pnlState.swaps} / ${pnlState.sellBacks}`;
@@ -2458,6 +2491,7 @@
         syncFromDropdownAndSummary();
         renderWrapUi();
         renderTable();
+        renderHoldSlotsTable();
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
