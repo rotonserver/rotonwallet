@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8 (Updated)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,9 +128,9 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8 Updated</span></h1>
         <p class="text-xs text-slate-400 mt-1">
-          FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
+          FeeExecutor (All 4 Chains) · 7-Router Parallel Sim · Hold Stop-Timer (4-Slot) · CoinGecko + DexScreener Live Discovery
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -165,7 +165,7 @@
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
       </div>
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. Merged v3.4.8 active: BSC FeeExecutor wrapping + allowlist gating, 7-router simulation, Hold Stop-Timer, 4-leg Multi-Timer Chain, and live pool discovery.</div>
+        <div class="gemini-msg-ai">Ready. v3.4.8 Updated: all 4-chain RRTR, RotonRouter &amp; RotonFeeExecutor addresses pinned, plus CoinGecko/GeckoTerminal + DexScreener discovery for Robinhood (4663) &amp; Ethereum (1).</div>
       </div>
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
         <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, fees, or router sims..." class="!mb-0 flex-1" required />
@@ -403,7 +403,7 @@
         </div>
       </div>
 
-            <div class="card space-y-4">
+      <div class="card space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div>
             <strong class="text-sm">Mode, FeeExecutor &amp; Swap Controls</strong>
@@ -486,7 +486,7 @@
           <div class="btn-row">
             <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
             <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
-            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → WETH</button>
             <button id="btn-simulate-all-7" type="button" class="ui-btn ui-btn-secondary" onclick="runSimulationDryRun()">Simulate All 7 Routers</button>
           </div>
         </div>
@@ -551,7 +551,7 @@
       <div id="manual-tokens-section" class="card space-y-3">
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-sm">Live Discovered Tokens (All Pools Shown · Auto Stages Require +24h %)</strong>
+            <strong class="text-sm">Live Discovered Tokens (CoinGecko/GeckoTerminal + DexScreener · Auto Stages Require +24h %)</strong>
             <div class="btn-row !mt-0">
               <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
               <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="base" onclick="setCategory('base')">Base</button>
@@ -605,7 +605,7 @@
           </div>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] ROTON Merged v3.4.8 ready (BSC FeeExecutor + Gate + 7-Router Sim + Multi-Timer Chain).</div>
+          <div>[SYSTEM] ROTON Updated v3.4.8 ready (All 4-Chain Addresses + CoinGecko/DexScreener RH &amp; ETH Discovery).</div>
         </div>
       </div>
     </div>
@@ -628,7 +628,7 @@
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const RH_CHAIN_ID = 4663;
     const RH_WETH_ADDR = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
-    const RH_ROUTER_ADDR = "0x1689A14Ff17823fcb8bF8a41B15486910C4B88Fe";
+    const RH_ROUTER_ADDR = "0xFE4fF6fC6Dab6C1A2dA0F88dfC10d8475dd58944";
 
     const KS_PUBLIC_BASE_URL = "https://aggregator-api.kyberswap.com";
     const KS_GATEWAY_BASE_URL = "https://api.kyberswap.com/swap";
@@ -657,9 +657,9 @@
 
     const ROTON_FEE_EXECUTOR_ADDRS = {
       56: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
-      137: null,
-      4663: null,
-      1: null
+      137: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
+      4663: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
+      1: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F"
     };
     const ROTON_FEE_BPS = 15;
 
@@ -684,22 +684,25 @@
         name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH",
         rpcs: ["https://ethereum-rpc.publicnode.com"],
         explorer: "https://etherscan.io/address/",
-        rotonRouter: null, v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        rotonRouter: "0x81C7D0628521Af4027e515bF778492990c522808",
+        v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
         wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
         usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
         usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        rrtrAddress: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA",
         feeContract: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F",
         tokens: [
           { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
           { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
-          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 }
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 },
+          { symbol: "RRTR", address: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA", decimals: 18 }
         ]
       },
       56: {
         name: "BSC", slug: "bsc", nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
         explorer: "https://bscscan.com/address/",
-        rotonRouter: "0xE16164955FeDF637E87CEa8aE193CD65be5CCeC5",
+        rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
         v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
         wrappedSymbol: "WBNB", wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
         usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
@@ -717,19 +720,20 @@
         name: "Polygon", slug: "polygon", nativeSymbol: "POL",
         rpcs: ["https://polygon-bor-rpc.publicnode.com"],
         explorer: "https://polygonscan.com/address/",
-        rotonRouter: "0xc1db80f6de524fd6ccf828f3c2a38778158aae76",
+        rotonRouter: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e",
         v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
         wrappedSymbol: "WPOL", wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
         usdtAddress: null,
         usdcAddress: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-        rrtrnAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
+        rrtrAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
         feeContract: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
         tokens: [
           { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
           { symbol: "USDC.e", address: "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174", decimals: 6 },
           { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
           { symbol: "WETH", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619", decimals: 18 },
-          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 }
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { symbol: "RRTR", address: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2", decimals: 18 }
         ]
       },
       4663: {
@@ -739,9 +743,11 @@
         rotonRouter: RH_ROUTER_ADDR, v2Router: null,
         wrappedSymbol: "WETH", wrappedAddress: RH_WETH_ADDR,
         usdtAddress: null, usdcAddress: null,
+        rrtrAddress: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336",
         feeContract: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
         tokens: [
-          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 }
+          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 },
+          { symbol: "RRTR", address: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336", decimals: 18 }
         ]
       }
     };
@@ -824,8 +830,6 @@
     let selectedFromToken = null;
     let selectedToToken = null;
     let busy = false;
-    let stopTimerRequested = false;
-    let activeHoldSession = null;
     let dappLoadWatchdog = null;
     let multiTimerPaused = false;
     let multiTimerStop = false;
@@ -860,7 +864,7 @@
     ]);
 
     const ROUTER_ENGINE_CONFIG_JSON = {
-      version: "3.4.8-merged-roton-first",
+      version: "3.4.8-updated-roton-first",
       selectionPolicy: { simulateAllCandidatesInParallel: true, preferRotonIfSimulatedOk: true, slippageBpsDefault: 150, deadlineSeconds: 600 },
       lastSimulationReport: null
     };
@@ -871,14 +875,13 @@
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
-    const isNonBlockingTelemetryErr = (err) => /(403|429|NetworkError|Failed to fetch|CORS)/i.test(String(err?.message || err || ""));
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
       if (KNOWN_STOCK_TICKERS.has(sym)) return true;
-      return /(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)/i.test(full);
+      return /(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)/i.test(full);
     }
 
     function setStatus(msg) {
@@ -1679,7 +1682,13 @@
         seenAddrs.add(k);
         items.push({ ...item, address: addr, chainId: RH_CHAIN_ID });
       };
-      for (const ep of [`${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?page=1`, `${GT_PUBLIC_BASE}/networks/robinhood/pools?page=1`]) {
+      // 1. CoinGecko / GeckoTerminal pools for Robinhood Chain
+      for (const ep of [
+        `${GT_PUBLIC_BASE}/networks/robinhood/trending_pools?page=1`,
+        `${GT_PUBLIC_BASE}/networks/robinhood/pools?page=1`,
+        `${GT_PUBLIC_BASE}/networks/robinhood-chain/trending_pools?page=1`,
+        `${GT_PUBLIC_BASE}/networks/robinhood-chain/pools?page=1`
+      ]) {
         try {
           const r = await fetchWithTimeout(ep, {}, 4000);
           if (!r.ok) continue;
@@ -1700,7 +1709,59 @@
           }
         } catch (_) {}
       }
+      // 2. DexScreener search fallback for Robinhood Chain
+      for (const q of ["robinhood WETH", "robinhood ETH", "robinhood RRTR"]) {
+        try {
+          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`, {}, 4000);
+          if (!r.ok) continue;
+          const pairs = ((await r.json())?.pairs || []).filter(p => /robinhood/i.test(String(p.chainId || "")) || Number(p.chainId) === RH_CHAIN_ID);
+          for (const pair of pairs.slice(0, 15)) {
+            if (!validAddr(pair.baseToken?.address)) continue;
+            const norm = normAddr(pair.baseToken.address);
+            const pUsd = Number(pair.priceUsd || 0);
+            const chg = Number(pair.priceChange?.h24);
+            if (pUsd > 0) tokenUsdCache.set(keyFor(RH_CHAIN_ID, norm), pUsd);
+            if (Number.isFinite(chg)) tokenChange24hCache.set(keyFor(RH_CHAIN_ID, norm), chg);
+            pushUnique({ id: `dyn-rh-ds-${norm.slice(2, 8)}`, category: isDynamicTokenizedStock(pair.baseToken.symbol, pair.baseToken.name) ? "stocks" : "nonbase", symbol: pair.baseToken.symbol, address: norm, decimals: 18, poolAddress: validAddr(pair.pairAddress) ? normAddr(pair.pairAddress) : "", priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null });
+          }
+        } catch (_) {}
+      }
       if (!items.length) pushUnique({ id: "rh-base-weth", category: "base", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, poolAddress: "", priceUsd: usdPriceMap.WETH || 2000, priceChange24h: null });
+      return items;
+    }
+
+    async function discoverEthereumItems(seenAddrs) {
+      const items = [];
+      const pushUnique = (item) => {
+        if (!item || Number(item.chainId) !== 1 || !validAddr(item.address)) return;
+        const addr = normAddr(item.address);
+        const k = keyFor(1, addr);
+        if (seenAddrs.has(k)) return;
+        seenAddrs.add(k);
+        items.push({ ...item, address: addr, chainId: 1 });
+      };
+      // 1. CoinGecko / GeckoTerminal trending pools on Ethereum (chainId 1)
+      for (const ep of [`${GT_PUBLIC_BASE}/networks/eth/trending_pools?page=1`, `${GT_PUBLIC_BASE}/networks/eth/pools?page=1`]) {
+        try {
+          const r = await fetchWithTimeout(ep, {}, 4000);
+          if (!r.ok) continue;
+          const pools = (await r.json())?.data || [];
+          for (const pool of pools.slice(0, 15)) {
+            const attr = pool.attributes || {};
+            const baseRel = pool.relationships?.base_token?.data?.id || "";
+            const addr = baseRel.includes("_") ? baseRel.split("_")[1] : attr.address;
+            const rawName = String(attr.name || "").trim();
+            const sym = (rawName.split("/")[0] || "").trim();
+            if (!sym || !validAddr(addr)) continue;
+            const norm = normAddr(addr);
+            const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
+            const chg24 = Number(attr.price_change_percentage?.h24);
+            if (priceUsd > 0) tokenUsdCache.set(keyFor(1, norm), priceUsd);
+            if (Number.isFinite(chg24)) tokenChange24hCache.set(keyFor(1, norm), chg24);
+            pushUnique({ id: `dyn-eth-gt-${norm.slice(2, 8)}`, category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : "nonbase", symbol: sym, address: norm, decimals: 18, poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "", priceUsd, priceChange24h: Number.isFinite(chg24) ? chg24 : null });
+          }
+        } catch (_) {}
+      }
       return items;
     }
 
@@ -1734,14 +1795,19 @@
         } catch (_) {}
       }));
 
-      added.push(...await discoverRobinhoodItems(seenAddrs));
+      const [rhItems, ethItems] = await Promise.all([
+        discoverRobinhoodItems(seenAddrs),
+        discoverEthereumItems(seenAddrs)
+      ]);
+      added.push(...rhItems, ...ethItems);
+
       if (added.length) { dynamicTrendingTokens = added; lastTrendingSyncAt = Date.now(); }
       buildDynamicFromTokens();
       syncFromDropdownAndSummary();
       renderTable();
       syncHoldSlotsWithPriceList();
       if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      if (!silent) logMsg(`Synced ${added.length} live pools.`);
+      if (!silent) logMsg(`Synced ${added.length} live pools (CoinGecko/GeckoTerminal + DexScreener).`);
     }
 
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
@@ -2022,27 +2088,6 @@
       });
     }
 
-    function requestStopTimer() { if (activeHoldSession) { stopTimerRequested = true; logMsg(`[TIMER] Manual stop requested for ${activeHoldSession.symbol}...`); } }
-    function resetHoldMonitorUi() {
-      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setTxt("hm-token", "Idle");
-      setTxt("hm-entry-price", "—");
-      setTxt("hm-live-price", "—");
-      const pnlEl = document.getElementById("hm-pnl-pct");
-      if (pnlEl) { pnlEl.textContent = "0.00%"; pnlEl.style.color = "#f8fafc"; }
-      setTxt("hm-timer", "0s");
-      const stopBtn = document.getElementById("btn-stop-timer-sell");
-      if (stopBtn) stopBtn.disabled = !holdSlots.some(s => s.state === "holding");
-    }
-
-    async function runHoldStopTimerMonitor(tokenObj, durationSec) {
-      const totalSec = Math.max(0, Math.floor(Number(durationSec) || 0));
-      if (totalSec === 0) return "elapsed";
-      return await new Promise((resolve) => {
-        setTimeout(() => resolve("elapsed"), totalSec * 1000);
-      });
-    }
-
     function showStrandedRescue(fromToken, toToken, humanAmt, reasonMsg) {
       lastStrandedSwap = { fromToken, toToken, humanAmt };
       const banner = document.getElementById("stranded-rescue-banner");
@@ -2143,7 +2188,7 @@
     let selectedHoldSlotIdx = 0;
     const holdSlots = Array.from({ length: MAX_HOLD_SLOTS }, (_, i) => ({
       slot: i + 1,
-      state: "idle", // "idle" | "holding" | "executing" | "done" | "err"
+      state: "idle",
       fromToken: null,
       toToken: null,
       amount: "0",
@@ -2291,7 +2336,6 @@
           const cell = document.getElementById(`hold-slot-timer-${idx}`);
           if (cell) cell.textContent = `${slot.remainingSec}s`;
         }
-        // Check target gain %
         if (slot.entryPrice && slot.livePrice && slot.entryPrice > 0) {
           const gainPct = ((slot.livePrice - slot.entryPrice) / slot.entryPrice) * 100;
           const targetPct = parseFloat(document.getElementById("target-gain-pct")?.value || "5") || 5;
