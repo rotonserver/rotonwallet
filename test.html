@@ -2312,6 +2312,58 @@
       return { receipt, usedEngine: "UniswapV2" };
     }
 
+    async function executeKyberViaFeeExecutor(signer, chainId, fromToken, toToken, rawAmountInWei, builtTx, isInNative, isOutNative) {
+      if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
+      const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
+      if (!executorAddr || !validAddr(builtTx?.to) || !builtTx?.data) return null;
+
+      const routerAddr = normAddr(builtTx.to);
+      const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
+
+      let allowed = false;
+      try {
+        allowed = Boolean(await executor.allowedRouters(routerAddr));
+      } catch (_) {
+        return null;
+      }
+      if (!allowed) {
+        logMsg(`[FEE-SKIP] Kyber router ${routerAddr.slice(0, 8)} not allowlisted on FeeExecutor.`);
+        return null;
+      }
+
+      const outAddr = isOutNative ? ZERO_ADDR : normAddr(toToken.address);
+
+      if (isInNative) {
+        const tx = await executor.executeNativeSwap(
+          routerAddr,
+          outAddr,
+          1n,
+          builtTx.data,
+          { value: rawAmountInWei }
+        );
+        logMsg(`[FEE-EXECUTOR] executeNativeSwap (Kyber) tx: ${tx.hash}`);
+        recordTxHash(chainId, tx.hash, "FeeExecutor+Kyber native swap");
+        const receipt = await tx.wait();
+        if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor+Kyber native swap reverted: ${tx.hash}`);
+        return { receipt, usedEngine: "RotonFeeExecutor+KyberSwap" };
+      }
+
+      await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
+      const tx = await executor.executeTokenSwap(
+        routerAddr,
+        normAddr(fromToken.address),
+        outAddr,
+        rawAmountInWei,
+        1n,
+        builtTx.data
+      );
+      logMsg(`[FEE-EXECUTOR] executeTokenSwap (Kyber) tx: ${tx.hash}`);
+      recordTxHash(chainId, tx.hash, "FeeExecutor+KyberSwap");
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor+KyberSwap reverted: ${tx.hash}`);
+      return { receipt, usedEngine: "RotonFeeExecutor+KyberSwap" };
+    }
+
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
       return await runWithTxSlot(async () => {
         if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
@@ -2376,13 +2428,33 @@
             if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} swap reverted: ${tx.hash}`);
             execRes = { receipt, usedEngine: winner.cand.label };
           } else if (winner.sim.builtTx?.to) {
-            if (!simIsInNative) await ensureErc20Approval(signer, effectiveIn, winner.sim.builtTx.to, rawAmountInWei, effectiveFromToken.symbol);
-            const tx = await signer.sendTransaction(winner.sim.builtTx);
-            logMsg(`[TX-SENT] ${winner.cand.label} tx: ${tx.hash}`);
-            recordTxHash(chainId, tx.hash, `${effectiveFromToken.symbol}->${toToken.symbol} (${winner.cand.label})`);
-            const receipt = await tx.wait();
-            if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} tx reverted: ${tx.hash}`);
-            execRes = { receipt, usedEngine: winner.cand.label };
+            const feeWrapped = (winnerEngine === "kyberSwap")
+              ? await executeKyberViaFeeExecutor(
+                  signer,
+                  chainId,
+                  effectiveFromToken,
+                  toToken,
+                  rawAmountInWei,
+                  winner.sim.builtTx,
+                  simIsInNative,
+                  isOutNative
+                ).catch((feeErr) => {
+                  logMsg(`[FEE-FALLBACK] Kyber via FeeExecutor: ${feeErr.shortMessage || feeErr.message || feeErr}`, true);
+                  return null;
+                })
+              : null;
+
+            if (feeWrapped) {
+              execRes = feeWrapped;
+            } else {
+              if (!simIsInNative) await ensureErc20Approval(signer, effectiveIn, winner.sim.builtTx.to, rawAmountInWei, effectiveFromToken.symbol);
+              const tx = await signer.sendTransaction(winner.sim.builtTx);
+              logMsg(`[TX-SENT] ${winner.cand.label} tx: ${tx.hash}`);
+              recordTxHash(chainId, tx.hash, `${effectiveFromToken.symbol}->${toToken.symbol} (${winner.cand.label})`);
+              const receipt = await tx.wait();
+              if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} tx reverted: ${tx.hash}`);
+              execRes = { receipt, usedEngine: winner.cand.label };
+            }
           } else {
             execRes = await executeUniswapV2Fallback(signer, chainId, effectiveFromToken.address, toToken.address, rawAmountInWei, effectiveFromToken.symbol, toToken.symbol);
           }
