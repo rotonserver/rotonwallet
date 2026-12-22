@@ -1247,9 +1247,24 @@
       if (!tokenObj || !validAddr(tokenObj.address) || tokenObj.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return Number(tokenObj?.decimals ?? fallbackDecimals);
       const k = keyFor(tokenObj.chainId, tokenObj.address);
       if (tokenDecimalsCache.has(k)) return tokenDecimalsCache.get(k);
+      const addr = normAddr(tokenObj.address);
       try {
-        const dec = Number(await (new ethers.Contract(normAddr(tokenObj.address), ERC20_ABI, pub)).decimals());
-        if (Number.isInteger(dec) && dec >= 0 && dec <= 36) { tokenDecimalsCache.set(k, dec); tokenObj.decimals = dec; return dec; }
+        const code = await pub.getCode(addr);
+        if (!code || code === "0x") {
+          tokenDecimalsCache.set(k, Number(fallbackDecimals));
+          return Number(fallbackDecimals);
+        }
+        const iface = new ethers.Interface(["function decimals() view returns (uint8)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("decimals") });
+        if (raw && raw !== "0x") {
+          const [dec] = iface.decodeFunctionResult("decimals", raw);
+          const n = Number(dec);
+          if (Number.isInteger(n) && n >= 0 && n <= 36) {
+            tokenDecimalsCache.set(k, n);
+            tokenObj.decimals = n;
+            return n;
+          }
+        }
       } catch (_) {}
       return Number(tokenObj.decimals ?? fallbackDecimals);
     }
@@ -1951,8 +1966,16 @@
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
       if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
       const owner = await signer.getAddress();
-      const erc20 = new ethers.Contract(normAddr(tokenAddress), ERC20_ABI, signer);
-      if ((await erc20.allowance(owner, normAddr(spender))) < rawAmountWei) {
+      const pub = signer.provider;
+      const addr = normAddr(tokenAddress);
+      const erc20 = new ethers.Contract(addr, ERC20_ABI, signer);
+      let currentAllowance = 0n;
+      try {
+        const iface = new ethers.Interface(["function allowance(address,address) view returns (uint256)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("allowance", [owner, normAddr(spender)]) });
+        if (raw && raw !== "0x") currentAllowance = BigInt(iface.decodeFunctionResult("allowance", raw)[0] ?? 0n);
+      } catch (_) {}
+      if (currentAllowance < rawAmountWei) {
         const tx = await erc20.approve(normAddr(spender), ethers.MaxUint256);
         const rec = await tx.wait();
         if (!rec || rec.status === 0) throw new Error(`Approval reverted: ${tx.hash}`);
@@ -2364,6 +2387,26 @@
       return { receipt, usedEngine: "RotonFeeExecutor+KyberSwap" };
     }
 
+    async function safeBalanceOfWei(pub, chainId, tokenAddr, owner, fallbackDec = 18) {
+      if (!validAddr(tokenAddr) || tokenAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) {
+        return BigInt(await pub.getBalance(owner));
+      }
+      const addr = normAddr(tokenAddr);
+      try {
+        const code = await pub.getCode(addr);
+        if (!code || code === "0x") return 0n;
+        const iface = new ethers.Interface(["function balanceOf(address) view returns (uint256)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("balanceOf", [owner]) });
+        if (!raw || raw === "0x") return 0n;
+        const [bal] = iface.decodeFunctionResult("balanceOf", raw);
+        return BigInt(bal ?? 0n);
+      } catch (err) {
+        const cached = heldBalancesMap.get(keyFor(chainId, addr));
+        if (cached?.raw !== undefined) return BigInt(cached.raw);
+        throw new Error(`ERC20 balanceOf decode failed for ${addr.slice(0, 8)} on chain ${chainId}: ${err?.shortMessage || err?.message || err}`);
+      }
+    }
+
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
       return await runWithTxSlot(async () => {
         if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
@@ -2384,7 +2427,7 @@
         const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
         const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
         const outContract = !isOutNative ? new ethers.Contract(normAddr(toToken.address), ERC20_ABI, pub) : null;
-        const balBefore = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
+        const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
         if (ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && chainId !== RH_CHAIN_ID) {
@@ -2412,6 +2455,10 @@
             simIsInNative = false;
             effectiveIn = wAddr;
             effectiveFromToken = { ...fromToken, address: wAddr, symbol: meta.wrappedSymbol || fromToken.symbol, isNative: false };
+          }
+          const candidates = getRouterCandidates(chainId, toToken, effectiveIn, isOutNative);
+          if (!candidates.length) {
+            throw new Error(`No router candidates available for ${effectiveFromToken.symbol}->${toToken.symbol} on chain ${chainId} (pool=${toToken?.poolAddress || "none"}).`);
           }
           const { winner } = await runSevenRouterSimulation(signer, chainId, effectiveIn, rawAmountInWei, toToken, simIsInNative, isOutNative);
           if (!winner) throw new Error(`All router simulations failed on chain ${chainId}.`);
@@ -2460,7 +2507,7 @@
           }
         }
 
-        const balAfter = outContract ? BigInt(await outContract.balanceOf(owner)) : BigInt(await pub.getBalance(owner));
+        const balAfter = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
         const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
         const receivedHuman = ethers.formatUnits(receivedWei, decOut);
         const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
@@ -2570,7 +2617,7 @@
         const active = getActiveSavedWallet();
         const { provider: pub } = await getWorkingProvider(selectedToToken.chainId);
         const dec = await resolveTokenDecimals(pub, selectedToToken, selectedToToken.decimals ?? 18);
-        const rawBal = BigInt(await (new ethers.Contract(normAddr(selectedToToken.address), ERC20_ABI, pub)).balanceOf(active.baseWallet.address));
+        const rawBal = await safeBalanceOfWei(pub, selectedToToken.chainId, selectedToToken.address, active.baseWallet.address, selectedToToken.decimals ?? 18);
         if (rawBal === 0n) { logMsg(`No ${selectedToToken.symbol} balance to sell back.`, true); return; }
         const humanBal = ethers.formatUnits(rawBal, dec);
         const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
@@ -2791,7 +2838,8 @@
         const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
         logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
       } catch (err) {
-        logMsg(`[HOLD Slot ${idx + 1}] ${err.shortMessage || err.message || err}`, true);
+        const meta = `${slot.fromToken?.symbol || "?"}(${slot.fromToken?.address?.slice(0,8) || ""})->${slot.toToken?.symbol || "?"}(${slot.toToken?.address?.slice(0,8) || ""})@${slot.fromToken?.chainId || ""}`;
+        logMsg(`[HOLD Slot ${idx + 1}][${meta}] ${err.shortMessage || err.message || err}`, true);
       } finally {
         clearHoldSlot(idx);
         renderHoldSlotsTable();
