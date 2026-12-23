@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 BSC-Only Parity (56) v2.8.8</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 All-Chain 24h Discovery · BSC-First Test v2.9.0</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -1692,103 +1692,176 @@
       if (!silent) { gtDeadSlugs.clear(); gtWorkingSlugByChain.clear(); }
       const syncBadge = document.getElementById("trending-sync-badge");
       if (syncBadge) syncBadge.textContent = "Syncing 24h...";
+
       try {
-      const added = [];
-      const seenAddrs = new Set();
+        const added = [];
+        const seenAddrs = new Set();
+        const chainSlugToId = { bsc: 56, ethereum: 1, eth: 1, polygon: 137, polygon_pos: 137, "robinhood-chain": RH_CHAIN_ID, robinhood: RH_CHAIN_ID };
 
-      const queries = [
-        { q: "USDT WBNB", cid: 56, cat: "base" },
-        { q: "USDC WBNB", cid: 56, cat: "base" },
-        { q: "CAKE WBNB", cid: 56, cat: "nonbase" },
-        { q: "RRTR", cid: 56, cat: "nonbase" }
-      ];
+        const pushToken = (chainId, address, symbol, name, category, poolAddress, priceUsd, chg24, sourceTag) => {
+          const cid = Number(chainId);
+          if (!chainSlugToId && !CHAIN_META[cid]) return;
+          if (!validAddr(address)) return;
+          const norm = normAddr(address);
+          const k = keyFor(cid, norm);
+          if (seenAddrs.has(k)) return;
+          seenAddrs.add(k);
 
-      await Promise.allSettled(queries.map(async (item) => {
+          const pNum = Number(priceUsd || 0);
+          const cNum = Number(chg24);
+          if (pNum > 0) { tokenUsdCache.set(k, pNum); recordPriceHistory(cid, norm, pNum); }
+          if (Number.isFinite(cNum)) tokenChange24hCache.set(k, cNum);
+
+          const symUp = String(symbol || "").toUpperCase();
+          let cat = category || "nonbase";
+          if (/^(JPYC|EURE|EURC|BRLA|XSGD|TRYB|IDRT|CADC|GBPT)$/i.test(symUp)) cat = "forex";
+          else if (isDynamicTokenizedStock(symbol, name)) cat = "stocks";
+          else if (/^(WBNB|BNB|WETH|ETH|WPOL|POL|USDC|USDC\.E|USDT|DAI|WBTC)$/i.test(symUp)) cat = "base";
+
+          added.push({
+            id: `dyn-${sourceTag}-${cid}-${norm.slice(2, 8)}`,
+            category: cat,
+            symbol: String(symbol || "TKN").trim(),
+            address: norm,
+            decimals: 18,
+            chainId: cid,
+            poolAddress: validAddr(poolAddress) ? normAddr(poolAddress) : "",
+            priceUsd: pNum,
+            priceChange24h: Number.isFinite(cNum) ? cNum : null
+          });
+        };
+
+        // A. DexScreener Top Boosts (all chains, filtered to supported EVM chains)
         try {
-          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 4500);
-          if (!r.ok) return;
-          const pairs = ((await r.json())?.pairs || [])
-            .filter(p => String(p.chainId || "").toLowerCase() === "bsc" && validAddr(p.baseToken?.address))
-            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))
-            .slice(0, 3);
-          for (const p of pairs) {
-            const addr = normAddr(p.baseToken.address);
-            const k = keyFor(56, addr);
-            if (seenAddrs.has(k)) continue;
-            seenAddrs.add(k);
-            const pUsd = Number(p.priceUsd || 0);
-            const chg = Number(p.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-            added.push({
-              id: `dyn-bsc-${addr.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(p.baseToken.symbol, p.baseToken.name) ? "stocks" : item.cat,
-              symbol: p.baseToken.symbol,
-              address: addr,
-              decimals: 18,
-              chainId: 56,
-              poolAddress: validAddr(p.pairAddress) ? normAddr(p.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
-            });
+          const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
+          if (bRes.ok) {
+            const boosts = await bRes.json();
+            const topBoosts = (Array.isArray(boosts) ? boosts : [])
+              .filter(b => chainSlugToId[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
+              .slice(0, 30);
+
+            await Promise.allSettled(topBoosts.map(async (b) => {
+              const dsChain = String(b.chainId).toLowerCase();
+              const cid = chainSlugToId[dsChain];
+              const addr = normAddr(b.tokenAddress);
+              const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${addr}`, {}, 4500);
+              if (!tRes.ok) return;
+              const pairs = ((await tRes.json())?.pairs || [])
+                .filter(p => String(p.chainId || "").toLowerCase() === dsChain)
+                .sort((a, b2) => Number(b2?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
+              const best = pairs[0];
+              if (!best) return;
+              pushToken(
+                cid,
+                best.baseToken?.address || addr,
+                best.baseToken?.symbol || b.symbol || "TKN",
+                best.baseToken?.name || "",
+                "nonbase",
+                best.pairAddress,
+                best.priceUsd,
+                best.priceChange?.h24,
+                "ds"
+              );
+            }));
           }
         } catch (_) {}
-      }));
 
-      try {
-        const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
-        if (bRes.ok) {
-          const boosts = await bRes.json();
-          const slugToCid = { ethereum: 1, bsc: 56, polygon: 137 };
-          const topByChain = (Array.isArray(boosts) ? boosts : [])
-            .filter(b => slugToCid[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
-            .slice(0, 18);
+        // B. DexScreener Search (BSC-first + Polygon/ETH/RH queries for 24h trending & base pools)
+        const dsQueries = [
+          { q: "WBNB", cid: 56, cat: "base" },
+          { q: "USDT BSC", cid: 56, cat: "base" },
+          { q: "CAKE", cid: 56, cat: "nonbase" },
+          { q: "RRTR", cid: 56, cat: "nonbase" },
+          { q: "USDC polygon", cid: 137, cat: "base" },
+          { q: "JPYC", cid: 137, cat: "forex" },
+          { q: "WETH", cid: 1, cat: "base" },
+          { q: "AAPLX", cid: 56, cat: "stocks" }
+        ];
+        await Promise.allSettled(dsQueries.map(async (item) => {
+          try {
+            const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 4500);
+            if (!r.ok) return;
+            const pairs = ((await r.json())?.pairs || [])
+              .filter(p => validAddr(p.baseToken?.address) && chainSlugToId[String(p.chainId || "").toLowerCase()])
+              .sort((a, b2) => Number(b2?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))
+              .slice(0, 3);
+            for (const p of pairs) {
+              const cid = chainSlugToId[String(p.chainId).toLowerCase()];
+              pushToken(cid, p.baseToken.address, p.baseToken.symbol, p.baseToken.name, item.cat, p.pairAddress, p.priceUsd, p.priceChange?.h24, "dss");
+            }
+          } catch (_) {}
+        }));
 
-          await Promise.allSettled(topByChain.map(async (b) => {
-            const cid = slugToCid[String(b.chainId).toLowerCase()];
-            const addr = normAddr(b.tokenAddress);
-            const k = keyFor(cid, addr);
-            if (seenAddrs.has(k)) return;
+        // C. GeckoTerminal 24h Trending Pools across BSC (first), Polygon, Ethereum, and Robinhood
+        const gtTargets = [
+          { chainId: 56, slugs: ["bsc"] },
+          { chainId: 137, slugs: ["polygon_pos", "polygon"] },
+          { chainId: 1, slugs: ["eth", "ethereum"] },
+          { chainId: RH_CHAIN_ID, slugs: ["robinhood-chain", "robinhood_chain", "robinhood"] }
+        ];
+        const gtHeaders = { Accept: "application/json;version=20230302" };
+        await Promise.allSettled(gtTargets.map(async (tgt) => {
+          const cached = gtWorkingSlugByChain.get(tgt.chainId);
+          const slugs = cached ? [cached, ...tgt.slugs.filter(s => s !== cached)] : tgt.slugs;
+          for (const slug of slugs) {
+            const slugKey = `${tgt.chainId}:${slug}`;
+            if (gtDeadSlugs.has(slugKey)) continue;
+            let okAny = false;
+            for (const ep of ["trending_pools", "pools"]) {
+              try {
+                const res = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/${slug}/${ep}?page=1`, { headers: gtHeaders }, 4500);
+                if (!res.ok) continue;
+                okAny = true;
+                gtWorkingSlugByChain.set(tgt.chainId, slug);
+                const pools = (await res.json())?.data || [];
+                for (const pool of pools.slice(0, 12)) {
+                  const attr = pool.attributes || {};
+                  const baseRel = String(pool.relationships?.base_token?.data?.id || "");
+                  const rawAddr = baseRel.includes("_") ? baseRel.slice(baseRel.lastIndexOf("_") + 1) : attr.address;
+                  const rawName = String(attr.name || "").trim();
+                  const sym = (rawName.split("/")[0] || "").trim();
+                  if (!sym || !validAddr(rawAddr)) continue;
+                  pushToken(
+                    tgt.chainId,
+                    rawAddr,
+                    sym,
+                    rawName,
+                    "nonbase",
+                    attr.address,
+                    attr.base_token_price_usd || attr.price_in_usd || 0,
+                    attr.price_change_percentage?.h24,
+                    "gt"
+                  );
+                }
+              } catch (_) {}
+            }
+            if (!okAny) gtDeadSlugs.add(slugKey);
+            else break;
+          }
+        }));
 
-            const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${addr}`, {}, 4500);
-            if (!tRes.ok) return;
-            const pairs = ((await tRes.json())?.pairs || [])
-              .filter(p => String(p.chainId || "").toLowerCase() === String(b.chainId).toLowerCase())
-              .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0));
-            const best = pairs[0];
-            if (!best || seenAddrs.has(k)) return;
-            seenAddrs.add(k);
+        // Prioritize BSC (56) first in the list while keeping all chains available
+        added.sort((a, b) => {
+          const aBsc = Number(a.chainId) === 56 ? 0 : 1;
+          const bBsc = Number(b.chainId) === 56 ? 0 : 1;
+          if (aBsc !== bBsc) return aBsc - bBsc;
+          return (get24hChange(b) ?? -999) - (get24hChange(a) ?? -999);
+        });
 
-            const pUsd = Number(best.priceUsd || 0);
-            const chg = Number(best.priceChange?.h24);
-            if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-            if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-
-            added.push({
-              id: `dyn-boost-${cid}-${addr.slice(2, 8)}`,
-              category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : "nonbase",
-              symbol: best.baseToken.symbol,
-              address: addr,
-              decimals: 18,
-              chainId: cid,
-              poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
-              priceUsd: pUsd,
-              priceChange24h: Number.isFinite(chg) ? chg : null
-            });
-          }));
+        if (added.length) {
+          dynamicTrendingTokens = added;
+          lastTrendingSyncAt = Date.now();
+          renderTable();
+          if (syncBadge) syncBadge.textContent = `24h Live (${added.length})`;
+          if (!silent) {
+            const byChain = added.reduce((acc, t) => { acc[t.chainId] = (acc[t.chainId] || 0) + 1; return acc; }, {});
+            logMsg(`[TRENDING] Synced ${added.length} 24h pools (DS+GT) · by chain: ${JSON.stringify(byChain)}`);
+          }
+        } else {
+          lastDiscoveryError = "0 live pools returned";
+          if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "0 pools";
+          renderTable();
         }
-      } catch (_) {}
-
-      if (added.length) {
-        dynamicTrendingTokens = added;
-        renderTable();
-        if (syncBadge) syncBadge.textContent = "24h Live";
-        if (!silent) logMsg(`[TRENDING] Synced ${added.length} live 24h momentum pairs (DexScreener).`);
-      } else {
-        lastDiscoveryError = "0 live pools returned";
-        if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "0 pools";
-        renderTable();
-      }
       } catch (e) {
         lastDiscoveryError = String(e?.message || e || "sync error").slice(0, 80);
         if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "Sync Err";
@@ -2371,8 +2444,7 @@
     function getConsoleLogText() {
       const box = document.getElementById("console-log");
       if (!box) return "";
-      return Array.from(box.children).map(el => el.textContent || "").join("
-").trim() || (box.innerText || "").trim();
+      return Array.from(box.children).map(el => el.textContent || "").join("\\n").trim() || (box.innerText || "").trim();
     }
 
     function selectAllConsoleLog() {
@@ -2395,8 +2467,7 @@
       try {
         if (navigator.clipboard && navigator.clipboard.writeText) {
           await navigator.clipboard.writeText(text);
-          setStatus(`Copied ${text.split("
-").length} log lines to clipboard.`);
+          setStatus(`Copied ${text.split("\\n").length} log lines to clipboard.`);
           return;
         }
       } catch (_) {}
