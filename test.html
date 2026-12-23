@@ -428,7 +428,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
           <div class="space-y-2">
             <div>
               <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
@@ -442,34 +442,28 @@
             </div>
           </div>
           <div>
-            <label for="usd-input-bsc" class="text-xs text-slate-400">1A/1B BSC ($ USD)</label>
-            <input id="usd-input-bsc" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB')" />
+            <label for="usd-input-1a" class="text-xs text-slate-400">1A · BSC ($ USD)</label>
+            <input id="usd-input-1a" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1a')" />
             <input id="trade-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-bsc" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 <span id="amount-from-symbol">WBNB</span></div>
+            <div id="usd-est-1a" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
           </div>
           <div>
-            <label for="usd-input-poly" class="text-xs text-slate-400">2A Poly ($ USD)</label>
-            <input id="usd-input-poly" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC')" />
+            <label for="usd-input-1b" class="text-xs text-slate-400">1B · Polygon ($ USD)</label>
+            <input id="usd-input-1b" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1b')" />
             <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-poly" class="text-[11px] font-mono text-emerald-400">≈ 0.10 USDC</div>
+            <div id="usd-est-1b" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
           </div>
           <div>
-            <label for="usd-input-rh" class="text-xs text-slate-400">2B RH ($ USD)</label>
-            <input id="usd-input-rh" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH')" />
+            <label for="usd-input-1c" class="text-xs text-slate-400">1C · Robinhood ($ USD)</label>
+            <input id="usd-input-1c" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1c')" />
             <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-rh" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 WETH</div>
+            <div id="usd-est-1c" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
           </div>
           <div>
-            <label for="usd-input-eth-stock" class="text-xs text-slate-400">2C BSC Stock ($ USD)</label>
-            <input id="usd-input-eth-stock" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB')" />
-            <input id="eth-weth-amount" type="text" value="0.00004" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-eth" class="text-[11px] font-mono text-emerald-400">≈ 0.00004 WBNB</div>
-          </div>
-          <div>
-            <label for="usd-input-eth-main" class="text-xs text-slate-400">2D ETH ($ USD)</label>
-            <input id="usd-input-eth-main" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH')" />
+            <label for="usd-input-1d" class="text-xs text-slate-400">1D · Ethereum ($ USD)</label>
+            <input id="usd-input-1d" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1d')" />
             <input id="eth-main-amount" type="text" value="0.00003" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-eth-main" class="text-[11px] font-mono text-emerald-400">≈ 0.00003 WETH</div>
+            <div id="usd-est-1d" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
           </div>
           <div>
             <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
@@ -512,10 +506,10 @@
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient balance and halt on failures.</div>
           <div class="btn-row">
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABscBase)">1A · BSC (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2APolygonForex)">1B · Polygon (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">1C · Robinhood (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2DEthereum)">1D · Ethereum (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABsc)">1A · BSC (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BPolygon)">1B · Polygon (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1CRobinhood)">1C · Robinhood (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1DEthereum)">1D · Ethereum (+24h)</button>
             <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1D)</button>
           </div>
         </div>
@@ -1331,21 +1325,34 @@
       updateTradeInputUsdHints();
     }
 
+    const STAGE_INPUT_CONFIGS = [
+      { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } },
+      { stage: "1b", chainId: 137, usdId: "usd-input-1b", tokId: "poly-usdc-amount", estId: "usd-est-1b", fallbackSym: "USDC", getToken: () => ({ chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 }) },
+      { stage: "1c", chainId: RH_CHAIN_ID, usdId: "usd-input-1c", tokId: "rh-weth-amount", estId: "usd-est-1c", fallbackSym: "WETH", getToken: () => ({ chainId: RH_CHAIN_ID, address: RH_WETH_ADDR, symbol: "WETH", decimals: 18 }) },
+      { stage: "1d", chainId: 1, usdId: "usd-input-1d", tokId: "eth-main-amount", estId: "usd-est-1d", fallbackSym: "WETH", getToken: () => ({ chainId: 1, address: CHAIN_META[1]?.wrappedAddress, symbol: "WETH", decimals: 18 }) }
+    ];
+
+    function syncStageUsdInputs(stageKey) {
+      const cfg = STAGE_INPUT_CONFIGS.find(c => c.stage === stageKey);
+      if (!cfg) return;
+      applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym);
+    }
+
     function updateTradeInputUsdHints() {
-      const amtBsc = parseFloat(document.getElementById("trade-amount")?.value || "0") || 0;
-      const fromPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap.WBNB || 600;
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt("usd-est-bsc", `≈ $${(amtBsc * fromPrice).toFixed(4)}`);
-      setTxt("usd-est-poly", `≈ $${((parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0) * (usdPriceMap.USDC || 1)).toFixed(4)}`);
-      setTxt("usd-est-rh", `≈ $${((parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0) * (usdPriceMap.WETH || 2000)).toFixed(4)}`);
-      setTxt("usd-est-eth", `≈ $${((parseFloat(document.getElementById("eth-weth-amount")?.value || "0") || 0) * (usdPriceMap.WBNB || 600)).toFixed(4)}`);
-      setTxt("usd-est-eth-main", `≈ $${((parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0) * (usdPriceMap.WETH || 2000)).toFixed(4)}`);
-      const activeAmt = selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === "USDC"
-        ? (parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0)
-        : (selectedFromToken?.chainId === RH_CHAIN_ID
-            ? (parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0)
-            : (selectedFromToken?.chainId === 1 ? (parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0) : amtBsc));
-      const unitPrice = getTokenUsdPrice(selectedFromToken);
+      for (const cfg of STAGE_INPUT_CONFIGS) {
+        const amt = parseFloat(document.getElementById(cfg.tokId)?.value || "0") || 0;
+        const tok = cfg.getToken();
+        const price = getTokenUsdPrice(tok) || usdPriceMap[cfg.fallbackSym] || 0;
+        const usdEl = document.getElementById(cfg.usdId);
+        const usdVal = (usdEl && document.activeElement !== usdEl && price > 0)
+          ? amt * price
+          : (parseFloat(usdEl?.value || "0") || amt * price);
+        setTxt(cfg.estId, `≈ $${usdVal.toFixed(4)} (${amt} ${tok?.symbol || cfg.fallbackSym})`);
+      }
+      const activeCfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === selectedFromToken?.chainId) || STAGE_INPUT_CONFIGS[0];
+      const activeAmt = parseFloat(document.getElementById(activeCfg.tokId)?.value || "0") || 0;
+      const unitPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap[activeCfg.fallbackSym] || 0;
       setTxt("summary-usd-label", unitPrice > 0 ? `$${(activeAmt * unitPrice).toFixed(4)}` : `${activeAmt} ${selectedFromToken?.symbol || ""}`);
     }
 
@@ -1400,23 +1407,14 @@
     }
 
     function syncUsdInputsFromTokenFields() {
-      const syncOne = (usdId, tokId, tok, fallbackSym) => {
-        const usdEl = document.getElementById(usdId);
-        const tokEl = document.getElementById(tokId);
-        if (!usdEl || !tokEl || document.activeElement === usdEl) return;
+      for (const cfg of STAGE_INPUT_CONFIGS) {
+        const usdEl = document.getElementById(cfg.usdId);
+        const tokEl = document.getElementById(cfg.tokId);
+        if (!usdEl || !tokEl || document.activeElement === usdEl) continue;
         const amt = parseFloat(tokEl.value || "0") || 0;
-        const price = getTokenUsdPrice(tok) || usdPriceMap[fallbackSym] || 0;
+        const price = getTokenUsdPrice(cfg.getToken()) || usdPriceMap[cfg.fallbackSym] || 0;
         usdEl.value = price > 0 ? (amt * price).toFixed(4) : "";
-      };
-      const bscFrom = { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: selectedFromToken?.symbol || "WBNB", decimals: 18 };
-      const polyFrom = { chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 };
-      const rhFrom = { chainId: RH_CHAIN_ID, address: RH_WETH_ADDR, symbol: "WETH", decimals: 18 };
-      const ethFrom = { chainId: 1, address: CHAIN_META[1]?.wrappedAddress, symbol: "WETH", decimals: 18 };
-      syncOne("usd-input-bsc", "trade-amount", selectedFromToken?.chainId === 56 ? selectedFromToken : bscFrom, "WBNB");
-      syncOne("usd-input-poly", "poly-usdc-amount", polyFrom, "USDC");
-      syncOne("usd-input-rh", "rh-weth-amount", rhFrom, "WETH");
-      syncOne("usd-input-eth-stock", "eth-weth-amount", bscFrom, "WBNB");
-      syncOne("usd-input-eth-main", "eth-main-amount", ethFrom, "WETH");
+      }
     }
 
     function getHeldHuman(chainId, address, fallbackDec = 18) {
@@ -1679,7 +1677,6 @@
       selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0];
       populateToTokenDropdown(selectedToToken?.id);
       document.getElementById("from-token-balance").textContent = getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals);
-      document.getElementById("amount-from-symbol").textContent = selectedFromToken.symbol;
       document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`;
       updateTradeInputUsdHints();
     }
@@ -2372,7 +2369,6 @@
       const { stage1, stage2 } = splitRouterCandidatesForTwoStage(candidates, chainId);
       const preferRoton = Boolean(ROUTER_ENGINE_CONFIG_JSON?.selectionPolicy?.preferRotonIfSimulatedOk ?? true);
 
-      // Stage 1: Roton / Robinhood direct router simulation
       const stage1Report = await runSimulationStage(
         "STAGE_1_ROTON",
         stage1,
@@ -2384,7 +2380,6 @@
       );
       const stage1Winner = pickBestStageWinner(stage1Report.results, preferRoton);
 
-      // Stage 2: External DEX / aggregator simulation (always run for comparison & fallback)
       const stage2Report = await runSimulationStage(
         "STAGE_2_EXTERNAL",
         stage2,
@@ -2860,13 +2855,8 @@
       if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
       const fromSnap = { ...selectedFromToken };
       const toSnap = { ...selectedToToken };
-      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC"
-        ? resolveUsdInputToHumanAmount("usd-input-poly", fromSnap, "USDC", "poly-usdc-amount")
-        : (fromSnap.chainId === RH_CHAIN_ID
-          ? resolveUsdInputToHumanAmount("usd-input-rh", fromSnap, "WETH", "rh-weth-amount")
-          : (fromSnap.chainId === 1
-            ? resolveUsdInputToHumanAmount("usd-input-eth-main", fromSnap, "WETH", "eth-main-amount")
-            : resolveUsdInputToHumanAmount("usd-input-bsc", fromSnap, fromSnap.symbol || "WBNB", "trade-amount")));
+      const cfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === fromSnap.chainId) || STAGE_INPUT_CONFIGS[0];
+      const amtStr = resolveUsdInputToHumanAmount(cfg.usdId, fromSnap, cfg.fallbackSym, cfg.tokId);
       const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
       if (holdSec > 0) {
         multiTimerPaused = false;
@@ -3181,54 +3171,44 @@
       }
     }
 
-    async function runStage1ABscBase() {
-      const amt = document.getElementById("trade-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+    async function runStage1ABsc() {
+      const cfg = STAGE_INPUT_CONFIGS[0];
+      const fromTok = pickBestFromTokenForChain(56, false, 0);
       if (!fromTok?.address) { logMsg("Skipped 1A: No valid BSC From token.", true); return; }
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1A: No +24h BSC Base pool.", true); return; }
+      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok) { logMsg("Skipped 1A: No +24h BSC pool.", true); return; }
       await queueStageWithHoldSlot("1A", fromTok, toTok, amt);
     }
-    async function runStage1BBscNonBaseAndStocks() {
-      const amt = document.getElementById("trade-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      if (!fromTok?.address) { logMsg("Skipped 1B: No valid BSC From token.", true); return; }
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1B: No +24h BSC Non-Base pool.", true); return; }
+    async function runStage1BPolygon() {
+      const cfg = STAGE_INPUT_CONFIGS[1];
+      const fromTok = pickBestFromTokenForChain(137, true, 0);
+      if (!fromTok?.address) { logMsg("Skipped 1B: No valid Polygon From token.", true); return; }
+      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
+      const toTok = pickPositive24hPool(t => t.chainId === 137 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok) { logMsg("Skipped 1B: No +24h Polygon pool.", true); return; }
       await queueStageWithHoldSlot("1B", fromTok, toTok, amt);
     }
-    async function runStage2APolygonForex() {
-      const amt = document.getElementById("poly-usdc-amount").value;
-      const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex");
-      if (!toTok) { logMsg("Skipped 2A: No +24h Polygon Forex pool.", true); return; }
-      await queueStageWithHoldSlot("2A", fromTok, toTok, amt);
-    }
-    async function runStage2BRobinhoodLoop() {
-      const amt = document.getElementById("rh-weth-amount").value;
-      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0);
-      if (!fromTok?.address) { logMsg("Skipped 2B: No valid Robinhood From token.", true); return; }
+    async function runStage1CRobinhood() {
+      const cfg = STAGE_INPUT_CONFIGS[2];
+      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, 0);
+      if (!fromTok?.address) { logMsg("Skipped 1C: No valid Robinhood From token.", true); return; }
+      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
       const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 2B: No +24h Robinhood pool.", true); return; }
-      await queueStageWithHoldSlot("2B", fromTok, toTok, amt);
+      if (!toTok) { logMsg("Skipped 1C: No +24h Robinhood pool.", true); return; }
+      await queueStageWithHoldSlot("1C", fromTok, toTok, amt);
     }
-    async function runStage2CBscTokenisedStocks() {
-      const amt = document.getElementById("eth-weth-amount").value;
-      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks");
-      if (!toTok) { logMsg("Skipped 2C: No +24h BSC Stocks pool.", true); return; }
-      await queueStageWithHoldSlot("2C", fromTok, toTok, amt);
-    }
-    async function runStage2DEthereum() {
-      const amt = document.getElementById("eth-main-amount").value;
-      const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
-      if (!fromTok?.address) { logMsg("Skipped 2D: No valid Ethereum From token.", true); return; }
+    async function runStage1DEthereum() {
+      const cfg = STAGE_INPUT_CONFIGS[3];
+      const fromTok = pickBestFromTokenForChain(1, false, 0);
+      if (!fromTok?.address) { logMsg("Skipped 1D: No valid Ethereum From token.", true); return; }
+      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
       const toTok = pickPositive24hPool(t => t.chainId === 1 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 2D: No +24h Ethereum pool.", true); return; }
-      await queueStageWithHoldSlot("2D", fromTok, toTok, amt);
+      if (!toTok) { logMsg("Skipped 1D: No +24h Ethereum pool.", true); return; }
+      await queueStageWithHoldSlot("1D", fromTok, toTok, amt);
     }
     async function runAllStagesSequentially() {
-      for (const fn of [runStage1ABscBase, runStage1BBscNonBaseAndStocks, runStage2APolygonForex, runStage2BRobinhoodLoop, runStage2CBscTokenisedStocks, runStage2DEthereum]) {
+      for (const fn of [runStage1ABsc, runStage1BPolygon, runStage1CRobinhood, runStage1DEthereum]) {
         await fn();
       }
     }
@@ -3384,14 +3364,7 @@
         renderWrapUi();
         renderTable();
         renderHoldSlotsTable();
-        const usdFieldConfigs = [
-          ['usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB'],
-          ['usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC'],
-          ['usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH'],
-          ['usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB'],
-          ['usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH']
-        ];
-        usdFieldConfigs.forEach(([u, t, tok, sym]) => applyUsdInputToField(u, t, tok, sym));
+        STAGE_INPUT_CONFIGS.forEach(cfg => applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym));
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
@@ -3442,14 +3415,6 @@
         }
         btnEl.textContent = "Tracked ✓";
         if (typeof logMsg === "function") logMsg(`[WALLET] No injected provider; tracked ${symbol} (${address}) locally on chain ${chainId}.`);
-        return;
-      }
-      const chainId = Number(btnEl.dataset.chain);
-      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
-      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
-      const decimals = Number(btnEl.dataset.dec || 18);
-      if (!/^0x[a-fA-F0-9]{40}$/.test(address) || /^0x0{40}$/.test(address)) {
-        if (typeof logMsg === "function") logMsg(`[WALLET] ${symbol} is native/non-ERC20; no watchAsset needed.`, true);
         return;
       }
       const prev = btnEl.textContent;
