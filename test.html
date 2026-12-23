@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_5 Merged (1A-1D) (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_5 Fixed (1A-1D Multi-Chain)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -677,15 +677,32 @@
     window.__rotonFeeConfig = FEE_CONTRACT_CONFIG;
 
     const CHAIN_META = {
+      1: {
+        name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH",
+        rpcs: ["https://ethereum-rpc.publicnode.com", "https://cloudflare-eth.com"],
+        explorer: "https://etherscan.io/address/",
+        rotonRouter: null,
+        v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        rrtrAddress: null,
+        feeContract: null,
+        tokens: [
+          { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
+          { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 }
+        ]
+      },
       56: {
         name: "BSC", slug: "bsc", nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
         explorer: "https://bscscan.com/address/",
         rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
         v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
-        wrappedSymbol: "WBNB", wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
-        usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
-        usdcAddress: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        wrappedSymbol: "WBNB", wrappedAddress: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c",
+        usdtAddress: "0x55d398326f99059fF775485246999027B3197955",
+        usdcAddress: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d",
         rrtrAddress: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30",
         feeContract: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
         tokens: [
@@ -694,11 +711,46 @@
           { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
           { symbol: "RRTR", address: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30", decimals: 18 }
         ]
+      },
+      137: {
+        name: "Polygon", slug: "polygon_pos", nativeSymbol: "POL",
+        rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com/"],
+        explorer: "https://polygonscan.com/address/",
+        rotonRouter: null,
+        v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+        wrappedSymbol: "WPOL", wrappedAddress: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+        usdtAddress: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+        usdcAddress: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        rrtrAddress: null,
+        feeContract: null,
+        tokens: [
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
+          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 }
+        ]
+      },
+      4663: {
+        name: "Robinhood", slug: "robinhood-chain", nativeSymbol: "ETH",
+        rpcs: ["https://rpc.testnet.chain.robinhood.com", "https://robinhood-chain.rpc.thirdweb.com"],
+        explorer: "https://explorer.testnet.chain.robinhood.com/address/",
+        rotonRouter: "0xFE4fF6fC6Dab6C1A2dA0F88dfC10d8475dd58944",
+        v2Router: null,
+        wrappedSymbol: "WETH", wrappedAddress: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73",
+        usdtAddress: null,
+        usdcAddress: null,
+        rrtrAddress: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30",
+        feeContract: null,
+        tokens: [
+          { symbol: "WETH", address: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", decimals: 18 }
+        ]
       }
     };
 
     const NETWORKS = [
-      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens }
+      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens },
+      { name: "Polygon PoS", chainId: 137, symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/address/", tokens: CHAIN_META[137].tokens },
+      { name: "Robinhood Chain", chainId: 4663, symbol: "ETH", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "https://explorer.testnet.chain.robinhood.com/address/", tokens: CHAIN_META[4663].tokens },
+      { name: "Ethereum Mainnet", chainId: 1, symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/address/", tokens: CHAIN_META[1].tokens }
     ];
 
     const RH_EXIT_TOKEN = { id: "rh-exit-weth", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, chainId: RH_CHAIN_ID };
@@ -1071,7 +1123,7 @@
     }
 
     function saveWalletsToStorage() {
-      localStorage.setItem(STORAGE_WALLETS, JSON.stringify(wallets.map(w => ({ label: w.label, secret: w.secret }))));
+      try { localStorage.setItem(STORAGE_WALLETS, JSON.stringify(wallets.map(w => ({ label: w.label, secret: w.secret })))); } catch (_) {}
     }
 
     function loadWalletsFromStorage() {
@@ -1260,7 +1312,10 @@
     }
 
     const STAGE_INPUT_CONFIGS = [
-      { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } }
+      { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } },
+      { stage: "1b", chainId: 137, usdId: "usd-input-1b", tokId: "poly-usdc-amount", estId: "usd-est-1b", fallbackSym: "USDC", getToken: () => selectedFromToken?.chainId === 137 ? selectedFromToken : { chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 } },
+      { stage: "1c", chainId: 4663, usdId: "usd-input-1c", tokId: "rh-weth-amount", estId: "usd-est-1c", fallbackSym: "WETH", getToken: () => selectedFromToken?.chainId === 4663 ? selectedFromToken : { chainId: 4663, address: CHAIN_META[4663]?.wrappedAddress, symbol: "WETH", decimals: 18 } },
+      { stage: "1d", chainId: 1, usdId: "usd-input-1d", tokId: "eth-main-amount", estId: "usd-est-1d", fallbackSym: "WETH", getToken: () => selectedFromToken?.chainId === 1 ? selectedFromToken : { chainId: 1, address: CHAIN_META[1]?.wrappedAddress, symbol: "WETH", decimals: 18 } }
     ];
 
     function syncStageUsdInputs(stageKey) {
@@ -1984,7 +2039,7 @@
         logMsg(`[SENT] ${fromToken.symbol} -> ${toToken.symbol} via FeeExecutor (${tx.hash.slice(0, 10)}...) — verifying balance...`);
         const ownerAddr = await signer.getAddress();
         const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
-        const balBeforeV2 = await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2);
+        const balBeforeV2 = !isOutNative ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2) : BigInt(await signer.provider.getBalance(ownerAddr));
         const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, false, balBeforeV2);
         if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
         const deltaHuman = ethers.formatUnits(ver.deltaWei, decOutV2);
@@ -3235,13 +3290,17 @@
   </script>
   <script data-goatcounter="https://roton.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   <script>
-    // === Consolidated 1A-1D Guards, Liquidity Gate & + Token (wallet_watchAsset) ===
+(() => {
+// === Consolidated 1A-1D Guards, Liquidity Gate & + Token (wallet_watchAsset) ===
     const MIN_POOL_LIQUIDITY_USD_MERGED = 25000;
     const STRICT_18_DEC_CATEGORIES_MERGED = new Set(["nonbase", "forex", "stocks"]);
     const BASE_ALLOWED_DECIMALS_MERGED = new Set([6, 8, 18]);
     const CHAIN_SLOT_MAP_MERGED = { 56: "1A", 137: "1B", 4663: "1C", 1: "1D" };
     const CHAIN_RPC_HINTS_MERGED = {
-      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] }
+      1: { chainIdHex: "0x1", chainName: "Ethereum Mainnet", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io/"] },
+      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] },
+      137: { chainIdHex: "0x89", chainName: "Polygon PoS", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 }, rpcUrls: ["https://polygon-bor-rpc.publicnode.com"], blockExplorerUrls: ["https://polygonscan.com/"] },
+      4663: { chainIdHex: "0x1237", chainName: "Robinhood Chain", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.testnet.chain.robinhood.com"], blockExplorerUrls: ["https://explorer.testnet.chain.robinhood.com/"] }
     };
     window.getSlotForChainMerged = (cid) => CHAIN_SLOT_MAP_MERGED[Number(cid)] || "1A";
     window.isDecimalsCompatibleMerged = (cat, dec, isBase = false) => {
@@ -3303,7 +3362,7 @@
         btnEl.disabled = false;
       }
     };
-
-  </script>
+})();
+</script>
 </body>
 </html>
