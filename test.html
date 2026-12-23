@@ -515,6 +515,7 @@
             <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABscBase)">1A · BSC (+24h)</button>
             <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2APolygonForex)">1B · Polygon (+24h)</button>
             <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">1C · Robinhood (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2DEthereum)">1D · Ethereum (+24h)</button>
             <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1D)</button>
           </div>
         </div>
@@ -3424,8 +3425,25 @@
       return d === 18;
     };
     window.addGeckoTokenToWalletMerged = async function(btnEl) {
+      const chainId = Number(btnEl.dataset.chain);
+      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
+      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
+      const decimals = Number(btnEl.dataset.dec || 18);
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address) || /^0x0{40}$/.test(address)) {
+        if (typeof logMsg === "function") logMsg(`[WALLET] ${symbol} is native/non-ERC20; no watchAsset needed.`, true);
+        return;
+      }
       const provider = window.appKitProvider || window.ethereum || null;
-      if (!provider) { if (typeof logMsg === "function") logMsg("[WALLET] No injected EVM provider found for watchAsset.", true); return; }
+      if (!provider) {
+        if (typeof saveCustomToken === "function") {
+          saveCustomToken(chainId, { symbol: symbol || "TKN", address, decimals: Number.isFinite(decimals) ? decimals : 18 });
+          if (typeof buildDynamicFromTokens === "function") buildDynamicFromTokens();
+          if (typeof syncFromDropdownAndSummary === "function") syncFromDropdownAndSummary();
+        }
+        btnEl.textContent = "Tracked ✓";
+        if (typeof logMsg === "function") logMsg(`[WALLET] No injected provider; tracked ${symbol} (${address}) locally on chain ${chainId}.`);
+        return;
+      }
       const chainId = Number(btnEl.dataset.chain);
       const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
       const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
