@@ -22,23 +22,91 @@
     })();
   </script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #020617; color: #f8fafc; margin: 0; padding: 12px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #020617;
+      color: #f8fafc;
+      margin: 0;
+      padding: 12px;
+    }
     .app-shell { max-width: 1120px; margin: 0 auto; }
-    .card { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
-    input, textarea, select { width: 100%; box-sizing: border-box; padding: 9px 11px; margin-top: 4px; margin-bottom: 8px; border: 1px solid #334155; border-radius: 8px; font-size: 13px; background: #020617; color: #f8fafc; }
-    .ui-btn, button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #2563eb; color: #ffffff; border: 1px solid #3b82f6; padding: 8px 13px; border-radius: 8px; font-size: 13px; font-weight: 600; line-height: 1.2; text-decoration: none; cursor: pointer; user-select: none; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+    .card {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 9px 11px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      font-size: 13px;
+      background: #020617;
+      color: #f8fafc;
+    }
+    .ui-btn, button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      border: 1px solid #3b82f6;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+      cursor: pointer;
+      user-select: none;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      transition: filter 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
     .ui-btn:hover, button:hover { filter: brightness(1.08); }
     .ui-btn:disabled, button:disabled { opacity: 0.45; cursor: not-allowed; }
     .ui-btn-emerald, button.emerald { background: #10b981; color: #020617; border-color: #34d399; }
     .ui-btn-secondary, button.secondary { background: #1e293b; color: #f8fafc; border-color: #475569; }
     .ui-btn-danger, button.danger { background: #dc2626; color: #ffffff; border-color: #ef4444; }
-    .badge { display: inline-block; background: #172554; color: #93c5fd; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; font-family: monospace; }
-    .address-box { word-break: break-all; font-family: monospace; font-size: 12px; background: #020617; padding: 9px; border-radius: 8px; border: 1px solid #1e293b; margin-top: 6px; }
-    .token-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
+    .badge {
+      display: inline-block;
+      background: #172554;
+      color: #93c5fd;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: monospace;
+    }
+    .address-box {
+      word-break: break-all;
+      font-family: monospace;
+      font-size: 12px;
+      background: #020617;
+      padding: 9px;
+      border-radius: 8px;
+      border: 1px solid #1e293b;
+      margin-top: 6px;
+    }
+    .token-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1e293b; font-size: 13px; }
     .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
     .inline-scroll { width: 100%; overflow: auto; margin-top: 8px; }
     iframe { width: 100%; height: 380px; border: 1px solid #334155; border-radius: 8px; background: #ffffff; }
-    .modal-overlay { display: none; position: fixed; inset: 0; width: 100vw; height: 100vh; background: #020617; z-index: 9999; flex-direction: column; }
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background: #020617;
+      z-index: 9999;
+      flex-direction: column;
+    }
     .modal-bar { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #0f172a; border-bottom: 1px solid #1e293b; }
     .modal-bar input { margin: 0; flex: 1; }
     .modal-scroll-wrap { flex: 1; width: 100%; overflow: auto; }
@@ -60,9 +128,9 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5-patched6 Multi-Chain</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Multi-Chain (1, 56, 137, 4663)</span></h1>
         <p class="text-xs text-slate-400 mt-1">
-          Dynamic Multi-Chain Discovery · Liquidity Gate · 18-Dec Non-Base Rule · Held 24h % Hydration · FeeExecutor (1, 56, 137, 4663)
+          FeeExecutor (1, 56, 137, 4663) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
@@ -90,8 +158,14 @@
           <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="toggleGeminiPanel()">Hide</button>
         </div>
       </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Analyze my current multi-chain wallet balances, active signer, and suggest the safest low-gas swap route on BSC, Polygon, Robinhood, or Ethereum.')">Analyze Balances &amp; Gas</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Inspect the current Hold Stop-Timer status, entry vs live price, and console trade logs for any errors or slippage risks.')">Diagnose Hold Timer &amp; Logs</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="askGeminiPreset('Check the currently selected From/To swap tokens, human-readable amount, USD value estimate, and decimals safety before execution.')">Verify Swap USD &amp; Decimals</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
+      </div>
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. Dynamic discovery, liquidity filtering, 18-decimal non-base handling, and held-token 24h % hydration active.</div>
+        <div class="gemini-msg-ai">Ready. Multi-chain v3.4.8 active: FeeExecutor wired for Ethereum (1), BSC (56), Polygon (137), and Robinhood (4663).</div>
       </div>
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
         <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, fees, or router sims..." class="!mb-0 flex-1" required />
@@ -151,7 +225,7 @@
         </div>
 
         <div class="card">
-          <h3 class="font-semibold text-sm mb-2">Tokens Held (Auto-Detected + 24h %)</h3>
+          <h3 class="font-semibold text-sm mb-2">Tokens Held (Auto-Detected)</h3>
           <div id="tokenList" class="text-xs text-slate-300">Checking...</div>
           <div class="btn-row">
             <button type="button" class="ui-btn ui-btn-secondary" onclick="refreshAllBalances()">Refresh Balances</button>
@@ -186,15 +260,29 @@
             <span id="dappBrowserStatus" class="badge">Ready</span>
           </div>
           <div class="flex gap-2 items-center">
-            <input id="browserUrl" value="https://dexscreener.com/bsc" class="!mb-0 flex-1" />
+            <input id="browserUrl" value="https://dexscreener.com/bsc" class="!mb-0 flex-1" onkeydown="if(event.key==='Enter'){event.preventDefault();openDapp('inline');}" />
             <button type="button" class="ui-btn ui-btn-emerald" onclick="openDapp('inline')">Go</button>
           </div>
           <div class="btn-row">
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://dexscreener.com/bsc')">DexScreener</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://www.geckoterminal.com/bsc/pools')">GeckoTerminal</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://pancakeswap.finance/swap')">PancakeSwap</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="quickLoadDapp('https://kyberswap.com/swap/bsc')">KyberSwap</button>
+          </div>
+          <div class="btn-row">
             <button type="button" class="ui-btn" onclick="openDapp('inline')">Inline Box</button>
+            <button type="button" class="ui-btn" onclick="openDapp('fullscreen')">Full Screen</button>
             <button type="button" class="ui-btn ui-btn-secondary" onclick="openDapp('tab')">Browser Tab ↗</button>
+            <button type="button" class="ui-btn ui-btn-secondary" onclick="closeInlineDapp()" id="btnCloseInline" style="display:none;">Close Box</button>
+          </div>
+          <div id="dappFrameNotice" style="display:none;" class="mt-2 p-2.5 rounded bg-amber-950/50 border border-amber-700/70 text-xs text-amber-200">
+            <div id="dappFrameNoticeText">Some dApps block iframe embedding via X-Frame-Options/CSP security headers.</div>
+            <div class="btn-row mt-2">
+              <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="openDapp('tab')">Open Directly in Tab ↗</button>
+            </div>
           </div>
           <div class="inline-scroll">
-            <iframe id="dappFrame" style="display:none;" referrerpolicy="no-referrer-when-downgrade"></iframe>
+            <iframe id="dappFrame" style="display:none;" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>
           </div>
         </div>
       </div>
@@ -204,7 +292,7 @@
       <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
           <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
-          <p class="text-xs text-slate-400">Dynamic pools across all chains · Liquidity-gated · 18-dec non-base tokens · Held 24h % hydrated</p>
+          <p class="text-xs text-slate-400">FeeExecutor wrapping on 1, 56, 137, 4663 + optional cross-chain allowlist gate · 7-router parallel simulation · Auto stages require +24h %</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs font-mono">
           <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
@@ -253,11 +341,66 @@
       </div>
 
       <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
-        <div class="card !mb-0"><div class="text-indigo-400">Ethereum (1)</div><div id="bal-eth-native" class="text-base font-bold mt-1">—</div><div id="bal-eth-weth" class="text-slate-400">WETH: —</div></div>
-        <div class="card !mb-0"><div class="text-amber-400">BSC (56)</div><div id="bal-bsc-bnb" class="text-base font-bold mt-1">—</div><div id="bal-bsc-wbnb" class="text-slate-400">WBNB: —</div></div>
-        <div class="card !mb-0"><div class="text-emerald-400">BSC USDT / Poly USDC</div><div id="bal-bsc-usdt" class="text-base font-bold text-emerald-400 mt-1">—</div><div id="bal-poly-usdc" class="text-purple-300">Poly USDC: —</div></div>
-        <div class="card !mb-0"><div class="text-purple-400">Polygon (137)</div><div id="bal-poly-pol" class="text-base font-bold mt-1">—</div><div id="bal-poly-wpol" class="text-slate-400">WPOL: —</div></div>
-        <div class="card !mb-0 col-span-2 md:col-span-1"><div class="text-sky-400">Robinhood (4663)</div><div id="bal-rh-eth" class="text-base font-bold mt-1">—</div><div id="bal-rh-weth" class="text-slate-400">WETH: —</div><div id="bal-rh-status" class="text-[10px] text-slate-500">RPC: Idle</div></div>
+        <div class="card !mb-0">
+          <div class="text-indigo-400">Ethereum (1)</div>
+          <div id="bal-eth-native" class="text-base font-bold mt-1">—</div>
+          <div id="bal-eth-weth" class="text-slate-400">WETH: —</div>
+        </div>
+        <div class="card !mb-0">
+          <div class="text-amber-400">BSC (56)</div>
+          <div id="bal-bsc-bnb" class="text-base font-bold mt-1">—</div>
+          <div id="bal-bsc-wbnb" class="text-slate-400">WBNB: —</div>
+        </div>
+        <div class="card !mb-0">
+          <div class="text-emerald-400">BSC USDT / Poly USDC</div>
+          <div id="bal-bsc-usdt" class="text-base font-bold text-emerald-400 mt-1">—</div>
+          <div id="bal-poly-usdc" class="text-purple-300">Poly USDC: —</div>
+        </div>
+        <div class="card !mb-0">
+          <div class="text-purple-400">Polygon (137)</div>
+          <div id="bal-poly-pol" class="text-base font-bold mt-1">—</div>
+          <div id="bal-poly-wpol" class="text-slate-400">WPOL: —</div>
+        </div>
+        <div class="card !mb-0 col-span-2 md:col-span-1">
+          <div class="text-sky-400">Robinhood (4663)</div>
+          <div id="bal-rh-eth" class="text-base font-bold mt-1">—</div>
+          <div id="bal-rh-weth" class="text-slate-400">WETH: —</div>
+          <div id="bal-rh-status" class="text-[10px] text-slate-500">RPC: Idle</div>
+        </div>
+      </div>
+
+      <div id="hold-timer-card" class="card space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="flex items-center gap-2">
+            <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Parallel Execution (Max 4)</strong>
+            <span id="hold-active-count" class="badge">0 / 4 Held</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
+            <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
+            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-emerald text-xs" onclick="stopAndExecuteSelectedSlot()">Stop &amp; Execute Selected</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseAllHoldTimers()">Pause / Resume</button>
+            <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopAllHoldTimers()">Stop All</button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono" style="min-width:600px; border-collapse:collapse;">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">Sel</th>
+                <th class="py-1.5 pr-2">Active Pair (Chain)</th>
+                <th class="py-1.5 pr-2">Entry</th>
+                <th class="py-1.5 pr-2">Live (&Delta;%)</th>
+                <th class="py-1.5 pr-2">Timer (sec)</th>
+                <th class="py-1.5">Action</th>
+              </tr>
+            </thead>
+            <tbody id="hold-slots-tbody"></tbody>
+          </table>
+        </div>
+        <div class="text-[11px] font-mono text-slate-400">
+          Click any row to select it. Up to 4 transactions can run in parallel (each held row submits to its respective router when its timer ends or on Stop &amp; Execute).
+        </div>
       </div>
 
       <div class="card space-y-4">
@@ -272,35 +415,140 @@
               <input id="chk-use-fee-executor" type="checkbox" checked class="!w-auto !m-0" />
               <span>Use FeeExecutor (All Chains)</span>
             </label>
+            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-amber-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
+              <input id="chk-fee-gate" type="checkbox" class="!w-auto !m-0" />
+              <span>FeeContract Gate</span>
+            </label>
+            <input id="ks-api-key" type="password" placeholder="Optional KyberSwap X-Api-Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
+            <input id="mm-api-key" type="password" placeholder="Optional MetaMask Swap Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveMmApiKey()" />
+            <input id="bungee-api-key" type="password" placeholder="Optional Bungee API Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveBungeeKey()" />
+            <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
+            <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
             <button type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync Live Tokens</button>
           </div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div>
-            <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
-            <select id="from-token-select" onchange="syncFromDropdownAndSummary()"></select>
-            <div class="text-[11px] font-mono text-emerald-400">Bal: <span id="from-token-balance">0.000000</span></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+          <div class="space-y-2">
+            <div>
+              <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
+              <select id="from-token-select" onchange="syncFromDropdownAndSummary()"></select>
+              <div class="text-[11px] font-mono text-emerald-400">Bal: <span id="from-token-balance">0.000000</span></div>
+            </div>
+            <div>
+              <label for="to-token-select" class="text-xs text-slate-400">To Token</label>
+              <select id="to-token-select" onchange="syncToDropdownAndSummary()"></select>
+              <div class="text-[11px] font-mono text-sky-400">Bal: <span id="to-token-balance">0.000000</span></div>
+            </div>
           </div>
           <div>
-            <label for="to-token-select" class="text-xs text-slate-400">To Token</label>
-            <select id="to-token-select" onchange="syncToDropdownAndSummary()"></select>
-            <div class="text-[11px] font-mono text-sky-400">Bal: <span id="to-token-balance">0.000000</span></div>
+            <label for="usd-input-1a" class="text-xs text-slate-400">1A · BSC ($ USD)</label>
+            <input id="usd-input-1a" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1a')" />
+            <input id="trade-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-1a" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
           </div>
           <div>
-            <label for="usd-input-1a" class="text-xs text-slate-400">Amount ($ USD)</label>
-            <input id="usd-input-1a" type="number" step="0.01" value="0.10" class="!mb-1 text-xs font-mono" oninput="updateTradeInputUsdHints()" />
-            <div id="summary-usd-label" class="text-[11px] font-mono text-emerald-300">$0.10</div>
+            <label for="usd-input-1b" class="text-xs text-slate-400">1B · Polygon ($ USD)</label>
+            <input id="usd-input-1b" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1b')" />
+            <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-1b" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+          </div>
+          <div>
+            <label for="usd-input-1c" class="text-xs text-slate-400">1C · Robinhood ($ USD)</label>
+            <input id="usd-input-1c" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1c')" />
+            <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-1c" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+          </div>
+          <div>
+            <label for="usd-input-1d" class="text-xs text-slate-400">1D · Ethereum ($ USD)</label>
+            <input id="usd-input-1d" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1d')" />
+            <input id="eth-main-amount" type="text" value="0.00003" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-1d" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+          </div>
+          <div>
+            <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
+            <input id="hold-seconds" type="number" value="5" min="0" max="108000" />
+            <label class="inline-flex items-center gap-1 text-xs text-slate-300">
+              <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
+              <span>Auto Sell-Back</span>
+            </label>
           </div>
         </div>
-        <div class="btn-row">
-          <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+
+        <div id="manual-panel" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
+          <div class="text-xs font-mono text-slate-300">
+            From: <strong id="summary-from-label" class="text-sky-400">—</strong> →
+            To: <strong id="summary-to-label" class="text-emerald-400">None</strong> ·
+            Engine: <strong id="selected-engine-label" class="text-amber-300">—</strong> ·
+            Est Value: <strong id="summary-usd-label" class="text-emerald-300">$0.00</strong>
+          </div>
+          <div class="btn-row">
+            <button id="btn-manual-buy" type="button" class="ui-btn ui-btn-emerald" onclick="handleManualBuy()">Execute Swap (From → To)</button>
+            <button id="btn-manual-sell" type="button" class="ui-btn" onclick="handleManualSell()">Sell Back (To → From)</button>
+            <button id="btn-settle-rh-to-poly-usdc" type="button" class="ui-btn ui-btn-secondary" onclick="handleSettleRh()">Settle RH → Poly USDC</button>
+            <button id="btn-simulate-all-7" type="button" class="ui-btn ui-btn-secondary" onclick="runSimulationDryRun()">Simulate All 7 Routers</button>
+          </div>
+        </div>
+
+        <div id="stranded-rescue-banner" style="display:none;" class="p-3 rounded-lg bg-amber-950/60 border border-amber-500/70 space-y-2">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <strong class="text-xs text-amber-300">⚠ Return Swap Rescue — Stranded Token Detected</strong>
+            <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2" onclick="clearStrandedRescue()">Dismiss</button>
+          </div>
+          <div id="stranded-rescue-text" class="text-xs font-mono text-amber-100"></div>
+          <div class="btn-row !mt-1">
+            <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="rescueWithV2Router()">Retry via Direct V2 Router</button>
+            <a id="rescue-uniswap-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn text-xs">Open in Uniswap ↗</a>
+            <a id="rescue-kyber-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs">Open in KyberSwap ↗</a>
+          </div>
+        </div>
+
+        <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
+          <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient balance and halt on failures.</div>
+          <div class="btn-row">
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABsc)">1A · BSC (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BPolygon)">1B · Polygon (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1CRobinhood)">1C · Robinhood (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1DEthereum)">1D · Ethereum (+24h)</button>
+            <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1D)</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <strong class="text-sm">Wrap / Unwrap Native Gas</strong>
+          <div class="btn-row !mt-0">
+            <button type="button" class="ui-btn ui-btn-emerald wrap-chain-btn" data-wrap-chain="56" onclick="setWrapChain(56)">BSC (56)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="137" onclick="setWrapChain(137)">Polygon (137)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="4663" onclick="setWrapChain(4663)">RH (4663)</button>
+            <button type="button" class="ui-btn ui-btn-secondary wrap-chain-btn" data-wrap-chain="1" onclick="setWrapChain(1)">ETH (1)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end text-xs font-mono">
+          <div class="p-2.5 rounded bg-slate-950 border border-slate-800 space-y-1">
+            <div id="wrap-native-bal">Native: —</div>
+            <div id="wrap-wrapped-bal" class="text-emerald-400">Wrapped: —</div>
+            <div id="wrap-rh-weth-bal" class="text-sky-300">WETH RH: —</div>
+          </div>
+          <div>
+            <div class="btn-row !mt-0 !mb-1">
+              <button id="wrap-dir-wrap" type="button" class="ui-btn ui-btn-emerald" onclick="setWrapDir('wrap')">Wrap</button>
+              <button id="wrap-dir-unwrap" type="button" class="ui-btn ui-btn-secondary" onclick="setWrapDir('unwrap')">Unwrap</button>
+            </div>
+            <label id="wrap-amount-label" for="wrap-amount" class="text-slate-400">BNB Amount</label>
+            <input id="wrap-amount" type="text" placeholder="0.001" class="!mb-0" />
+          </div>
+          <div>
+            <button id="btn-wrap-execute" type="button" class="ui-btn ui-btn-emerald w-full" onclick="handleWrapClick()">Wrap BNB → WBNB</button>
+          </div>
         </div>
       </div>
 
       <div id="manual-tokens-section" class="card space-y-3">
         <div class="flex flex-col gap-2">
           <div class="flex flex-wrap justify-between items-center gap-2">
-            <strong class="text-sm">Live Discovered Tokens (Liquidity-Gated · 18-Dec Non-Base)</strong>
+            <strong class="text-sm">Live Discovered Tokens (All Pools Shown · Auto Stages Require +24h %)</strong>
             <div class="btn-row !mt-0">
               <button type="button" class="ui-btn ui-btn-emerald cat-tab" data-cat="all" onclick="setCategory('all')">All</button>
               <button type="button" class="ui-btn ui-btn-secondary cat-tab" data-cat="base" onclick="setCategory('base')">Base</button>
@@ -316,19 +564,18 @@
             <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="137" onclick="setChainFilter(137)">Polygon (137)</button>
             <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="4663" onclick="setChainFilter(4663)">Robinhood (4663)</button>
             <button type="button" class="ui-btn ui-btn-secondary chain-tab" data-chain="1" onclick="setChainFilter(1)">Ethereum (1)</button>
-            <span id="dynamic-custom-chain-filters" class="contents"></span>
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full table-fixed text-left text-xs">
+          <table class="w-full text-left text-xs">
             <thead class="text-slate-400 font-mono border-b border-slate-800">
               <tr>
                 <th class="py-2 pr-2">Cat</th>
                 <th class="py-2 pr-2">Token</th>
                 <th class="py-2 pr-2">Chain</th>
                 <th class="py-2 pr-2">Price (USD)</th>
+                <th class="py-2 pr-2">Low / High (Life)</th>
                 <th class="py-2 pr-2">24h %</th>
-                <th class="py-2 pr-2">Liq</th>
                 <th class="py-2 pr-2">Engine / Pool</th>
                 <th class="py-2">Action</th>
               </tr>
@@ -339,14 +586,43 @@
       </div>
 
       <div class="card space-y-2">
-        <div class="flex justify-between items-center text-xs font-mono">
-          <span>Console Log</span>
-          <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="clearConsoleLog()">Clear Log</button>
+        <div class="flex flex-col gap-1 text-xs font-mono">
+          <div class="flex flex-wrap justify-between items-center gap-2">
+            <span>
+              Trades (Buy/Sell): <strong id="pnl-trade-count">0 / 0</strong> ·
+              Last Leg Δ$: <strong id="pnl-last-delta">0.000000</strong> ·
+              Leg Δ$ Sum: <strong id="pnl-total-delta" class="text-emerald-400">0.000000</strong> ·
+              Active Tx Slots: <strong id="active-tx-slots">0 / 4</strong>
+            </span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="selectAllConsoleLog()">Select All Log</button>
+              <button type="button" class="ui-btn ui-btn-emerald text-xs py-1 px-2.5" onclick="copyConsoleLog()">Copy Log</button>
+              <button type="button" class="ui-btn text-xs py-1 px-2.5" onclick="openSubmitTxToBing()">Submit Tx to Bing</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="clearConsoleLog()">Clear Log</button>
+              <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="resetPnl()">Reset P&amp;L</button>
+            </div>
+          </div>
+          <div class="text-slate-300">
+            Round-Trip P&amp;L: <strong id="pnl-roundtrip-summary" class="text-sky-300">No round-trip yet</strong> ·
+            Last Action: <span id="pnl-last-note" class="text-slate-400">No trades yet</span>
+          </div>
         </div>
-        <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-40 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] ROTON Multi-Chain v3.4.8-patched6 ready.</div>
+        <div id="console-log" tabindex="0" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800 select-text" style="-webkit-user-select:text; user-select:text;">
+          <div>[SYSTEM] ROTON Multi-Chain v3.4.8 ready (FeeExecutor 1, 56, 137, 4663 + Gate + 7-Router Sim + Multi-Timer Chain).</div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <div id="fullBrowserModal" class="modal-overlay">
+    <div class="modal-bar">
+      <button type="button" class="ui-btn ui-btn-danger" onclick="closeFullBrowser()">✕ Back</button>
+      <input id="modalUrlInput" placeholder="https://..." onkeydown="if(event.key==='Enter'){event.preventDefault();reloadFullBrowser();}" />
+      <button type="button" class="ui-btn" onclick="reloadFullBrowser()">Go</button>
+      <button type="button" class="ui-btn ui-btn-secondary" onclick="openModalUrlInTab()">Tab ↗</button>
+    </div>
+    <div class="modal-scroll-wrap">
+      <iframe id="fullDappFrame" referrerpolicy="no-referrer-when-downgrade" allow="clipboard-read; clipboard-write; fullscreen" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-modals"></iframe>
     </div>
   </div>
 
@@ -355,6 +631,19 @@
     const NATIVE_SENTINEL = "0xEeeeeEeeeEeEeeEeEeEeeEEEeeeeEeeeeeeeEEeE";
     const RH_CHAIN_ID = 4663;
     const RH_WETH_ADDR = "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73";
+    const RH_ROUTER_ADDR = "0xFE4fF6fC6Dab6C1A2dA0F88dfC10d8475dd58944";
+
+    const KS_PUBLIC_BASE_URL = "https://aggregator-api.kyberswap.com";
+    const KS_GATEWAY_BASE_URL = "https://api.kyberswap.com/swap";
+    const METAMASK_SWAP_API_BASE = "https://swap.api.meta.masks.io";
+    const TRUST_WALLET_SWAP_API_BASE = "https://api.trustwallet.com/v2/swap";
+    const BUNGEE_QUOTE_BASE_URL = "https://api.socket.tech/v2";
+    const BUNGEE_GATEWAY_BY_CHAIN = {
+      1: "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
+      56: "0x3a23F943181408EAC424116Af7b7790c94Cb97a5",
+      137: "0x3a23F943181408EAC424116Af7b7790c94Cb97a5"
+    };
+
     const DEXSCREENER_SEARCH_BASE = "https://api.dexscreener.com/latest/dex/search";
     const DEXSCREENER_TOKENS_BASE = "https://api.dexscreener.com/latest/dex/tokens";
     const DEXSCREENER_BOOSTS_TOP = "https://api.dexscreener.com/token-boosts/top/v1";
@@ -364,6 +653,10 @@
     const STORAGE_TOKENS = "roton_custom_tokens_v1";
     const STORAGE_CUSTOM_CHAINS = "roton_custom_chains_v1";
     const STORAGE_GEMINI_KEY = "roton_gemini_api_key_v1";
+    const STORAGE_KS_KEY = "roton_kyberswap_api_key_v1";
+    const STORAGE_MM_KEY = "roton_metamask_api_key_v1";
+    const STORAGE_BUNGEE_KEY = "roton_bungee_api_key_v1";
+    const STORAGE_PRICE_HISTORY = "roton_token_price_history_v1";
 
     const ROTON_FEE_EXECUTOR_ADDRS = {
       1: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F",
@@ -371,155 +664,493 @@
       137: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
       4663: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b"
     };
+    const ROTON_FEE_BPS = 15;
+
+    const ROTON_FEE_EXECUTOR_ABI = [
+      "function allowedRouters(address router) view returns (bool)",
+      "function feeBps() view returns (uint256)",
+      "function feeRecipient() view returns (address)",
+      "function executeTokenSwap(address router, address tokenIn, address tokenOut, uint256 amountIn, uint256 minOut, bytes swapData) returns (uint256 amountOut)",
+      "function executeNativeSwap(address router, address tokenOut, uint256 minOut, bytes swapData) payable returns (uint256 amountOut)"
+    ];
+
+    const FEE_CONTRACT_CONFIG = {
+      1: { address: ROTON_FEE_EXECUTOR_ADDRS[1], collectorAddress: "", collectPreSwapErc20: false },
+      56: { address: ROTON_FEE_EXECUTOR_ADDRS[56], collectorAddress: "", collectPreSwapErc20: false },
+      137: { address: ROTON_FEE_EXECUTOR_ADDRS[137], collectorAddress: "", collectPreSwapErc20: false },
+      4663: { address: ROTON_FEE_EXECUTOR_ADDRS[4663], collectorAddress: "", collectPreSwapErc20: false }
+    };
+    window.__rotonFeeConfig = FEE_CONTRACT_CONFIG;
 
     const CHAIN_META = {
-      1: { name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH", rpcs: ["https://ethereum-rpc.publicnode.com"], explorer: "https://etherscan.io/address/", wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", tokens: [] },
-      56: { name: "BSC", slug: "bsc", nativeSymbol: "BNB", rpcs: ["https://bsc-rpc.publicnode.com"], explorer: "https://bscscan.com/address/", wrappedSymbol: "WBNB", wrappedAddress: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", usdtAddress: "0x55d398326f99059fF775485246999027B3197955", tokens: [] },
-      137: { name: "Polygon", slug: "polygon", nativeSymbol: "POL", rpcs: ["https://polygon-bor-rpc.publicnode.com"], explorer: "https://polygonscan.com/address/", wrappedSymbol: "WPOL", wrappedAddress: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", usdcAddress: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", tokens: [] },
-      4663: { name: "Robinhood", slug: "robinhood", nativeSymbol: "ETH", rpcs: ["https://rpc.testnet.chain.robinhood.com"], explorer: "", wrappedSymbol: "WETH", wrappedAddress: RH_WETH_ADDR, tokens: [] }
+      1: {
+        name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH",
+        rpcs: ["https://ethereum-rpc.publicnode.com", "https://rpc.ankr.com/eth"],
+        explorer: "https://etherscan.io/address/",
+        rotonRouter: null,
+        v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        rrtrAddress: null,
+        feeContract: ROTON_FEE_EXECUTOR_ADDRS[1],
+        tokens: [
+          { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
+          { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 }
+        ]
+      },
+      56: {
+        name: "BSC", slug: "bsc", nativeSymbol: "BNB",
+        rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
+        explorer: "https://bscscan.com/address/",
+        rotonRouter: "0x6c1F7E61Ce370414807e2a8Dd7a746F00dc7B56B",
+        v2Router: "0x10ED43C718714eb63d5aA57B78B54704E256024E",
+        wrappedSymbol: "WBNB", wrappedAddress: "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+        usdtAddress: "0x55d398326f99059ff775485246999027b3197955",
+        usdcAddress: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d",
+        rrtrAddress: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30",
+        feeContract: ROTON_FEE_EXECUTOR_ADDRS[56],
+        tokens: [
+          { symbol: "WBNB", address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", decimals: 18 },
+          { symbol: "USDT", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18 },
+          { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
+          { symbol: "RRTR", address: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30", decimals: 18 }
+        ]
+      },
+      137: {
+        name: "Polygon", slug: "polygon", nativeSymbol: "POL",
+        rpcs: ["https://polygon-bor-rpc.publicnode.com", "https://polygon-rpc.com"],
+        explorer: "https://polygonscan.com/address/",
+        rotonRouter: null,
+        v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+        wrappedSymbol: "WPOL", wrappedAddress: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+        usdtAddress: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F",
+        usdcAddress: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+        rrtrAddress: null,
+        feeContract: ROTON_FEE_EXECUTOR_ADDRS[137],
+        tokens: [
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
+          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 }
+        ]
+      },
+      4663: {
+        name: "Robinhood", slug: "robinhood", nativeSymbol: "ETH",
+        rpcs: ["https://rpc.testnet.chain.robinhood.com"],
+        explorer: "",
+        rotonRouter: null,
+        v2Router: RH_ROUTER_ADDR,
+        wrappedSymbol: "WETH", wrappedAddress: RH_WETH_ADDR,
+        usdtAddress: null,
+        usdcAddress: null,
+        rrtrAddress: null,
+        feeContract: ROTON_FEE_EXECUTOR_ADDRS[4663],
+        tokens: [
+          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 }
+        ]
+      }
     };
 
     const NETWORKS = [
-      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: [] },
-      { name: "Ethereum Mainnet", chainId: 1, symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/address/", tokens: [] },
-      { name: "Polygon PoS", chainId: 137, symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/address/", tokens: [] },
-      { name: "Robinhood Chain", chainId: 4663, symbol: "ETH", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "", tokens: [] }
+      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens },
+      { name: "Ethereum Mainnet", chainId: 1, symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/address/", tokens: CHAIN_META[1].tokens },
+      { name: "Polygon PoS", chainId: 137, symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/address/", tokens: CHAIN_META[137].tokens },
+      { name: "Robinhood Chain", chainId: 4663, symbol: "ETH", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "", tokens: CHAIN_META[4663].tokens }
     ];
 
-    const ERC20_ABI = ["function balanceOf(address owner) view returns (uint256)", "function decimals() view returns (uint8)", "function symbol() view returns (string)", "function transfer(address to, uint256 amount) returns (bool)"];
+    const RH_EXIT_TOKEN = { id: "rh-exit-weth", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, chainId: RH_CHAIN_ID };
 
-    // Dynamic runtime caches (no hardcoded stock allowlist or USD price map)
-    const DYNAMIC_STOCK_CACHE = new Set();
-    const usdPriceMap = {};
+    const ERC20_ABI = [
+      "function balanceOf(address owner) view returns (uint256)",
+      "function decimals() view returns (uint8)",
+      "function symbol() view returns (string)",
+      "function allowance(address owner, address spender) view returns (uint256)",
+      "function approve(address spender, uint256 amount) returns (bool)",
+      "function transfer(address to, uint256 amount) returns (bool)"
+    ];
+    const WRAPPED_COIN_ABI = [
+      "function deposit() payable",
+      "function withdraw(uint256 wad)",
+      "function balanceOf(address) view returns (uint256)"
+    ];
+    const ROTON_ROUTER_ABI = [
+      "function swapDirect(address poolAddress, address tokenIn, address tokenOut, uint256 amountIn, uint256 amountOutMin) returns (uint256 amountOut)"
+    ];
+    const UNISWAP_V2_ROUTER_ABI = [
+      "function getAmountsOut(uint amountIn, address[] calldata path) external view returns (uint[] memory amounts)",
+      "function swapExactTokensForTokensSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external",
+      "function swapExactETHForTokensSupportingFeeOnTransferTokens(uint amountOutMin, address[] calldata path, address to, uint deadline) external payable",
+      "function swapExactTokensForETHSupportingFeeOnTransferTokens(uint amountIn, uint amountOutMin, address[] calldata path, address to, uint deadline) external"
+    ];
+
+    const MAX_CONCURRENT_TX_SLOTS = 4;
+    let activeTxSlots = 0;
+    const txSlotWaiters = [];
+
+    function updateSlotBadge() {
+      const el = document.getElementById("active-tx-slots");
+      if (el) el.textContent = `${activeTxSlots} / ${MAX_CONCURRENT_TX_SLOTS}`;
+    }
+
+    async function acquireTxSlot() {
+      if (activeTxSlots < MAX_CONCURRENT_TX_SLOTS) { activeTxSlots += 1; updateSlotBadge(); return; }
+      await new Promise((resolve) => txSlotWaiters.push(resolve));
+      activeTxSlots += 1; updateSlotBadge();
+    }
+
+    function releaseTxSlot() {
+      activeTxSlots = Math.max(0, activeTxSlots - 1);
+      updateSlotBadge();
+      const next = txSlotWaiters.shift();
+      if (next) next();
+    }
+
+    async function runWithTxSlot(fn) {
+      await acquireTxSlot();
+      try { return await fn(); }
+      finally { releaseTxSlot(); }
+    }
+
+    let activeNetIndex = 0;
+    let provider = null;
+    let wallets = [];
+    let activeIndex = 0;
+    let showSecret = false;
+    let activeHoldings = [];
+    let WALLET_FROM_TOKENS = [];
+    let dynamicTrendingTokens = [];
+    let lastTrendingSyncAt = 0;
+
+    let execMode = "manual";
+    let activeCategory = "all";
+    let activeChainFilter = "all";
+    let wrapChainId = 56;
+    let wrapDirection = "wrap";
+    let selectedFromToken = null;
+    let selectedToToken = null;
+    let busy = false;
+    let dappLoadWatchdog = null;
+    let multiTimerPaused = false;
+    let multiTimerStop = false;
+    let lastStrandedSwap = null;
+
     const heldBalancesMap = new Map();
     const nativeBalancesMap = new Map();
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
     const tokenChange24hCache = new Map();
-    const tokenLiquidityCache = new Map();
+    let tokenPriceHistory = {};
+    try { tokenPriceHistory = JSON.parse(localStorage.getItem(STORAGE_PRICE_HISTORY) || "{}"); } catch (_) {}
 
-    const MIN_LIQUIDITY_USD_BY_CAT = { base: 50000, nonbase: 10000, stocks: 10000, forex: 10000 };
+    const pnlState = {
+      swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0,
+      lastNote: "No trades yet", roundTripsCompleted: 0,
+      lastRoundTripSummary: "No round-trip yet", openBuyPosition: null
+    };
 
-    function getPairLiquidityUsd(pairOrAttr) {
-      const dsLiq = Number(pairOrAttr?.liquidity?.usd);
-      if (Number.isFinite(dsLiq) && dsLiq > 0) return dsLiq;
-      const gtLiq = Number(pairOrAttr?.reserve_in_usd);
-      if (Number.isFinite(gtLiq) && gtLiq > 0) return gtLiq;
-      return 0;
-    }
+    const usdPriceMap = {
+      BNB: 600, WBNB: 600, ETH: 2000, WETH: 2000,
+      "WETH Robinhood": 2000, "ETH Robinhood": 2000,
+      POL: 0.15, WPOL: 0.15, USDC: 1.0, USDT: 1.0,
+      RRTR: 1.0, JPYC: 0.0067, EURE: 1.08, CAKE: 2.2
+    };
 
-    function passesLiquidityGate(category, liqUsd, chainId) {
-      if (Number(chainId) === RH_CHAIN_ID) return true;
-      return Number(liqUsd || 0) >= (MIN_LIQUIDITY_USD_BY_CAT[category] ?? 10000);
-    }
+    const KNOWN_STOCK_TICKERS = new Set([
+      "GOOGLX", "AAPLX", "NVDAX", "TSLAX", "MSFTX", "AMZNX", "METAX", "COINX", "MSTRX", "SPYX", "QQQX", "HOODX", "NFLXX", "PLTRX", "BRK.BX",
+      "BGOOGL", "BAAPL", "BNVDA", "BTSLA", "BMSFT", "BAMZN", "BMETA", "BCOIN", "BMSTR", "CSPX", "IB01",
+      "GOOGLON", "AAPLON", "NVDAON", "TSLAON", "MSFTON", "AMZNON", "METAON", "COINON", "HOODON",
+      "SPY", "QQQ", "AAPL", "TSLA", "NVDA", "MSFT", "GOOGL", "AMZN", "META", "COIN", "HOOD"
+    ]);
 
-    function resolveDiscoveryDecimals(category, onChainOrApiDecimals) {
-      if (category === "base") {
-        const n = Number(onChainOrApiDecimals);
-        return Number.isInteger(n) && n >= 0 && n <= 36 ? n : 18;
-      }
-      return 18;
-    }
-
-    function isDynamicTokenizedStock(symbol, name, queryHint = "") {
-      const sym = String(symbol || "").trim().toUpperCase();
-      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
-      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return false;
-      if (DYNAMIC_STOCK_CACHE.has(sym)) return true;
-      const matched = /(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity|rwa|etf|index)/i.test(full)
-        || /^[A-Z]{2,6}X$/.test(sym) || /^B[A-Z]{2,6}$/.test(sym) || /^[A-Z]{2,6}ON$/.test(sym);
-      if (matched) DYNAMIC_STOCK_CACHE.add(sym);
-      return matched;
-    }
-
-    function isDynamicForexToken(symbol, name, queryHint = "") {
-      const sym = String(symbol || "").trim().toUpperCase();
-      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
-      return /(forex|fx|fiat|euro|eur|yen|jpy|gbp|pound|chf|franc|aud|cad|brl|inr|mxn|sgd|hkd|cny|jpyc|eure|xaut|paxg|gold|silver)/i.test(full)
-        || /^(EUR[T|C|S|E]?|JPY[C|R]?|GBP[T|C]?|CHF[T]?|AUD[T]?|CAD[T]?|BRL[T]?|CNH[T]?|MXN[T]?|XAUT|PAXG)$/i.test(sym);
-    }
-
-    function classifyDynamicCategory(symbol, name, queryHint = "", fallbackCat = "nonbase") {
-      if (isDynamicTokenizedStock(symbol, name, queryHint)) return "stocks";
-      if (isDynamicForexToken(symbol, name, queryHint)) return "forex";
-      const sym = String(symbol || "").trim().toUpperCase();
-      if (/^(WBNB|WETH|WPOL|USDT|USDC|USDC\.E|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return "base";
-      return fallbackCat || "nonbase";
-    }
-
-
-    function isCleanTokenSymbol(symbol, name = "", queryHint = "") {
-      const sym = String(symbol || "").trim();
-      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
-      if (!sym || sym.length > 16) return false;
-      if (/[,|\s/]/.test(sym)) return false;
-      if (!/^[a-zA-Z0-9._$-]+$/.test(sym)) return false;
-      if (/(basket|screener|all\s*stocks|index\s*fund|multi[-_]?asset)/i.test(full)) return false;
-      return true;
-    }
-
-    let activeNetIndex = 0, wallets = [], activeIndex = 0, showSecret = false, activeHoldings = [], WALLET_FROM_TOKENS = [], dynamicTrendingTokens = [];
-    let activeCategory = "all", activeChainFilter = "all", selectedFromToken = null, selectedToToken = null, isSyncingTrending = false;
+    const ROUTER_ENGINE_CONFIG_JSON = {
+      version: "3.4.8-multichain-roton-first",
+      selectionPolicy: { simulateAllCandidatesInParallel: true, preferRotonIfSimulatedOk: true, slippageBpsDefault: 150, deadlineSeconds: 600 },
+      lastSimulationReport: null
+    };
+    window.__rotonRouterConfig = ROUTER_ENGINE_CONFIG_JSON;
+    const ROUTER_PRIORITY_CONFIG = { slippageBps: 150, deadlineSec: 600 };
 
     const validAddr = (a) => typeof a === "string" && typeof ethers !== "undefined" && ethers.isAddress(a.trim()) && a.trim().toLowerCase() !== ZERO_ADDR.toLowerCase();
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
-    const setElText = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
-    function logMsg(msg, isErr = false) { const box = document.getElementById("console-log"); if (!box) return; const d = document.createElement("div"); d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`; if (isErr) d.style.color = "#f87171"; box.appendChild(d); box.scrollTop = box.scrollHeight; }
-    function setStatus(msg) { const b = document.getElementById("statusBox"), t = document.getElementById("statusText"); if (b && t) { b.style.display = "block"; t.textContent = msg; } }
-    async function fetchWithTimeout(url, opts = {}, ms = 4500) { const c = new AbortController(); const id = setTimeout(() => c.abort(), ms); try { return await fetch(url, { ...opts, signal: c.signal }); } finally { clearTimeout(id); } }
-    function fmtShortUsd(v) { if (!v || !Number.isFinite(v) || v <= 0) return "—"; if (v < 0.0001) return "$" + v.toExponential(2); if (v < 0.01) return "$" + v.toFixed(6); if (v < 1) return "$" + v.toFixed(4); return "$" + v.toFixed(2); }
-    function formatHumanBalance(rawWei, dec = 18, prec = 6) { try { const n = Number(ethers.formatUnits(rawWei || 0n, dec)); return !Number.isFinite(n) ? "0.000000" : (n > 0 && n < 0.000001 ? n.toFixed(8) : n.toFixed(prec)); } catch (_) { return "0.000000"; } }
-    function getHeldHuman(cid, addr, dec = 18) { if (!addr || addr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return formatHumanBalance(nativeBalancesMap.get(cid) || 0n, 18, 6); const e = heldBalancesMap.get(keyFor(cid, addr)); return e ? formatHumanBalance(e.raw, e.decimals ?? dec, 6) : "0.000000"; }
-    function getTokenUsdPrice(tok) { if (!tok) return 0; if (validAddr(tok.address)) { const c = tokenUsdCache.get(keyFor(tok.chainId, tok.address)); if (c > 0) return c; } return Number(tok.priceUsd || 0); }
-    function get24hChange(tok) { const v = Number.isFinite(Number(tok?.priceChange24h)) && tok.priceChange24h !== null ? Number(tok.priceChange24h) : tokenChange24hCache.get(keyFor(tok?.chainId, tok?.address)); return (v === undefined || v === null || !Number.isFinite(v)) ? null : v; }
-    function format24hPctHtml(tok) { const v = get24hChange(tok); if (v === null) return `<span class="pct-flat">—</span>`; return v > 0 ? `<span class="pct-pos">+${v.toFixed(2)}%</span>` : (v < 0 ? `<span class="pct-neg">${v.toFixed(2)}%</span>` : `<span class="pct-flat">0.00%</span>`); }
-    function getCustomTokens(cid) { try { return (JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}"))[cid] || []; } catch (_) { return []; } }
-    function saveCustomToken(cid, obj) { const all = JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}"); all[cid] = all[cid] || []; if (!all[cid].some(t => t.address.toLowerCase() === obj.address.toLowerCase())) { all[cid].push(obj); localStorage.setItem(STORAGE_TOKENS, JSON.stringify(all)); } }
-    function getActiveSavedWallet() { return wallets[activeIndex] || null; }
-    function saveWalletsToStorage() { localStorage.setItem(STORAGE_WALLETS, JSON.stringify(wallets.map(w => ({ label: w.label, secret: w.secret })))); }
-    function loadWalletsFromStorage() { try { const p = JSON.parse(localStorage.getItem(STORAGE_WALLETS) || "[]"); if (!Array.isArray(p) || !p.length) return false; wallets = p.map(i => ({ label: i.label, secret: i.secret, baseWallet: i.secret.trim().includes(" ") ? ethers.Wallet.fromPhrase(i.secret.trim().toLowerCase()) : new ethers.Wallet(i.secret.trim().startsWith("0x") ? i.secret.trim() : "0x" + i.secret.trim()) })); return true; } catch (_) { return false; } }
+    const getAllToTokens = () => [...dynamicTrendingTokens];
+
+    function isDynamicTokenizedStock(symbol, name, queryHint = "") {
+      const sym = String(symbol || "").trim().toUpperCase();
+      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
+      if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
+      if (KNOWN_STOCK_TICKERS.has(sym)) return true;
+      return /(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)/i.test(full);
+    }
+
+    function setStatus(msg) {
+      const box = document.getElementById("statusBox");
+      const txt = document.getElementById("statusText");
+      if (box && txt) { box.style.display = "block"; txt.textContent = msg; }
+    }
+
+    function logMsg(msg, isErr = false) {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      const div = document.createElement("div");
+      div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      if (isErr) div.style.color = "#f87171";
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+    function setElText(id, text) { const el = document.getElementById(id); if (el) el.textContent = text; }
+
+    async function fetchWithTimeout(url, opts = {}, timeoutMs = 4500) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try { return await fetch(url, { ...opts, signal: ctrl.signal }); }
+      finally { clearTimeout(timer); }
+    }
+
+    function get24hChange(tok) {
+      if (!tok) return null;
+      const val = Number.isFinite(Number(tok.priceChange24h)) && tok.priceChange24h !== null
+        ? Number(tok.priceChange24h)
+        : tokenChange24hCache.get(keyFor(tok.chainId, tok.address));
+      return (val === undefined || val === null || !Number.isFinite(val)) ? null : val;
+    }
+
+    function isPositive24hToken(tok) { const chg = get24hChange(tok); return chg !== null && chg > 0; }
+
+    function pickPositive24hPool(filterFn) {
+      return getAllToTokens()
+        .filter(filterFn)
+        .filter(isPositive24hToken)
+        .sort((a, b) => (get24hChange(b) || 0) - (get24hChange(a) || 0))[0] || null;
+    }
+
+    function recordPriceHistory(chainId, addr, priceUsd) {
+      if (!validAddr(addr) || !Number.isFinite(priceUsd) || priceUsd <= 0) return;
+      const k = keyFor(chainId, addr);
+      const cur = tokenPriceHistory[k];
+      tokenPriceHistory[k] = cur
+        ? { low: Math.min(cur.low, priceUsd), high: Math.max(cur.high, priceUsd), last: priceUsd, updatedAt: Date.now() }
+        : { low: priceUsd, high: priceUsd, last: priceUsd, updatedAt: Date.now() };
+      try { localStorage.setItem(STORAGE_PRICE_HISTORY, JSON.stringify(tokenPriceHistory)); } catch (_) {}
+    }
+
+    function fmtShortUsd(val) {
+      if (!val || !Number.isFinite(val) || val <= 0) return "—";
+      if (val < 0.0001) return "$" + val.toExponential(2);
+      if (val < 0.01) return "$" + val.toFixed(6);
+      if (val < 1) return "$" + val.toFixed(4);
+      return "$" + val.toFixed(2);
+    }
+
+    function getPriceHistoryHtml(tok) {
+      if (!tok || !validAddr(tok.address)) return `<span class="pct-flat">—</span>`;
+      const p = getTokenUsdPrice(tok);
+      if (p > 0) recordPriceHistory(tok.chainId, tok.address, p);
+      const h = tokenPriceHistory[keyFor(tok.chainId, tok.address)];
+      if (!h) return `<span class="pct-flat">—</span>`;
+      return `<div class="leading-tight"><span class="text-rose-400">L: ${fmtShortUsd(h.low)}</span><br><span class="text-emerald-400">H: ${fmtShortUsd(h.high)}</span></div>`;
+    }
 
     function loadCustomChainsIntoRuntime() {
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]");
-        for (const ch of (Array.isArray(saved) ? saved : [])) {
+        if (!Array.isArray(saved)) return;
+        for (const ch of saved) {
           const cid = Number(ch.chainId);
           if (!cid || !ch.rpc) continue;
-          if (!NETWORKS.some(n => Number(n.chainId) === cid)) NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: "", tokens: [] });
-          if (!CHAIN_META[cid]) CHAIN_META[cid] = { name: ch.name || `Chain ${cid}`, slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"), nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], tokens: [] };
+          if (!NETWORKS.some(n => Number(n.chainId) === cid)) {
+            NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
+          }
+          if (!CHAIN_META[cid]) {
+            CHAIN_META[cid] = {
+              name: ch.name || `Chain ${cid}`, slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"),
+              nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null,
+              wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: []
+            };
+          }
         }
       } catch (_) {}
     }
 
     function populateChainSelects() {
-      ["networkSelect", "tradeNetworkSelect"].forEach(id => {
-        const sel = document.getElementById(id);
+      ["networkSelect", "tradeNetworkSelect"].forEach((elId) => {
+        const sel = document.getElementById(elId);
         if (!sel) return;
-        sel.innerHTML = NETWORKS.map((n, i) => `<option value="${i}" ${i === activeNetIndex ? "selected" : ""}>${n.name} (${n.symbol})</option>`).join("");
+        sel.innerHTML = "";
+        NETWORKS.forEach((n, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${n.name} (${n.symbol})`;
+          if (i === activeNetIndex) opt.selected = true;
+          sel.appendChild(opt);
+        });
       });
-      const dynWrap = document.getElementById("dynamic-custom-chain-filters");
-      if (dynWrap) {
-        const builtIn = new Set([56, 137, 4663, 1]);
-        dynWrap.innerHTML = NETWORKS.filter(n => !builtIn.has(Number(n.chainId))).map(n => `<button type="button" class="ui-btn ${String(activeChainFilter) === String(n.chainId) ? "ui-btn-emerald" : "ui-btn-secondary"} chain-tab" data-chain="${n.chainId}" onclick="setChainFilter(${n.chainId})">${n.name} (${n.chainId})</button>`).join("");
-      }
     }
 
-    function toggleAddChainForm(src) { const p = document.getElementById(src === "trade" ? "trade-add-chain-panel" : "wallet-add-chain-panel"); if (p) p.style.display = p.style.display === "none" ? "block" : "none"; }
-    function saveCustomChain(src) {
-      const pre = src === "trade" ? "trade" : "wallet";
-      const name = document.getElementById(`${pre}-new-chain-name`)?.value.trim();
-      const chainId = Number(document.getElementById(`${pre}-new-chain-id`)?.value.trim());
-      const symbol = (document.getElementById(`${pre}-new-chain-symbol`)?.value.trim() || "ETH").toUpperCase();
-      const rpc = document.getElementById(`${pre}-new-chain-rpc`)?.value.trim();
-      if (!name || !chainId || !/^https?:\/\//i.test(rpc || "")) { setStatus("Enter valid Name, Chain ID, Symbol, and https:// RPC."); return; }
+    function toggleAddChainForm(source) {
+      const panel = document.getElementById(source === "trade" ? "trade-add-chain-panel" : "wallet-add-chain-panel");
+      if (panel) panel.style.display = panel.style.display === "none" ? "block" : "none";
+    }
+
+    function saveCustomChain(source) {
+      const prefix = source === "trade" ? "trade" : "wallet";
+      const name = document.getElementById(`${prefix}-new-chain-name`)?.value.trim();
+      const chainId = Number(document.getElementById(`${prefix}-new-chain-id`)?.value.trim());
+      const symbol = (document.getElementById(`${prefix}-new-chain-symbol`)?.value.trim() || "ETH").toUpperCase();
+      const rpc = document.getElementById(`${prefix}-new-chain-rpc`)?.value.trim();
+      if (!name || !chainId || !/^https?:\/\//i.test(rpc || "")) { setStatus("Enter a valid Chain Name, numeric Chain ID, and https:// RPC URL."); return; }
       const existing = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]").filter(c => Number(c.chainId) !== chainId);
       existing.push({ name, chainId, symbol, rpc });
       localStorage.setItem(STORAGE_CUSTOM_CHAINS, JSON.stringify(existing));
-      loadCustomChainsIntoRuntime(); populateChainSelects();
+      loadCustomChainsIntoRuntime();
+      populateChainSelects();
       const idx = NETWORKS.findIndex(n => Number(n.chainId) === chainId);
       if (idx >= 0) syncNetworkFromTrade(idx);
-      toggleAddChainForm(src);
+      toggleAddChainForm(source);
+      logMsg(`Added custom chain: ${name} (ID ${chainId})`);
+    }
+
+    function syncNetworkFromTrade(idxVal) {
+      activeNetIndex = Number(idxVal);
+      const netSel = document.getElementById("networkSelect");
+      if (netSel) netSel.value = String(idxVal);
+      const net = NETWORKS[activeNetIndex];
+      provider = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
+      setStatus("Switched to " + net.name);
+      renderUI({ skipBalances: true });
+      syncFromDropdownAndSummary();
+      renderWrapUi();
+      renderTable();
+      refreshAllBalances().catch(() => {});
+    }
+
+    function syncWalletFromTrade(idxVal) {
+      activeIndex = Number(idxVal);
+      const wSel = document.getElementById("walletSelect");
+      if (wSel) wSel.value = String(idxVal);
+      showSecret = false;
+      renderUI();
+    }
+
+    async function addCustomTokenFromTrade() {
+      const input = document.getElementById("tradeCustomTokenAddr");
+      const wInput = document.getElementById("customTokenAddr");
+      if (!input?.value.trim()) { setStatus("Paste a 0x token contract address first."); return; }
+      if (wInput) wInput.value = input.value.trim();
+      await addCustomToken();
+      input.value = "";
+      syncFromDropdownAndSummary();
+    }
+
+    function getCustomTokens(chainId) {
+      try { return (JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}"))[chainId] || []; }
+      catch (_) { return []; }
+    }
+
+    function saveCustomToken(chainId, tokenObj) {
+      const all = JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}");
+      all[chainId] = all[chainId] || [];
+      if (!all[chainId].some(t => t.address.toLowerCase() === tokenObj.address.toLowerCase())) {
+        all[chainId].push(tokenObj);
+        localStorage.setItem(STORAGE_TOKENS, JSON.stringify(all));
+      }
+    }
+
+    function buildDynamicFromTokens() {
+      const list = [];
+      const seen = new Set();
+      const addFrom = (item) => {
+        const k = `${item.chainId}:${(item.address || "").toLowerCase()}`;
+        if (seen.has(k)) return;
+        seen.add(k);
+        list.push(item);
+      };
+      Object.entries(CHAIN_META).forEach(([cidStr, meta]) => {
+        const cid = Number(cidStr);
+        if (meta.wrappedAddress) addFrom({ id: `from-${cid}-wrapped`, symbol: cid === RH_CHAIN_ID ? `${meta.wrappedSymbol} Robinhood` : meta.wrappedSymbol, address: meta.wrappedAddress, decimals: 18, chainId: cid });
+        addFrom({ id: `from-${cid}-native`, symbol: cid === RH_CHAIN_ID ? `${meta.nativeSymbol} Robinhood` : meta.nativeSymbol, address: NATIVE_SENTINEL, decimals: 18, chainId: cid, isNative: true });
+        if (meta.usdtAddress) addFrom({ id: `from-${cid}-usdt`, symbol: "USDT", address: meta.usdtAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
+        if (meta.usdcAddress) addFrom({ id: `from-${cid}-usdc`, symbol: "USDC", address: meta.usdcAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
+        if (meta.rrtrAddress) addFrom({ id: `from-${cid}-rrtr`, symbol: "RRTR", address: meta.rrtrAddress, decimals: 18, chainId: cid });
+      });
+      NETWORKS.forEach(net => {
+        getCustomTokens(net.chainId).forEach(ct => {
+          addFrom({ id: `from-custom-${net.chainId}-${ct.address.slice(2, 8)}`, symbol: ct.symbol, address: ct.address, decimals: ct.decimals || 18, chainId: net.chainId });
+        });
+      });
+      heldBalancesMap.forEach((entry, k) => {
+        if (!entry?.raw || entry.raw <= 0n) return;
+        const [cidStr, addr] = k.split(":");
+        const cid = Number(cidStr);
+        if (!validAddr(addr)) return;
+        const matchMeta = dynamicTrendingTokens.find(t => Number(t.chainId) === cid && String(t.address || "").toLowerCase() === addr);
+        addFrom({ id: `from-held-${cid}-${addr.slice(2, 8)}`, symbol: matchMeta?.symbol || entry.symbol || `TOKEN_${addr.slice(2, 6)}`, address: normAddr(addr), decimals: entry.decimals || 18, chainId: cid });
+      });
+      WALLET_FROM_TOKENS = list;
+      if (!selectedFromToken || !WALLET_FROM_TOKENS.some(t => t.id === selectedFromToken.id)) {
+        selectedFromToken = WALLET_FROM_TOKENS.find(t => t.chainId === 56 && t.symbol === "WBNB") || WALLET_FROM_TOKENS[0] || null;
+      }
+    }
+
+    function getActiveSavedWallet() { return wallets[activeIndex] || null; }
+
+    async function getWorkingProvider(chainId) {
+      const meta = CHAIN_META[chainId];
+      const urls = meta?.rpcs?.length ? meta.rpcs : [NETWORKS[activeNetIndex].rpc];
+      let lastErr = null;
+      for (const url of urls) {
+        try {
+          const p = new ethers.JsonRpcProvider(url, chainId, { staticNetwork: true });
+          await fetchWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }) }, 3000);
+          return { provider: p, rpcUrl: url };
+        } catch (e) { lastErr = e; logMsg(`[RPC-WARN chain ${chainId}] ${url}: ${e?.shortMessage || e?.message || e}`); }
+      }
+      throw lastErr || new Error("RPC connection failed for chain " + chainId);
+    }
+
+    async function getSignerForChain(chainId) {
+      const active = getActiveSavedWallet();
+      if (!active?.baseWallet) throw new Error("No active saved wallet. Import a wallet in the Wallet tab first.");
+      const { provider: chainProvider } = await getWorkingProvider(chainId);
+      return active.baseWallet.connect(chainProvider);
+    }
+
+    function saveWalletsToStorage() {
+      localStorage.setItem(STORAGE_WALLETS, JSON.stringify(wallets.map(w => ({ label: w.label, secret: w.secret }))));
+    }
+
+    function loadWalletsFromStorage() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_WALLETS) || "[]");
+        if (!Array.isArray(parsed) || !parsed.length) return false;
+        wallets = parsed.map(item => {
+          const inst = item.secret.trim().includes(" ")
+            ? ethers.Wallet.fromPhrase(item.secret.trim().toLowerCase())
+            : new ethers.Wallet(item.secret.trim().startsWith("0x") ? item.secret.trim() : "0x" + item.secret.trim());
+          return { label: item.label, baseWallet: inst, secret: item.secret };
+        });
+        return true;
+      } catch (_) { return false; }
+    }
+
+    function saveKsApiKey() { const v = document.getElementById("ks-api-key")?.value.trim() || ""; v ? localStorage.setItem(STORAGE_KS_KEY, v) : localStorage.removeItem(STORAGE_KS_KEY); }
+    function saveMmApiKey() { const v = document.getElementById("mm-api-key")?.value.trim() || ""; v ? localStorage.setItem(STORAGE_MM_KEY, v) : localStorage.removeItem(STORAGE_MM_KEY); }
+    function saveBungeeKey() { const v = document.getElementById("bungee-api-key")?.value.trim() || ""; v ? localStorage.setItem(STORAGE_BUNGEE_KEY, v) : localStorage.removeItem(STORAGE_BUNGEE_KEY); }
+
+    async function enforceFeeContractGate(pub, chainId, targetRouterAddress, engineLabel) {
+      if (!document.getElementById("chk-fee-gate")?.checked) return;
+      const cfg = FEE_CONTRACT_CONFIG[Number(chainId)];
+      if (!cfg || !validAddr(cfg.address)) throw new Error(`FeeContract Gate enabled, but no fee contract configured for chain ${chainId}.`);
+      if (!validAddr(targetRouterAddress)) throw new Error(`FeeContract Gate blocked ${engineLabel}: missing target router address.`);
+      const feeContract = new ethers.Contract(normAddr(cfg.address), ROTON_FEE_EXECUTOR_ABI, pub);
+      const allowed = await feeContract.allowedRouters(normAddr(targetRouterAddress));
+      if (!allowed) throw new Error(`FeeContract Gate blocked ${engineLabel} (${normAddr(targetRouterAddress)}): allowedRouters returned false.`);
+      let recipient = cfg.collectorAddress;
+      if (!validAddr(recipient)) {
+        try { recipient = await feeContract.feeRecipient(); } catch (_) {}
+      }
+      logMsg(`[FEE GATE OK] ${engineLabel} ${normAddr(targetRouterAddress)} allowlisted on ${normAddr(cfg.address)}${validAddr(recipient) ? ` (collector: ${normAddr(recipient)})` : ""}.`);
     }
 
     function switchMainView(view) {
@@ -528,319 +1159,1427 @@
       document.getElementById("trade-view").style.display = isWallet ? "none" : "block";
       document.getElementById("tab-wallet-btn").className = isWallet ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
       document.getElementById("tab-trade-btn").className = isWallet ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
-      if (!isWallet) { populateChainSelects(); syncFromDropdownAndSummary(); renderTable(); refreshAllBalances().catch(() => {}); }
+      if (!isWallet) {
+        populateChainSelects();
+        syncFromDropdownAndSummary();
+        renderWrapUi();
+        renderTable();
+        if (!dynamicTrendingTokens.length || (Date.now() - lastTrendingSyncAt > 20000)) {
+          syncLiveTrendingTokens(true).catch(() => {});
+        }
+        refreshAllBalances().catch(() => {});
+      }
     }
 
-    function syncNetworkFromTrade(v) { activeNetIndex = Number(v); const s = document.getElementById("networkSelect"); if (s) s.value = String(v); renderUI(); }
-    function syncWalletFromTrade(v) { activeIndex = Number(v); const s = document.getElementById("walletSelect"); if (s) s.value = String(v); renderUI(); }
+    function setExecMode(mode) {
+      execMode = mode;
+      const isManual = mode === "manual";
+      document.getElementById("active-mode-badge").textContent = isManual ? "MANUAL" : "AUTOMATIC";
+      document.getElementById("mode-manual-btn").className = isManual ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      document.getElementById("mode-auto-btn").className = isManual ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
+      document.getElementById("manual-panel").style.display = isManual ? "block" : "none";
+      document.getElementById("auto-panel").style.display = isManual ? "none" : "block";
+    }
+
+    function renderUI(opts = {}) {
+      const net = NETWORKS[activeNetIndex];
+      document.getElementById("chainBadge").textContent = "Chain ID: " + net.chainId;
+      const tradeChainBadge = document.getElementById("tradeChainBadge");
+      if (tradeChainBadge) tradeChainBadge.textContent = "Chain ID: " + net.chainId;
+
+      ["walletSelect", "tradeWalletSelect"].forEach((selId) => {
+        const select = document.getElementById(selId);
+        if (!select) return;
+        select.innerHTML = "";
+        wallets.forEach((w, i) => {
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = `${w.label} (${w.baseWallet.address.slice(0, 6)}...${w.baseWallet.address.slice(-4)})`;
+          if (i === activeIndex) opt.selected = true;
+          select.appendChild(opt);
+        });
+      });
+
+      const active = getActiveSavedWallet();
+      const badge = document.getElementById("headerAddrBadge");
+      const signerLabel = document.getElementById("trade-signer-label");
+      if (!active) { badge.textContent = "No Wallet"; return; }
+
+      const addr = active.baseWallet.address;
+      badge.textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      if (signerLabel) signerLabel.textContent = `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`;
+      document.getElementById("depositTitle").textContent = "Deposit Address (" + active.label + ")";
+      document.getElementById("depositAddress").textContent = addr;
+      const expEl = document.getElementById("explorerLink");
+      if (net.explorer) { expEl.href = net.explorer + addr; expEl.style.display = "inline-flex"; } else { expEl.style.display = "none"; }
+
+      const secretBox = document.getElementById("secretBox");
+      if (showSecret) {
+        secretBox.style.display = "block";
+        secretBox.textContent = "Saved locally (never share): " + active.secret;
+        document.getElementById("secretBtn").textContent = "Hide Secret";
+      } else {
+        secretBox.style.display = "none";
+        document.getElementById("secretBtn").textContent = "Show Secret";
+      }
+      if (!opts.skipBalances) refreshAllBalances();
+    }
+
     function switchNetwork() { syncNetworkFromTrade(document.getElementById("networkSelect").value); }
     function switchWallet() { syncWalletFromTrade(document.getElementById("walletSelect").value); }
     function toggleSecret() { showSecret = !showSecret; renderUI({ skipBalances: true }); }
-    function deleteCurrentWallet() { if (wallets.length <= 1) return; wallets.splice(activeIndex, 1); activeIndex = 0; saveWalletsToStorage(); renderUI(); }
-    function copyAddress() { const a = getActiveSavedWallet(); if (a) { navigator.clipboard?.writeText(a.baseWallet.address); setStatus("Address copied."); } }
-    function clearConsoleLog() { document.getElementById("console-log").innerHTML = "<div>[SYSTEM] Log cleared.</div>"; }
-    function toggleGeminiPanel() { const p = document.getElementById("gemini-ai-panel"); p.style.display = p.style.display === "none" ? "block" : "none"; }
-    function saveGeminiKey() { const v = document.getElementById("gemini-api-key").value.trim(); if (v) localStorage.setItem(STORAGE_GEMINI_KEY, v); }
-    async function handleGeminiSubmit(e) { e.preventDefault(); }
-    function openDapp(m) { const u = document.getElementById("browserUrl").value.trim(); if (!u) return; if (m === "tab") window.open(u, "_blank", "noopener,noreferrer"); else { const f = document.getElementById("dappFrame"); f.style.display = "block"; f.src = u; } }
+    function deleteCurrentWallet() {
+      if (wallets.length <= 1) { setStatus("Cannot delete the only remaining wallet."); return; }
+      wallets.splice(activeIndex, 1); activeIndex = 0; saveWalletsToStorage(); renderUI();
+    }
+    function copyAddress() {
+      const a = getActiveSavedWallet();
+      if (a) { navigator.clipboard?.writeText(a.baseWallet.address); setStatus("Address copied to clipboard!"); }
+    }
 
-    async function hydrateHeldTokensMarketData(chainId, tokenList) {
-      const validTokens = (tokenList || []).filter(t => validAddr(t.address) && String(t.address).toLowerCase() !== NATIVE_SENTINEL.toLowerCase());
-      if (!validTokens.length) return;
-      const uniqueAddrs = [...new Set(validTokens.map(t => normAddr(t.address)))];
-      const slug = CHAIN_META[chainId]?.slug;
-      for (let i = 0; i < uniqueAddrs.length; i += 25) {
-        const chunk = uniqueAddrs.slice(i, i + 25).join(",");
-        try {
-          const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${chunk}`, {}, 4500);
-          if (!res.ok) continue;
+    async function resolveTokenDecimals(pub, tokenObj, fallbackDecimals = 18) {
+      if (!tokenObj || !validAddr(tokenObj.address) || tokenObj.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return Number(tokenObj?.decimals ?? fallbackDecimals);
+      const k = keyFor(tokenObj.chainId, tokenObj.address);
+      if (tokenDecimalsCache.has(k)) return tokenDecimalsCache.get(k);
+      const addr = normAddr(tokenObj.address);
+      try {
+        const code = await pub.getCode(addr);
+        if (!code || code === "0x") { tokenDecimalsCache.set(k, Number(fallbackDecimals)); return Number(fallbackDecimals); }
+        const iface = new ethers.Interface(["function decimals() view returns (uint8)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("decimals") });
+        if (raw && raw !== "0x") {
+          const [dec] = iface.decodeFunctionResult("decimals", raw);
+          const n = Number(dec);
+          if (Number.isInteger(n) && n >= 0 && n <= 36) { tokenDecimalsCache.set(k, n); tokenObj.decimals = n; return n; }
+        }
+      } catch (_) {}
+      return Number(tokenObj.decimals ?? fallbackDecimals);
+    }
+
+    function formatHumanBalance(rawWei, decimals = 18, precision = 6) {
+      try {
+        const num = Number(ethers.formatUnits(rawWei || 0n, decimals));
+        if (!Number.isFinite(num)) return "0.000000";
+        return (num > 0 && num < 0.000001) ? num.toFixed(8) : num.toFixed(precision);
+      } catch (_) { return "0.000000"; }
+    }
+
+    function getTokenUsdPrice(tokenObj) {
+      if (!tokenObj) return 0;
+      if (validAddr(tokenObj.address)) {
+        const c = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+        if (c && c > 0) return c;
+      }
+      if (tokenObj.priceUsd && Number(tokenObj.priceUsd) > 0) return Number(tokenObj.priceUsd);
+      return usdPriceMap[tokenObj.symbol] ?? usdPriceMap[String(tokenObj.symbol || "").toUpperCase()] ?? 0;
+    }
+
+    async function fetchLiveTokenPriceUsd(chainId, tokenAddress, fallbackSymbol = "") {
+      if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) {
+        return usdPriceMap[CHAIN_META[chainId]?.nativeSymbol || fallbackSymbol] || 0;
+      }
+      const k = keyFor(chainId, tokenAddress);
+      try {
+        const res = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${normAddr(tokenAddress)}`, {}, 4000);
+        if (res.ok) {
           const data = await res.json();
           const pairs = Array.isArray(data?.pairs) ? data.pairs : [];
-          for (const addr of uniqueAddrs.slice(i, i + 25)) {
-            const k = keyFor(chainId, addr);
-            const best = pairs.filter(p => String(p?.baseToken?.address || "").toLowerCase() === addr.toLowerCase() && (!slug || String(p?.chainId || "").toLowerCase() === slug))
-              .sort((a, b) => getPairLiquidityUsd(b) - getPairLiquidityUsd(a))[0];
-            if (!best) continue;
-            const price = Number(best.priceUsd || 0);
-            const chg24 = Number(best.priceChange?.h24);
-            const liqUsd = getPairLiquidityUsd(best);
-            if (price > 0) tokenUsdCache.set(k, price);
-            if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
-            if (liqUsd > 0) tokenLiquidityCache.set(k, liqUsd);
-            const dynMatch = dynamicTrendingTokens.find(t => Number(t.chainId) === Number(chainId) && String(t.address || "").toLowerCase() === addr.toLowerCase());
-            if (dynMatch) { if (price > 0) dynMatch.priceUsd = price; if (Number.isFinite(chg24)) dynMatch.priceChange24h = chg24; if (liqUsd > 0) dynMatch.liquidityUsd = liqUsd; }
-          }
-        } catch (_) {}
+          const slug = CHAIN_META[chainId]?.slug;
+          const best = pairs.filter(p => !slug || String(p.chainId || "").toLowerCase() === slug || Number(p.chainId) === Number(chainId))
+            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0] || pairs[0];
+          const price = Number(best?.priceUsd || 0);
+          const chg24 = Number(best?.priceChange?.h24);
+          if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
+          if (price > 0) { tokenUsdCache.set(k, price); recordPriceHistory(chainId, tokenAddress, price); return price; }
+        }
+      } catch (_) {}
+      return tokenUsdCache.get(k) || usdPriceMap[String(fallbackSymbol || "").toUpperCase()] || 0;
+    }
+
+    async function refreshLiveBaseUsdPrices() {
+      const checks = [
+        [1, CHAIN_META[1]?.wrappedAddress, "ETH", "ETH"],
+        [56, CHAIN_META[56]?.wrappedAddress, "BNB", "BNB"],
+        [137, CHAIN_META[137]?.wrappedAddress, "POL", "POL"]
+      ];
+      await Promise.allSettled(checks.map(async ([cid, addr, sym, mapKey]) => {
+        if (!addr) return;
+        const price = await fetchLiveTokenPriceUsd(cid, addr, sym);
+        if (price > 0) { usdPriceMap[mapKey] = price; if (CHAIN_META[cid]?.wrappedSymbol) usdPriceMap[CHAIN_META[cid].wrappedSymbol] = price; }
+      }));
+      updateTradeInputUsdHints();
+    }
+
+    const STAGE_INPUT_CONFIGS = [
+      { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } },
+      { stage: "1b", chainId: 137, usdId: "usd-input-1b", tokId: "poly-usdc-amount", estId: "usd-est-1b", fallbackSym: "USDC", getToken: () => ({ chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 }) },
+      { stage: "1c", chainId: RH_CHAIN_ID, usdId: "usd-input-1c", tokId: "rh-weth-amount", estId: "usd-est-1c", fallbackSym: "WETH", getToken: () => ({ chainId: RH_CHAIN_ID, address: RH_WETH_ADDR, symbol: "WETH", decimals: 18 }) },
+      { stage: "1d", chainId: 1, usdId: "usd-input-1d", tokId: "eth-main-amount", estId: "usd-est-1d", fallbackSym: "ETH", getToken: () => ({ chainId: 1, address: CHAIN_META[1]?.wrappedAddress, symbol: "WETH", decimals: 18 }) }
+    ];
+
+    function syncStageUsdInputs(stageKey) {
+      const cfg = STAGE_INPUT_CONFIGS.find(c => c.stage === stageKey);
+      if (!cfg) return;
+      applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym);
+    }
+
+    function updateTradeInputUsdHints() {
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      for (const cfg of STAGE_INPUT_CONFIGS) {
+        const amt = parseFloat(document.getElementById(cfg.tokId)?.value || "0") || 0;
+        const tok = cfg.getToken();
+        const price = getTokenUsdPrice(tok) || usdPriceMap[cfg.fallbackSym] || 0;
+        const usdEl = document.getElementById(cfg.usdId);
+        const usdVal = (usdEl && document.activeElement !== usdEl && price > 0)
+          ? amt * price
+          : (parseFloat(usdEl?.value || "0") || amt * price);
+        setTxt(cfg.estId, `≈ $${usdVal.toFixed(4)} (${amt} ${tok?.symbol || cfg.fallbackSym})`);
       }
+      const activeCfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === selectedFromToken?.chainId) || STAGE_INPUT_CONFIGS[0];
+      const activeAmt = parseFloat(document.getElementById(activeCfg.tokId)?.value || "0") || 0;
+      const unitPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap[activeCfg.fallbackSym] || 0;
+      setTxt("summary-usd-label", unitPrice > 0 ? `$${(activeAmt * unitPrice).toFixed(4)}` : `${activeAmt} ${selectedFromToken?.symbol || ""}`);
+    }
+
+    function formatTokenOptionLabel(t) {
+      const chainName = CHAIN_META[t.chainId]?.name || t.chainId;
+      const balStr = getHeldHuman(t.chainId, t.address, t.decimals);
+      const price = getTokenUsdPrice(t);
+      const usd = Number(balStr) * (price > 0 ? price : 0);
+      const usdHead = price > 0 ? `$${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)} · ` : "";
+      return `${usdHead}${t.symbol} (${chainName}) · ${balStr}`;
+    }
+
+    function applyUsdInputToField(usdInputId, tokenInputId, tokenObj, fallbackSymbol) {
+      const usdEl = document.getElementById(usdInputId);
+      const tokEl = document.getElementById(tokenInputId);
+      if (!usdEl || !tokEl) return;
+      const rawUsd = usdEl.value.trim();
+      if (!rawUsd) { tokEl.value = "0"; updateTradeInputUsdHints(); return; }
+      const usdAmt = parseFloat(rawUsd);
+      if (!Number.isFinite(usdAmt) || usdAmt < 0) return;
+      const price = getTokenUsdPrice(tokenObj) || usdPriceMap[fallbackSymbol] || 0;
+      if (price <= 0) { tokEl.dataset.priceMissing = "1"; tokEl.value = "0"; updateTradeInputUsdHints(); return; }
+      delete tokEl.dataset.priceMissing;
+      const dec = Number(tokenObj?.decimals ?? 18);
+      const humanAmt = usdAmt / price;
+      tokEl.value = humanAmt < 0.000001 ? humanAmt.toFixed(8) : humanAmt.toFixed(Math.min(6, dec));
+      updateTradeInputUsdHints();
+    }
+
+    function resolveUsdInputToHumanAmount(usdInputId, tokenObj, fallbackSymbol, fallbackTokId) {
+      const usdEl = document.getElementById(usdInputId);
+      const rawUsd = (usdEl?.value || "").trim();
+      if (rawUsd !== "") {
+        const usdAmt = parseFloat(rawUsd);
+        if (!Number.isFinite(usdAmt) || usdAmt <= 0) throw new Error("USD amount must be > 0.");
+        const price = getTokenUsdPrice(tokenObj) || usdPriceMap[fallbackSymbol] || 0;
+        if (price <= 0) throw new Error(`Missing live USD price for ${tokenObj?.symbol || fallbackSymbol}; refresh prices before executing.`);
+        const dec = Number(tokenObj?.decimals ?? 18);
+        const humanAmt = usdAmt / price;
+        const formatted = humanAmt < 0.000001 ? humanAmt.toFixed(8) : humanAmt.toFixed(Math.min(6, dec));
+        const tokEl = document.getElementById(fallbackTokId);
+        if (tokEl) tokEl.value = formatted;
+        return formatted;
+      }
+      return document.getElementById(fallbackTokId)?.value || "0";
+    }
+
+    function syncUsdInputsFromTokenFields() {
+      for (const cfg of STAGE_INPUT_CONFIGS) {
+        const usdEl = document.getElementById(cfg.usdId);
+        const tokEl = document.getElementById(cfg.tokId);
+        if (!usdEl || !tokEl || document.activeElement === usdEl) continue;
+        const amt = parseFloat(tokEl.value || "0") || 0;
+        const price = getTokenUsdPrice(cfg.getToken()) || usdPriceMap[cfg.fallbackSym] || 0;
+        usdEl.value = price > 0 ? (amt * price).toFixed(4) : "";
+      }
+    }
+
+    function getHeldHuman(chainId, address, fallbackDec = 18) {
+      if (!address || address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return formatHumanBalance(nativeBalancesMap.get(chainId) || 0n, 18, 6);
+      const entry = heldBalancesMap.get(keyFor(chainId, address));
+      return entry ? formatHumanBalance(entry.raw, entry.decimals ?? fallbackDec, 6) : "0.000000";
+    }
+
+    function updateTradingSuiteCards() {
+      const ethNat = formatHumanBalance(nativeBalancesMap.get(1) || 0n, 18, 6);
+      const ethWeth = getHeldHuman(1, CHAIN_META[1]?.wrappedAddress, 18);
+      setElText("bal-eth-native", `${ethNat} ETH`);
+      setElText("bal-eth-weth", `WETH: ${ethWeth}`);
+
+      const bscBnb = formatHumanBalance(nativeBalancesMap.get(56) || 0n, 18, 6);
+      const bscWbnb = getHeldHuman(56, CHAIN_META[56].wrappedAddress, 18);
+      const bscUsdt = getHeldHuman(56, CHAIN_META[56].usdtAddress, 18);
+      setElText("bal-bsc-bnb", `${bscBnb} BNB`);
+      setElText("bal-bsc-wbnb", `WBNB: ${bscWbnb}`);
+      setElText("bal-bsc-usdt", `${Number(bscUsdt).toFixed(2)} USDT`);
+
+      const polyPol = formatHumanBalance(nativeBalancesMap.get(137) || 0n, 18, 4);
+      const polyWpol = getHeldHuman(137, CHAIN_META[137]?.wrappedAddress, 18);
+      const polyUsdc = getHeldHuman(137, CHAIN_META[137]?.usdcAddress, 6);
+      setElText("bal-poly-pol", `${polyPol} POL`);
+      setElText("bal-poly-wpol", `WPOL: ${polyWpol}`);
+      setElText("bal-poly-usdc", `Poly USDC: ${Number(polyUsdc).toFixed(2)}`);
+
+      const rhEth = formatHumanBalance(nativeBalancesMap.get(RH_CHAIN_ID) || 0n, 18, 6);
+      const rhWeth = getHeldHuman(RH_CHAIN_ID, RH_WETH_ADDR, 18);
+      setElText("bal-rh-eth", `${rhEth} ETH`);
+      setElText("bal-rh-weth", `WETH: ${rhWeth}`);
+
+      setElText("pill-s1-ready", `BSC WBNB+BNB: ${(Number(bscBnb) + Number(bscWbnb)).toFixed(4)}`);
+      setElText("pill-s2-ready", `Poly USDC: ${Number(polyUsdc).toFixed(2)}`);
+      setElText("pill-s2b-rh", `RH ETH+WETH: ${(Number(rhEth) + Number(rhWeth)).toFixed(6)}`);
     }
 
     async function refreshAllBalances() {
       const active = getActiveSavedWallet();
       if (!active) return;
       const net = NETWORKS[activeNetIndex];
-      const addr = active.baseWallet.address;
+      const activeAddr = active.baseWallet.address;
       const listEl = document.getElementById("tokenList");
       const sendSel = document.getElementById("sendAssetSelect");
       activeHoldings = [];
+      listEl.innerHTML = `<div class="token-row"><strong>${net.symbol}</strong><span>Checking...</span></div>`;
+      sendSel.innerHTML = `<option value="0">${net.symbol} (Native)</option>`;
+
       try {
-        const pub = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
-        const rawNative = await pub.getBalance(addr);
+        const { provider: activePub } = await getWorkingProvider(net.chainId);
+        const rawNative = await activePub.getBalance(activeAddr);
         nativeBalancesMap.set(net.chainId, rawNative);
-        activeHoldings.push({ symbol: net.symbol, balance: ethers.formatEther(rawNative), isNative: true, address: NATIVE_SENTINEL, decimals: 18 });
-        const candidates = [...(CHAIN_META[net.chainId]?.tokens || []), ...getCustomTokens(net.chainId)];
+        activeHoldings.push({ symbol: net.symbol, balance: ethers.formatEther(rawNative), isNative: true });
+
+        const candidates = [...(net.tokens || []), ...getCustomTokens(net.chainId)];
         await Promise.allSettled(candidates.map(async (t) => {
           try {
-            const bal = await (new ethers.Contract(t.address, ERC20_ABI, pub)).balanceOf(addr);
+            const bal = await (new ethers.Contract(t.address, ERC20_ABI, activePub)).balanceOf(activeAddr);
             if (bal > 0n) {
-              const dec = Number(t.decimals || 18);
+              const dec = await resolveTokenDecimals(activePub, { ...t, chainId: net.chainId }, t.decimals ?? 18);
               heldBalancesMap.set(keyFor(net.chainId, t.address), { raw: bal, decimals: dec, symbol: t.symbol });
               activeHoldings.push({ symbol: t.symbol, balance: ethers.formatUnits(bal, dec), isNative: false, address: t.address, decimals: dec });
             }
           } catch (_) {}
         }));
-        await hydrateHeldTokensMarketData(net.chainId, candidates);
-        listEl.innerHTML = activeHoldings.map(h => {
-          const chgHtml = h.isNative ? `<span class="pct-flat">—</span>` : format24hPctHtml({ chainId: net.chainId, address: h.address });
-          return `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(6)} ${chgHtml}</span></div>`;
-        }).join("");
+        listEl.innerHTML = activeHoldings.length
+          ? activeHoldings.map(h => `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(6)}</span></div>`).join("")
+          : `<div class="text-slate-400">No token balances detected on ${net.name}.</div>`;
         sendSel.innerHTML = activeHoldings.map((h, i) => `<option value="${i}">${h.symbol} (Bal: ${Number(h.balance).toFixed(6)})</option>`).join("");
-      } catch (_) {}
+      } catch (_) { listEl.innerHTML = `<span class="error-text">RPC timeout/error on ${net.name}</span>`; }
+
+      const otherChains = [1, 56, 137, RH_CHAIN_ID].filter(cid => cid !== net.chainId);
+      await Promise.allSettled(otherChains.map(async (cid) => {
+        try {
+          const { provider: pub } = await getWorkingProvider(cid);
+          const nat = await pub.getBalance(activeAddr);
+          nativeBalancesMap.set(cid, nat);
+          if (cid === RH_CHAIN_ID) setElText("bal-rh-status", "RPC: OK");
+          const toks = [...(CHAIN_META[cid]?.tokens || []), ...getCustomTokens(cid)];
+          await Promise.allSettled(toks.map(async (t) => {
+            const bal = await (new ethers.Contract(t.address, ERC20_ABI, pub)).balanceOf(activeAddr);
+            const dec = await resolveTokenDecimals(pub, { ...t, chainId: cid }, t.decimals ?? 18);
+            heldBalancesMap.set(keyFor(cid, t.address), { raw: bal, decimals: dec, symbol: t.symbol });
+          }));
+        } catch (_) {
+          if (cid === RH_CHAIN_ID) setElText("bal-rh-status", "RPC: Err");
+        }
+      }));
+
       buildDynamicFromTokens();
+      updateTradingSuiteCards();
       syncFromDropdownAndSummary();
-      renderTable();
+      renderWrapUi();
     }
 
-    function buildDynamicFromTokens() {
-      const list = [], seen = new Set();
-      const addFrom = (item) => { const k = `${item.chainId}:${(item.address || "").toLowerCase()}`; if (!seen.has(k)) { seen.add(k); list.push(item); } };
-      Object.entries(CHAIN_META).forEach(([cidStr, meta]) => {
-        const cid = Number(cidStr);
-        if (meta.wrappedAddress) addFrom({ id: `from-${cid}-wrapped`, symbol: meta.wrappedSymbol, address: meta.wrappedAddress, decimals: 18, chainId: cid });
-        addFrom({ id: `from-${cid}-native`, symbol: meta.nativeSymbol, address: NATIVE_SENTINEL, decimals: 18, chainId: cid, isNative: true });
-      });
-      NETWORKS.forEach(net => getCustomTokens(net.chainId).forEach(ct => addFrom({ id: `from-custom-${net.chainId}-${ct.address.slice(2, 8)}`, symbol: ct.symbol, address: ct.address, decimals: ct.decimals || 18, chainId: net.chainId })));
-      WALLET_FROM_TOKENS = list;
-      if (!selectedFromToken) selectedFromToken = WALLET_FROM_TOKENS[0] || null;
+    async function addCustomToken() {
+      const input = document.getElementById("customTokenAddr");
+      const addr = input.value.trim();
+      if (!validAddr(addr)) { setStatus("Please paste a valid 0x ERC-20 contract address."); return; }
+      const net = NETWORKS[activeNetIndex];
+      try {
+        const { provider: netPub } = await getWorkingProvider(net.chainId);
+        const c = new ethers.Contract(normAddr(addr), ERC20_ABI, netPub);
+        const [sym, dec] = await Promise.all([c.symbol(), c.decimals()]);
+        saveCustomToken(net.chainId, { symbol: sym, address: normAddr(addr), decimals: Number(dec) });
+        input.value = "";
+        setStatus(`Added ${sym} (${dec} decimals) on ${net.name}`);
+        await refreshAllBalances();
+      } catch (e) { setStatus("Could not read ERC-20 token: " + (e.message || e)); }
+    }
+
+    async function handleImport(e) {
+      e.preventDefault();
+      const errEl = document.getElementById("importError");
+      errEl.textContent = "";
+      const label = document.getElementById("walletLabel").value.trim() || `Wallet ${wallets.length + 1}`;
+      const raw = document.getElementById("importInput").value.trim();
+      try {
+        const inst = raw.includes(" ") ? ethers.Wallet.fromPhrase(raw.toLowerCase()) : new ethers.Wallet(raw.startsWith("0x") ? raw : "0x" + raw);
+        wallets.push({ label, baseWallet: inst, secret: raw });
+        activeIndex = wallets.length - 1;
+        saveWalletsToStorage();
+        document.getElementById("walletLabel").value = "";
+        document.getElementById("importInput").value = "";
+        renderUI();
+      } catch (_) { errEl.textContent = "Invalid recovery phrase or private key."; }
+    }
+
+    async function handleWithdraw(e) {
+      e.preventDefault();
+      const h = activeHoldings[Number(document.getElementById("sendAssetSelect").value)];
+      const to = document.getElementById("toAddr").value.trim();
+      const amt = document.getElementById("sendAmt").value.trim();
+      if (!h || !validAddr(to)) { setStatus("Invalid asset or recipient address."); return; }
+      try {
+        const signer = await getSignerForChain(NETWORKS[activeNetIndex].chainId);
+        const tx = h.isNative
+          ? await signer.sendTransaction({ to: normAddr(to), value: ethers.parseEther(amt) })
+          : await (new ethers.Contract(normAddr(h.address), ERC20_ABI, signer)).transfer(normAddr(to), ethers.parseUnits(amt, h.decimals || 18));
+        setStatus(`Tx submitted: ${tx.hash.slice(0, 14)}...`);
+        await tx.wait();
+        setStatus(`Confirmed! Sent ${amt} ${h.symbol}.`);
+        refreshAllBalances();
+      } catch (err) { setStatus("Send failed: " + (err.shortMessage || err.message || err)); }
+    }
+
+    function normalizeBrowserUrl(raw) {
+      let url = String(raw || "").trim();
+      if (!url) return "";
+      if (!/^https?:\/\//i.test(url)) url = (url.includes(".") && !url.includes(" ")) ? "https://" + url : "https://duckduckgo.com/?q=" + encodeURIComponent(url);
+      return url;
+    }
+    function quickLoadDapp(url) { document.getElementById("browserUrl").value = url; openDapp("inline"); }
+    function closeInlineDapp() {
+      const f = document.getElementById("dappFrame");
+      f.src = "about:blank"; f.style.display = "none";
+      document.getElementById("btnCloseInline").style.display = "none";
+      document.getElementById("dappFrameNotice").style.display = "none";
+      document.getElementById("dappBrowserStatus").textContent = "Closed";
+    }
+    function attachFrameLoadMonitor(frame, url) {
+      const statusBadge = document.getElementById("dappBrowserStatus");
+      const noticeBox = document.getElementById("dappFrameNotice");
+      const noticeText = document.getElementById("dappFrameNoticeText");
+      if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
+      if (statusBadge) statusBadge.textContent = "Loading...";
+      if (noticeBox) noticeBox.style.display = "none";
+      let settled = false;
+      frame.onload = () => {
+        settled = true; if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
+        if (statusBadge) statusBadge.textContent = "Loaded";
+        try {
+          const doc = frame.contentDocument;
+          if (doc && doc.body && doc.body.innerHTML.trim() === "") {
+            if (noticeBox) noticeBox.style.display = "block";
+            if (noticeText) noticeText.textContent = `${url} refused iframe embedding. Open in a browser tab instead.`;
+          }
+        } catch (_) {}
+      };
+      dappLoadWatchdog = setTimeout(() => {
+        if (!settled) {
+          if (statusBadge) statusBadge.textContent = "Blocked / Slow";
+          if (noticeBox) noticeBox.style.display = "block";
+        }
+      }, 6500);
+    }
+    function openDapp(mode) {
+      const url = normalizeBrowserUrl(document.getElementById("browserUrl").value);
+      if (!url) return;
+      document.getElementById("browserUrl").value = url;
+      if (mode === "tab") window.open(url, "_blank", "noopener,noreferrer");
+      else if (mode === "inline") {
+        const frame = document.getElementById("dappFrame");
+        frame.style.display = "block";
+        document.getElementById("btnCloseInline").style.display = "inline-flex";
+        attachFrameLoadMonitor(frame, url);
+        frame.src = url;
+      } else if (mode === "fullscreen") {
+        document.getElementById("modalUrlInput").value = url;
+        document.getElementById("fullBrowserModal").style.display = "flex";
+        document.getElementById("fullDappFrame").src = url;
+      }
+    }
+    function reloadFullBrowser() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput").value); if (u) document.getElementById("fullDappFrame").src = u; }
+    function openModalUrlInTab() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput").value); if (u) window.open(u, "_blank", "noopener,noreferrer"); }
+    function closeFullBrowser() { document.getElementById("fullBrowserModal").style.display = "none"; document.getElementById("fullDappFrame").src = "about:blank"; }
+
+    function isSameTokenPair(a, b) {
+      if (!a || !b || Number(a.chainId) !== Number(b.chainId)) return false;
+      const addrA = validAddr(a.address) ? normAddr(a.address).toLowerCase() : "";
+      const addrB = validAddr(b.address) ? normAddr(b.address).toLowerCase() : "";
+      return (addrA && addrB) ? addrA === addrB : String(a.id || a.symbol || "").toLowerCase() === String(b.id || b.symbol || "").toLowerCase();
+    }
+
+    function populateToTokenDropdown(preferredId = null) {
+      const toSel = document.getElementById("to-token-select");
+      if (!toSel) return;
+      const prevId = preferredId || toSel.value || selectedToToken?.id;
+      const candidates = WALLET_FROM_TOKENS.filter(t => !isSameTokenPair(t, selectedFromToken));
+      const pool = candidates.length ? candidates : WALLET_FROM_TOKENS;
+      toSel.innerHTML = pool.map(t => `<option value="${t.id}" ${t.id === prevId ? "selected" : ""}>${formatTokenOptionLabel(t)}</option>`).join("");
+      selectedToToken = candidates.find(t => t.id === toSel.value) || candidates[0] || null;
+      const toBalEl = document.getElementById("to-token-balance");
+      if (toBalEl) toBalEl.textContent = selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000";
+    }
+
+    function syncToDropdownAndSummary() {
+      const toSel = document.getElementById("to-token-select");
+      if (!toSel) return;
+      const chosen = WALLET_FROM_TOKENS.find(t => t.id === toSel.value) || null;
+      if (chosen && isSameTokenPair(chosen, selectedFromToken)) populateToTokenDropdown(null);
+      else if (chosen) selectedToToken = { ...chosen };
+      const toBalEl = document.getElementById("to-token-balance");
+      if (toBalEl) toBalEl.textContent = selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000";
+      if (selectedToToken) {
+        document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`;
+        document.getElementById("selected-engine-label").textContent = ROTON_FEE_EXECUTOR_ADDRS[selectedToToken.chainId] ? "FeeExecutor/7-Sim" : "7-Sim/Gate";
+      }
+      updateTradeInputUsdHints();
     }
 
     function syncFromDropdownAndSummary() {
-      const sel = document.getElementById("from-token-select"), toSel = document.getElementById("to-token-select");
-      if (!sel || !toSel) return;
-      const activeCid = NETWORKS[activeNetIndex]?.chainId;
-      const orderedFrom = [...WALLET_FROM_TOKENS].sort((a, b) => (Number(a.chainId) === Number(activeCid) ? -1 : 0) - (Number(b.chainId) === Number(activeCid) ? -1 : 0));
-      sel.innerHTML = orderedFrom.map(t => `<option value="${t.id}">${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId})</option>`).join("");
-      selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0];
-      const pool = dynamicTrendingTokens.filter(t => Number(t.chainId) === Number(selectedFromToken?.chainId));
-      toSel.innerHTML = (pool.length ? pool : dynamicTrendingTokens).map(t => `<option value="${t.id}">${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId})</option>`).join("");
-      selectedToToken = (pool.length ? pool : dynamicTrendingTokens).find(t => t.id === toSel.value) || null;
-      setElText("from-token-balance", selectedFromToken ? getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals) : "0.000000");
-      setElText("to-token-balance", selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000");
+      const sel = document.getElementById("from-token-select");
+      if (!sel) return;
+      buildDynamicFromTokens();
+      const prevId = sel.value || selectedFromToken?.id;
+      sel.innerHTML = WALLET_FROM_TOKENS.map(t => `<option value="${t.id}" ${t.id === prevId ? "selected" : ""}>${formatTokenOptionLabel(t)}</option>`).join("");
+      selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0] || null;
+      if (!selectedFromToken) return;
+      populateToTokenDropdown(selectedToToken?.id);
+      document.getElementById("from-token-balance").textContent = getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals);
+      document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`;
+      updateTradeInputUsdHints();
     }
 
-    function syncToDropdownAndSummary() { syncFromDropdownAndSummary(); }
-    function updateTradeInputUsdHints() { const v = parseFloat(document.getElementById("usd-input-1a")?.value || "0") || 0; setElText("summary-usd-label", `$${v.toFixed(4)}`); }
-    function setCategory(c) { activeCategory = c; document.querySelectorAll(".cat-tab").forEach(b => b.className = b.dataset.cat === c ? "ui-btn ui-btn-emerald cat-tab" : "ui-btn ui-btn-secondary cat-tab"); renderTable(); }
-    function setChainFilter(c) { activeChainFilter = c; populateChainSelects(); renderTable(); }
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll(".cat-tab").forEach(b => { b.className = b.dataset.cat === cat ? "ui-btn ui-btn-emerald cat-tab" : "ui-btn ui-btn-secondary cat-tab"; });
+      renderTable();
+    }
+
+    function setChainFilter(chain) {
+      activeChainFilter = chain;
+      document.querySelectorAll(".chain-tab").forEach(b => { b.className = String(b.dataset.chain) === String(chain) ? "ui-btn ui-btn-emerald chain-tab" : "ui-btn ui-btn-secondary chain-tab"; });
+      renderTable();
+    }
+
+    function selectToTokenById(id) {
+      const tok = getAllToTokens().find(t => t.id === id);
+      if (!tok) return;
+      selectedToToken = tok;
+      if (selectedFromToken && selectedFromToken.chainId !== tok.chainId) {
+        const bestFrom = pickBestFromTokenForChain(tok.chainId, false);
+        if (bestFrom) document.getElementById("from-token-select").value = bestFrom.id;
+      }
+      syncFromDropdownAndSummary();
+      renderTable();
+      logMsg(`Selected target token: ${tok.symbol} on ${CHAIN_META[tok.chainId]?.name || tok.chainId}`);
+    }
+
+    function format24hPctHtml(tok) {
+      const val = get24hChange(tok);
+      if (val === null) return `<span class="pct-flat">—</span>`;
+      return val > 0 ? `<span class="pct-pos">+${val.toFixed(2)}%</span>` : (val < 0 ? `<span class="pct-neg">${val.toFixed(2)}%</span>` : `<span class="pct-flat">0.00%</span>`);
+    }
+
+    let isSyncingTrending = false;
+    let lastDiscoveryError = "";
 
     function renderTable() {
       const tbody = document.getElementById("token-table-body");
       if (!tbody) return;
-      const list = dynamicTrendingTokens.filter(t => (activeCategory === "all" || t.category === activeCategory) && (activeChainFilter === "all" || Number(t.chainId) === Number(activeChainFilter)));
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">${isSyncingTrending ? "Discovering live pools..." : "No pools match liquidity/chain filter."}</td></tr>`; return; }
-      tbody.innerHTML = list.map(t => `<tr>
-        <td class="py-2 pr-2 font-mono uppercase text-[11px] text-slate-400">${t.category}</td>
-        <td class="py-2 pr-2 font-bold text-slate-100 truncate max-w-[140px]" title="${t.symbol}">${t.symbol}</td>
-        <td class="py-2 pr-2 text-slate-300">${CHAIN_META[t.chainId]?.name || t.chainId}</td>
-        <td class="py-2 pr-2 font-mono text-slate-200">${fmtShortUsd(getTokenUsdPrice(t))}</td>
-        <td class="py-2 pr-2 font-mono">${format24hPctHtml(t)}</td>
-        <td class="py-2 pr-2 font-mono text-slate-300">${fmtShortUsd(t.liquidityUsd ?? tokenLiquidityCache.get(keyFor(t.chainId, t.address)))}</td>
-        <td class="py-2 pr-2 text-amber-300 font-mono text-[11px]">${t.poolAddress ? `${t.poolAddress.slice(0, 6)}...${t.poolAddress.slice(-4)}` : "Auto"}</td>
-        <td class="py-2"><button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2" onclick="trackDiscoveredToken('${t.chainId}','${t.address}','${t.symbol}',${t.decimals || 18})">+ Token</button></td>
-      </tr>`).join("");
+      const list = getAllToTokens().filter(t => (activeCategory === "all" || t.category === activeCategory) && (activeChainFilter === "all" || Number(t.chainId) === Number(activeChainFilter)));
+      if (!list.length) {
+        const allTokens = getAllToTokens();
+        const statusText = isSyncingTrending
+          ? "Discovering live pools (DexScreener + GeckoTerminal)..."
+          : `No pools match current filter (${allTokens.length} cached)${lastDiscoveryError ? " · " + lastDiscoveryError : ""}`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">${statusText}</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = list.map(t => {
+        const isSel = selectedToToken && selectedToToken.id === t.id;
+        const dsSlug = CHAIN_META[t.chainId]?.slug || "bsc";
+        const chartUrl = t.poolAddress ? `https://dexscreener.com/${dsSlug}/${t.poolAddress}` : `https://dexscreener.com/${dsSlug}/${t.address}`;
+        return `<tr class="${isSel ? "bg-emerald-950/40" : ""}">
+          <td class="py-2 pr-2 font-mono uppercase text-[11px] text-slate-400">${t.category}</td>
+          <td class="py-2 pr-2 font-bold text-slate-100">${t.symbol}</td>
+          <td class="py-2 pr-2 text-slate-300">${CHAIN_META[t.chainId]?.name || t.chainId}</td>
+          <td class="py-2 pr-2 font-mono text-slate-200">${fmtShortUsd(getTokenUsdPrice(t))}</td>
+          <td class="py-2 pr-2 font-mono text-[10px]">${getPriceHistoryHtml(t)}</td>
+          <td class="py-2 pr-2 font-mono">${format24hPctHtml(t)}</td>
+          <td class="py-2 pr-2 text-amber-300 font-mono text-[11px]">${t.poolAddress ? `${t.poolAddress.slice(0, 6)}...${t.poolAddress.slice(-4)}` : "Auto"}</td>
+          <td class="py-2"><div class="flex items-center gap-1.5">
+            <button type="button" class="ui-btn ${isSel ? "ui-btn-emerald" : "ui-btn-secondary"} text-xs py-1 px-2.5" onclick="selectToTokenById('${t.id}')">${isSel ? "Selected ✓" : "Select"}</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2" data-chain="${t.chainId}" data-addr="${encodeURIComponent(t.address || "")}" data-sym="${encodeURIComponent(t.symbol || "TKN")}" data-dec="${Number(t.decimals || 18)}" onclick="addGeckoTokenToWalletMerged(this)">+ Token</button>
+            <a href="${chartUrl}" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs py-1 px-2">Chart ↗</a>
+          </div></td>
+        </tr>`;
+      }).join("");
     }
 
-    function trackDiscoveredToken(cid, addr, sym, dec) { saveCustomToken(Number(cid), { symbol: sym, address: addr, decimals: Number(dec) }); refreshAllBalances(); }
+    function setWrapChain(cid) {
+      wrapChainId = Number(cid);
+      document.querySelectorAll(".wrap-chain-btn").forEach(b => { b.className = Number(b.dataset.wrapChain) === wrapChainId ? "ui-btn ui-btn-emerald wrap-chain-btn" : "ui-btn ui-btn-secondary wrap-chain-btn"; });
+      renderWrapUi();
+    }
+    function setWrapDir(dir) {
+      wrapDirection = dir;
+      document.getElementById("wrap-dir-wrap").className = dir === "wrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      document.getElementById("wrap-dir-unwrap").className = dir === "unwrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      renderWrapUi();
+    }
+    function renderWrapUi() {
+      const meta = CHAIN_META[wrapChainId];
+      if (!meta?.wrappedAddress) return;
+      document.getElementById("wrap-native-bal").textContent = `Native (${meta.nativeSymbol}): ${formatHumanBalance(nativeBalancesMap.get(wrapChainId) || 0n, 18, 6)}`;
+      document.getElementById("wrap-wrapped-bal").textContent = `Wrapped (${meta.wrappedSymbol}): ${getHeldHuman(wrapChainId, meta.wrappedAddress, 18)}`;
+      document.getElementById("wrap-rh-weth-bal").textContent = `WETH RH: ${getHeldHuman(RH_CHAIN_ID, RH_WETH_ADDR, 18)}`;
+      const isWrap = wrapDirection === "wrap";
+      document.getElementById("wrap-amount-label").textContent = `${isWrap ? meta.nativeSymbol : meta.wrappedSymbol} Amount`;
+      document.getElementById("btn-wrap-execute").textContent = isWrap ? `Wrap ${meta.nativeSymbol} → ${meta.wrappedSymbol}` : `Unwrap ${meta.wrappedSymbol} → ${meta.nativeSymbol}`;
+    }
+    async function handleWrapClick() {
+      const amtStr = document.getElementById("wrap-amount").value.trim();
+      if (!amtStr || Number(amtStr) <= 0) { logMsg("Enter a valid wrap/unwrap amount.", true); return; }
+      const meta = CHAIN_META[wrapChainId];
+      try {
+        const signer = await getSignerForChain(wrapChainId);
+        const wContract = new ethers.Contract(normAddr(meta.wrappedAddress), WRAPPED_COIN_ABI, signer);
+        const tx = wrapDirection === "wrap" ? await wContract.deposit({ value: ethers.parseEther(amtStr) }) : await wContract.withdraw(ethers.parseEther(amtStr));
+        await tx.wait();
+        logMsg(`Wrap/Unwrap confirmed on ${meta.name}!`);
+        await refreshAllBalances();
+      } catch (err) { logMsg(`Wrap/Unwrap failed: ${err.shortMessage || err.message || err}`, true); }
+    }
 
-    async function fetchGeckoTerminalPoolsForChain(chainId, slugs, seenAddrs, maxPools = 12) {
+    const gtDeadSlugs = new Set();
+    const gtWorkingSlugByChain = new Map();
+
+    async function fetchGeckoTerminalPoolsForChain(chainId, gtNetworkSlugs, seenAddrs, maxPools = 12) {
       const found = [];
-      for (const slug of slugs) {
-        try {
-          const res = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/${slug}/trending_pools?page=1`, { headers: { Accept: "application/json;version=20230302" } }, 5500);
-          if (!res.ok) continue;
-          const payload = await res.json();
-          for (const pool of (payload?.data || [])) {
-            if (found.length >= maxPools) break;
-            const attr = pool.attributes || {};
-            const baseRel = String(pool.relationships?.base_token?.data?.id || "");
-            const rawAddr = baseRel.includes("_") ? baseRel.slice(baseRel.lastIndexOf("_") + 1) : attr.address;
-            const rawName = String(attr.name || "").trim();
-            const sym = (rawName.split("/")[0] || "").trim();
-            if (!sym || !validAddr(rawAddr) || !isCleanTokenSymbol(sym, rawName, slug)) continue;
-            const norm = normAddr(rawAddr), k = keyFor(chainId, norm);
-            if (seenAddrs.has(k)) continue;
-            const cat = classifyDynamicCategory(sym, rawName, slug, "nonbase");
-            const liqUsd = getPairLiquidityUsd(attr);
-            if (!passesLiquidityGate(cat, liqUsd, chainId)) continue;
-            seenAddrs.add(k);
-            const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
-            const chg24 = Number(attr.price_change_percentage?.h24);
-            if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
-            if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
-            if (liqUsd > 0) tokenLiquidityCache.set(k, liqUsd);
-            found.push({ id: `dyn-gt-${chainId}-${norm.slice(2, 8)}`, category: cat, symbol: sym, address: norm, decimals: resolveDiscoveryDecimals(cat, 18), chainId, poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "", priceUsd, priceChange24h: Number.isFinite(chg24) ? chg24 : null, liquidityUsd: liqUsd });
-          }
-          if (found.length) break;
-        } catch (_) {}
+      const gtHeaders = { Accept: "application/json;version=20230302" };
+      const cachedSlug = gtWorkingSlugByChain.get(chainId);
+      const slugsToTry = cachedSlug ? [cachedSlug, ...gtNetworkSlugs.filter(s => s !== cachedSlug)] : gtNetworkSlugs;
+
+      for (const slug of slugsToTry) {
+        const slugKey = `${chainId}:${slug}`;
+        if (gtDeadSlugs.has(slugKey)) continue;
+        let anyOk = false;
+        for (const endpoint of ["trending_pools", "pools"]) {
+          if (found.length >= maxPools) break;
+          try {
+            const res = await fetchWithTimeout(`${GT_PUBLIC_BASE}/networks/${slug}/${endpoint}?page=1`, { headers: gtHeaders }, 5500);
+            if (!res.ok) continue;
+            anyOk = true;
+            gtWorkingSlugByChain.set(chainId, slug);
+            const payload = await res.json();
+            const pools = Array.isArray(payload?.data) ? payload.data : [];
+            for (const pool of pools) {
+              if (found.length >= maxPools) break;
+              const attr = pool.attributes || {};
+              const baseRel = String(pool.relationships?.base_token?.data?.id || "");
+              const rawAddr = baseRel.includes("_") ? baseRel.slice(baseRel.lastIndexOf("_") + 1) : attr.address;
+              const rawName = String(attr.name || "").trim();
+              const sym = (rawName.split("/")[0] || "").trim();
+              if (!sym || !validAddr(rawAddr)) continue;
+              const norm = normAddr(rawAddr);
+              const k = keyFor(chainId, norm);
+              if (seenAddrs.has(k)) continue;
+              seenAddrs.add(k);
+              const priceUsd = Number(attr.base_token_price_usd || attr.price_in_usd || 0);
+              const chg24 = Number(attr.price_change_percentage?.h24);
+              if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
+              if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
+              const isBase = /^(WETH|ETH|POL|WPOL|USDC|USDC\.E|USDT|DAI|WBTC|WBNB|BNB)$/i.test(sym);
+              found.push({
+                id: `dyn-gt-${chainId}-${norm.slice(2, 8)}`,
+                category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : (isBase ? "base" : "nonbase"),
+                symbol: sym, address: norm, decimals: 18, chainId,
+                poolAddress: validAddr(attr.address) ? normAddr(attr.address) : "",
+                priceUsd, priceChange24h: Number.isFinite(chg24) ? chg24 : null
+              });
+            }
+          } catch (_) {}
+        }
+        if (!anyOk) gtDeadSlugs.add(slugKey);
+        if (found.length > 0) break;
       }
       return found;
     }
 
-    async function syncLiveTrendingTokens() {
+    async function syncLiveTrendingTokens(silent = false) {
       if (isSyncingTrending) return;
       isSyncingTrending = true;
-      setElText("trending-sync-badge", "Syncing 24h...");
+      lastDiscoveryError = "";
+      if (!silent) { gtDeadSlugs.clear(); gtWorkingSlugByChain.clear(); }
+      const syncBadge = document.getElementById("trending-sync-badge");
+      if (syncBadge) syncBadge.textContent = "Syncing 24h...";
       try {
-        const added = [], seenAddrs = new Set();
-        const slugToCid = new Map(), cidToSlug = new Map();
-        Object.entries(CHAIN_META).forEach(([c, m]) => { const cid = Number(c), s = String(m?.slug || "").toLowerCase(); if (s) { slugToCid.set(s, cid); cidToSlug.set(cid, s); } });
-        NETWORKS.forEach(n => { const cid = Number(n.chainId), s = (CHAIN_META[cid]?.slug || n.name || "").toLowerCase().split(" ")[0]; if (s && !slugToCid.has(s)) slugToCid.set(s, cid); if (s && !cidToSlug.has(cid)) cidToSlug.set(cid, s); });
+        const added = [];
+        const seenAddrs = new Set();
 
-        const ingestPair = (pair, chainIdHint, tag) => {
-          const slug = String(pair?.chainId || "").toLowerCase();
-          const cid = chainIdHint || slugToCid.get(slug);
-          const sym = String(pair?.baseToken?.symbol || "").trim();
-          const name = String(pair?.baseToken?.name || "").trim();
-          if (!cid || !sym || !validAddr(pair?.baseToken?.address) || !isCleanTokenSymbol(sym, name, slug)) return;
-          const addr = normAddr(pair.baseToken.address), k = keyFor(cid, addr);
-          if (seenAddrs.has(k)) return;
-          const cat = classifyDynamicCategory(sym, name, slug, "nonbase");
-          const liqUsd = getPairLiquidityUsd(pair);
-          if (!passesLiquidityGate(cat, liqUsd, cid)) return;
-          seenAddrs.add(k);
-          const pUsd = Number(pair?.priceUsd || 0), chg = Number(pair?.priceChange?.h24);
-          if (pUsd > 0) tokenUsdCache.set(k, pUsd);
-          if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
-          if (liqUsd > 0) tokenLiquidityCache.set(k, liqUsd);
-          added.push({ id: `dyn-${tag}-${cid}-${addr.slice(2, 8)}`, category: cat, symbol: sym, address: addr, decimals: resolveDiscoveryDecimals(cat, pair?.baseToken?.decimals), chainId: cid, poolAddress: validAddr(pair?.pairAddress) ? normAddr(pair.pairAddress) : "", priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null, liquidityUsd: liqUsd });
-        };
+        const queries = [
+          { q: "USDT WBNB", slug: "bsc", cid: 56, cat: "base" },
+          { q: "RRTR", slug: "bsc", cid: 56, cat: "nonbase" },
+          { q: "USDC WETH", slug: "ethereum", cid: 1, cat: "base" },
+          { q: "USDC WPOL", slug: "polygon", cid: 137, cat: "base" },
+          { q: "4663 WETH", slug: "robinhood", cid: RH_CHAIN_ID, cat: "nonbase" }
+        ];
 
         try {
           const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
           if (bRes.ok) {
-            const boosts = (await bRes.json() || []).filter(b => slugToCid.has(String(b.chainId || "").toLowerCase()) && validAddr(b.tokenAddress)).slice(0, 36);
-            await Promise.allSettled(boosts.map(async b => {
-              const slug = String(b.chainId).toLowerCase(), cid = slugToCid.get(slug), addr = normAddr(b.tokenAddress);
+            const boosts = await bRes.json();
+            const slugToCid = { ethereum: 1, bsc: 56, polygon: 137, robinhood: RH_CHAIN_ID };
+            const topByChain = (Array.isArray(boosts) ? boosts : [])
+              .filter(b => slugToCid[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
+              .slice(0, 24);
+
+            await Promise.allSettled(topByChain.map(async (b) => {
+              const cid = slugToCid[String(b.chainId).toLowerCase()];
+              const addr = normAddr(b.tokenAddress);
+              const k = keyFor(cid, addr);
+              if (seenAddrs.has(k)) return;
               const tRes = await fetchWithTimeout(`${DEXSCREENER_TOKENS_BASE}/${addr}`, {}, 4500);
               if (!tRes.ok) return;
-              const best = ((await tRes.json())?.pairs || []).filter(p => String(p.chainId || "").toLowerCase() === slug).sort((a, b2) => getPairLiquidityUsd(b2) - getPairLiquidityUsd(a))[0];
-              if (best) ingestPair(best, cid, "boost");
+              const tData = await tRes.json();
+              const best = ((tData?.pairs || [])
+                .filter(p => String(p.chainId || "").toLowerCase() === String(b.chainId).toLowerCase())
+                .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0)))[0];
+              if (!best || seenAddrs.has(k)) return;
+              seenAddrs.add(k);
+              const pUsd = Number(best.priceUsd || 0);
+              const chg = Number(best.priceChange?.h24);
+              if (pUsd > 0) tokenUsdCache.set(k, pUsd);
+              if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
+              added.push({
+                id: `dyn-boost-${cid}-${addr.slice(2, 8)}`,
+                category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : "nonbase",
+                symbol: best.baseToken.symbol, address: addr, decimals: 18, chainId: cid,
+                poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
+                priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null
+              });
             }));
           }
         } catch (_) {}
 
-        for (const q of ["stock", "xstock", "ondo", "forex", "eur", "jpy", "gold", "trending", "swap"]) {
+        for (const qItem of queries) {
           try {
-            const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(q)}`, {}, 4500);
+            const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(qItem.q)}`, {}, 4500);
             if (!r.ok) continue;
-            const byChain = new Map();
-            for (const p of ((await r.json())?.pairs || [])) {
-              const cid = slugToCid.get(String(p?.chainId || "").toLowerCase());
-              if (!cid || !validAddr(p?.baseToken?.address)) continue;
-              const arr = byChain.get(cid) || []; arr.push(p); byChain.set(cid, arr);
-            }
-            for (const [cid, list] of byChain.entries()) {
-              list.sort((a, b2) => getPairLiquidityUsd(b2) - getPairLiquidityUsd(a));
-              for (const p of list.slice(0, 4)) ingestPair(p, cid, q);
+            const rData = await r.json();
+            const pairs = ((rData?.pairs || [])
+              .filter(p => String(p.chainId || "").toLowerCase() === qItem.slug && validAddr(p.baseToken?.address))
+              .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0)))
+              .slice(0, 6);
+            for (const best of pairs) {
+              const addr = normAddr(best.baseToken.address);
+              const k = keyFor(qItem.cid, addr);
+              if (seenAddrs.has(k)) continue;
+              seenAddrs.add(k);
+              const pUsd = Number(best.priceUsd || 0);
+              const chg = Number(best.priceChange?.h24);
+              if (pUsd > 0) tokenUsdCache.set(k, pUsd);
+              if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
+              added.push({
+                id: `dyn-${qItem.slug}-${addr.slice(2, 8)}`,
+                category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : (qItem.cat || "nonbase"),
+                symbol: best.baseToken.symbol, address: addr, decimals: 18, chainId: qItem.cid,
+                poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
+                priceUsd: pUsd, priceChange24h: Number.isFinite(chg) ? chg : null
+              });
             }
           } catch (_) {}
         }
 
-        const allChainIds = [...new Set([...Object.keys(CHAIN_META).map(Number), ...NETWORKS.map(n => Number(n.chainId))])];
-        for (const cid of allChainIds) {
-          const count = added.filter(t => Number(t.chainId) === cid).length;
-          if (count < 10) {
-            const slugs = [...new Set([cid === 1 ? "eth" : cid === 56 ? "bsc" : cid === 137 ? "polygon_pos" : cid === RH_CHAIN_ID ? "robinhood" : cidToSlug.get(cid)].filter(Boolean))];
-            added.push(...await fetchGeckoTerminalPoolsForChain(cid, slugs, seenAddrs, 12 - count));
+        const gtFallbacks = [
+          [56, ["bsc"]],
+          [1, ["eth"]],
+          [137, ["polygon_pos", "polygon"]],
+          [RH_CHAIN_ID, ["robinhood"]]
+        ];
+        for (const [cid, slugs] of gtFallbacks) {
+          const countForChain = added.filter(t => Number(t.chainId) === cid).length;
+          if (countForChain < 3) {
+            try { added.push(...await fetchGeckoTerminalPoolsForChain(cid, slugs, seenAddrs, 10 - countForChain)); } catch (_) {}
+          }
+        }
+
+        for (const cid of [1, 56, 137, RH_CHAIN_ID]) {
+          if (added.some(t => Number(t.chainId) === cid)) continue;
+          const fallbackTokens = [...(CHAIN_META[cid]?.tokens || []), ...getCustomTokens(cid)];
+          for (const ft of fallbackTokens) {
+            if (!validAddr(ft.address)) continue;
+            const norm = normAddr(ft.address);
+            const k = keyFor(cid, norm);
+            if (seenAddrs.has(k)) continue;
+            seenAddrs.add(k);
+            added.push({
+              id: `seed-${cid}-${norm.slice(2, 8)}`,
+              category: "base",
+              symbol: ft.symbol, address: norm, decimals: ft.decimals || 18, chainId: cid,
+              poolAddress: "",
+              priceUsd: usdPriceMap[ft.symbol] || 0,
+              priceChange24h: null
+            });
           }
         }
 
         if (added.length) {
           dynamicTrendingTokens = added;
-          setElText("trending-sync-badge", "24h Live");
-          logMsg(`[TRENDING] Synced ${added.length} liquidity-gated pools across all chains.`);
+          lastTrendingSyncAt = Date.now();
+          renderTable();
+          syncHoldSlotsWithPriceList();
+          if (syncBadge) syncBadge.textContent = "24h Live";
+          if (!silent) logMsg(`[TRENDING] Synced ${added.length} live pairs across 1, 56, 137, 4663.`);
+        } else {
+          lastDiscoveryError = "0 live pools returned";
+          if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "0 pools";
+          renderTable();
         }
+      } catch (e) {
+        lastDiscoveryError = String(e?.message || e || "sync error").slice(0, 80);
+        if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "Sync Err";
         renderTable();
-      } finally { isSyncingTrending = false; }
+        if (!silent) logMsg(`[TRENDING] Sync fallback: ${e.message || e}`, true);
+      } finally {
+        isSyncingTrending = false;
+      }
     }
 
-    function renderUI(opts = {}) {
-      const net = NETWORKS[activeNetIndex];
-      setElText("chainBadge", "Chain ID: " + net.chainId);
-      setElText("tradeChainBadge", "Chain ID: " + net.chainId);
-      ["walletSelect", "tradeWalletSelect"].forEach(id => {
-        const s = document.getElementById(id);
-        if (!s) return;
-        s.innerHTML = wallets.map((w, i) => `<option value="${i}" ${i === activeIndex ? "selected" : ""}>${w.label} (${w.baseWallet.address.slice(0, 6)}...${w.baseWallet.address.slice(-4)})</option>`).join("");
-      });
-      const active = getActiveSavedWallet();
-      if (!active) return;
-      const addr = active.baseWallet.address;
-      setElText("headerAddrBadge", `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`);
-      setElText("trade-signer-label", `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`);
-      setElText("depositTitle", "Deposit Address (" + active.label + ")");
-      setElText("depositAddress", addr);
-      const sb = document.getElementById("secretBox");
-      if (sb) { sb.style.display = showSecret ? "block" : "none"; sb.textContent = showSecret ? "Saved locally: " + active.secret : ""; }
-      if (!opts.skipBalances) refreshAllBalances();
-    }
-
-    async function handleImport(e) {
-      e.preventDefault();
-      const label = document.getElementById("walletLabel").value.trim() || `Wallet ${wallets.length + 1}`;
-      const raw = document.getElementById("importInput").value.trim();
+    async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
+      if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
+      const owner = await signer.getAddress();
+      const pub = signer.provider;
+      const addr = normAddr(tokenAddress);
+      const erc20 = new ethers.Contract(addr, ERC20_ABI, signer);
+      let currentAllowance = 0n;
       try {
-        const inst = raw.includes(" ") ? ethers.Wallet.fromPhrase(raw.toLowerCase()) : new ethers.Wallet(raw.startsWith("0x") ? raw : "0x" + raw);
-        wallets.push({ label, baseWallet: inst, secret: raw }); activeIndex = wallets.length - 1; saveWalletsToStorage();
-        document.getElementById("walletLabel").value = ""; document.getElementById("importInput").value = ""; renderUI();
-      } catch (_) { setElText("importError", "Invalid recovery phrase or private key."); }
+        const iface = new ethers.Interface(["function allowance(address,address) view returns (uint256)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("allowance", [owner, normAddr(spender)]) });
+        if (raw && raw !== "0x") currentAllowance = BigInt(iface.decodeFunctionResult("allowance", raw)[0] ?? 0n);
+      } catch (_) {}
+      if (currentAllowance < rawAmountWei) {
+        const tx = await erc20.approve(normAddr(spender), ethers.MaxUint256);
+        const rec = await tx.wait();
+        if (!rec || rec.status === 0) throw new Error(`Approval reverted: ${tx.hash}`);
+        logMsg(`Approved ${symbol} for ${spender.slice(0, 8)}...`);
+      }
     }
 
-    async function addCustomToken() {
-      const addr = document.getElementById("customTokenAddr").value.trim();
-      if (!validAddr(addr)) return;
-      const net = NETWORKS[activeNetIndex];
-      const pub = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
-      const c = new ethers.Contract(normAddr(addr), ERC20_ABI, pub);
-      const [sym, dec] = await Promise.all([c.symbol(), c.decimals()]);
-      saveCustomToken(net.chainId, { symbol: sym, address: normAddr(addr), decimals: Number(dec) });
-      document.getElementById("customTokenAddr").value = "";
-      await refreshAllBalances();
+    async function safeBalanceOfWei(pub, chainId, tokenAddr, owner, fallbackDec = 18) {
+      if (!validAddr(tokenAddr) || tokenAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return BigInt(await pub.getBalance(owner));
+      const addr = normAddr(tokenAddr);
+      try {
+        const code = await pub.getCode(addr);
+        if (!code || code === "0x") return 0n;
+        const iface = new ethers.Interface(["function balanceOf(address) view returns (uint256)"]);
+        const raw = await pub.call({ to: addr, data: iface.encodeFunctionData("balanceOf", [owner]) });
+        if (!raw || raw === "0x") return 0n;
+        const [bal] = iface.decodeFunctionResult("balanceOf", raw);
+        return BigInt(bal ?? 0n);
+      } catch (err) {
+        const cached = heldBalancesMap.get(keyFor(chainId, addr));
+        if (cached?.raw !== undefined) return BigInt(cached.raw);
+        throw new Error(`ERC20 balanceOf decode failed for ${addr.slice(0, 8)} on chain ${chainId}: ${err?.shortMessage || err?.message || err}`);
+      }
     }
 
-    async function addCustomTokenFromTrade() {
-      const inp = document.getElementById("tradeCustomTokenAddr");
-      if (!inp?.value.trim()) return;
-      document.getElementById("customTokenAddr").value = inp.value.trim();
-      await addCustomToken(); inp.value = "";
+    async function confirmTxByReceiptOrBalance(pub, chainId, txHash, toToken, owner, decOut, isOutNative, balBefore, timeoutMs = 45000) {
+      const start = Date.now();
+      let receipt = null;
+      let receiptError = null;
+      const meta = CHAIN_META[chainId] || {};
+      const primaryUrl = pub?._getConnection?.()?.url;
+      const rpcs = [...new Set([primaryUrl, ...(meta.rpcs || [])].filter(Boolean))];
+
+      while (Date.now() - start < timeoutMs) {
+        for (const rpcUrl of rpcs) {
+          try {
+            const p = (rpcUrl === primaryUrl) ? pub : new ethers.JsonRpcProvider(rpcUrl, chainId, { staticNetwork: true });
+            const rec = await p.getTransactionReceipt(txHash);
+            if (rec) { receipt = rec; break; }
+          } catch (e) { receiptError = e; }
+        }
+        if (receipt) break;
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+
+      let balAfter = balBefore;
+      let balanceChecked = false;
+      for (const rpcUrl of rpcs) {
+        try {
+          const p = (rpcUrl === primaryUrl) ? pub : new ethers.JsonRpcProvider(rpcUrl, chainId, { staticNetwork: true });
+          balAfter = !isOutNative
+            ? await safeBalanceOfWei(p, chainId, toToken.address, owner, decOut)
+            : BigInt(await p.getBalance(owner));
+          balanceChecked = true;
+          break;
+        } catch (_) {}
+      }
+
+      const deltaWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
+      const receiptStatus = receipt ? Number(receipt.status) : null;
+      if (receiptStatus === 0 && deltaWei === 0n) return { outcome: "FAILED", reason: "Transaction reverted on-chain", receipt, balAfter, deltaWei, balanceChecked };
+      if (receiptStatus === 1 || deltaWei > 0n) return { outcome: "SUCCESS", reason: receiptStatus === 1 ? "Confirmed on-chain" : "Balance increased", receipt, balAfter, deltaWei, balanceChecked };
+      return { outcome: "PENDING_VERIFY", reason: receiptError ? "Receipt RPC unavailable; check explorer" : "Still confirming on-chain", receipt, balAfter, deltaWei, balanceChecked };
     }
 
-    async function handleWithdraw(e) { e.preventDefault(); }
-    async function handleManualBuy() { logMsg("Select a pool and verify FeeExecutor/router settings before executing."); }
+    async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei) {
+      if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
+      const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
+      const meta = CHAIN_META[chainId];
+      if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress) return null;
+
+      const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
+      const routerAddr = normAddr(meta.v2Router);
+      let allowed = false;
+      try { allowed = Boolean(await executor.allowedRouters(routerAddr)); } catch (_) { return null; }
+      if (!allowed) { logMsg(`[FEE-SKIP chain ${chainId}] Router ${routerAddr.slice(0, 8)} not allowlisted on FeeExecutor.`); return null; }
+
+      const iface = new ethers.Interface(UNISWAP_V2_ROUTER_ABI);
+      const wAddr = normAddr(meta.wrappedAddress);
+      const isInNative = !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isOutNative = !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
+      const netIn = rawAmountInWei - ((rawAmountInWei * BigInt(ROTON_FEE_BPS)) / 10000n);
+      if (netIn <= 0n) throw new Error("Amount too small after 15 bps fee.");
+
+      const engineName = `RotonFeeExecutor(${chainId})+V2`;
+      if (isInNative) {
+        const swapData = iface.encodeFunctionData("swapExactETHForTokensSupportingFeeOnTransferTokens", [1n, [wAddr, normAddr(toToken.address)], executorAddr, deadline]);
+        const tx = await executor.executeNativeSwap(routerAddr, normAddr(toToken.address), 1n, swapData, { value: rawAmountInWei });
+        recordTxHash(chainId, tx.hash, `FeeExecutor native swap (${chainId})`);
+        const ownerAddr = await signer.getAddress();
+        const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+        const balBeforeV2 = await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2);
+        const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, false, balBeforeV2);
+        if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+      }
+
+      await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
+      const normIn = normAddr(fromToken.address);
+      const normOut = isOutNative ? wAddr : normAddr(toToken.address);
+      const path = (normIn.toLowerCase() === wAddr.toLowerCase() || normOut.toLowerCase() === wAddr.toLowerCase()) ? [normIn, normOut] : [normIn, wAddr, normOut];
+      const swapData = isOutNative
+        ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline])
+        : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline]);
+      const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, 1n, swapData);
+      recordTxHash(chainId, tx.hash, `FeeExecutor token swap (${chainId})`);
+      const ownerAddr = await signer.getAddress();
+      const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+      const balBeforeV2 = !isOutNative
+        ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2)
+        : BigInt(await signer.provider.getBalance(ownerAddr));
+      const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
+      if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+    }
+
+    function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
+      const meta = CHAIN_META[chainId] || {};
+      const outAddr = normAddr(toToken.address);
+      const candidates = [];
+      if (meta.rotonRouter && validAddr(toToken?.poolAddress) && !isOutNative) {
+        candidates.push({ engine: "rotonRouter", isRoton: true, label: "RotonRouter", routerAddress: normAddr(meta.rotonRouter), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: outAddr });
+      }
+      if (meta.slug) candidates.push({ engine: "kyberSwap", isRoton: false, label: "KyberSwap", tokenIn: effectiveTokenIn, tokenOut: outAddr });
+      if (meta.v2Router && meta.wrappedAddress) {
+        candidates.push({ engine: "uniswapV2", isRoton: false, label: "V2Router", routerAddress: normAddr(meta.v2Router), wrappedAddress: normAddr(meta.wrappedAddress), tokenIn: effectiveTokenIn, tokenOut: outAddr });
+      }
+      return candidates;
+    }
+
+    async function simulateRouterCandidate(signer, chainId, cand, rawAmountInWei, isInNative, isOutNative) {
+      const pub = signer.provider;
+      const sender = await signer.getAddress();
+      if (cand.engine === "rotonRouter") {
+        const router = new ethers.Contract(cand.routerAddress, ROTON_ROUTER_ABI, pub);
+        const simOut = await router.swapDirect.staticCall(cand.poolAddress, cand.tokenIn, cand.tokenOut, rawAmountInWei, 1n, { from: sender });
+        const gasEst = await router.swapDirect.estimateGas(cand.poolAddress, cand.tokenIn, cand.tokenOut, rawAmountInWei, 1n, { from: sender });
+        return { ok: true, engine: cand.engine, routerAddress: cand.routerAddress, simulatedOutWei: BigInt(simOut ?? 0n), gasEst: gasEst.toString(), builtTx: null };
+      }
+      if (cand.engine === "uniswapV2") {
+        const w = cand.wrappedAddress;
+        const normIn = isInNative ? w : normAddr(cand.tokenIn);
+        const normOut = isOutNative ? w : normAddr(cand.tokenOut);
+        const path = (normIn.toLowerCase() === w.toLowerCase() || normOut.toLowerCase() === w.toLowerCase()) ? [normIn, normOut] : [normIn, w, normOut];
+        const v2 = new ethers.Contract(cand.routerAddress, UNISWAP_V2_ROUTER_ABI, pub);
+        const amounts = await v2.getAmountsOut(rawAmountInWei, path).catch(() => [0n, 0n]);
+        const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
+        const gasEst = isInNative
+          ? await v2.swapExactETHForTokensSupportingFeeOnTransferTokens.estimateGas(1n, path, sender, deadline, { from: sender, value: rawAmountInWei })
+          : await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender });
+        return { ok: true, engine: cand.engine, routerAddress: cand.routerAddress, simulatedOutWei: BigInt(amounts.at(-1) || 0n), gasEst: gasEst.toString(), builtTx: { path, deadline, isOutNative, normIn } };
+      }
+      throw new Error(`Quote unavailable for ${cand.engine}`);
+    }
+
+    async function runSevenRouterSimulation(signer, chainId, effectiveTokenIn, rawAmountInWei, toToken, isInNative, isOutNative) {
+      const candidates = getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative);
+      const settled = await Promise.allSettled(candidates.map(async (cand) => ({ cand, sim: await simulateRouterCandidate(signer, chainId, cand, rawAmountInWei, isInNative, isOutNative) })));
+      const ok = settled.filter(r => r.status === "fulfilled").map(r => r.value);
+      const winner = ok.find(x => x.cand.isRoton) || ok[0] || null;
+      return { winner };
+    }
+
+    async function runSimulationDryRun() {
+      if (!selectedFromToken || !selectedToToken) { logMsg("Select From and To tokens first.", true); return; }
+      const signer = await getSignerForChain(selectedFromToken.chainId);
+      const rawAmt = ethers.parseUnits(document.getElementById("trade-amount")?.value || "0.00005", selectedFromToken.decimals || 18);
+      const simRes = await runSevenRouterSimulation(signer, selectedFromToken.chainId, normAddr(selectedFromToken.address), rawAmt, selectedToToken, selectedFromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase(), selectedToToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase());
+      logMsg(`[SIM chain ${selectedFromToken.chainId}] Winner=${simRes.winner?.cand.label || "NONE"}`);
+    }
+
+    async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
+      const meta = CHAIN_META[chainId];
+      const routerAddr = normAddr(meta.v2Router);
+      const wrappedAddr = normAddr(meta.wrappedAddress);
+      const sender = await signer.getAddress();
+      const deadline = Math.floor(Date.now() / 1000) + 600;
+      const isInNative = tokenInAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isOutNative = tokenOutAddr.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const normIn = isInNative ? wrappedAddr : normAddr(tokenInAddr);
+      const normOut = isOutNative ? wrappedAddr : normAddr(tokenOutAddr);
+      const path = (normIn.toLowerCase() === wrappedAddr.toLowerCase() || normOut.toLowerCase() === wrappedAddr.toLowerCase()) ? [normIn, normOut] : [normIn, wrappedAddr, normOut];
+      const v2 = new ethers.Contract(routerAddr, UNISWAP_V2_ROUTER_ABI, signer);
+      let tx;
+      if (isInNative) tx = await v2.swapExactETHForTokensSupportingFeeOnTransferTokens(1n, path, sender, deadline, { value: rawAmountInWei });
+      else if (isOutNative) { await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn); tx = await v2.swapExactTokensForETHSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline); }
+      else { await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn); tx = await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline); }
+      recordTxHash(chainId, tx.hash, `${symbolIn}->${symbolOut} (V2 fallback)`);
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) throw new Error(`V2 fallback reverted: ${tx.hash}`);
+      return { receipt, usedEngine: `V2(${chainId})` };
+    }
+
+    async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
+      return await runWithTxSlot(async () => {
+        if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
+        if (isSameTokenPair(fromToken, toToken)) throw new Error(`Same-token swap blocked: ${fromToken.symbol}.`);
+        if (fromToken.chainId !== toToken.chainId) throw new Error(`Cross-chain mismatch: ${fromToken.chainId} vs ${toToken.chainId}.`);
+
+        const chainId = fromToken.chainId;
+        const meta = CHAIN_META[chainId];
+        const signer = await getSignerForChain(chainId);
+        const pub = signer.provider;
+        const owner = await signer.getAddress();
+        const decIn = await resolveTokenDecimals(pub, fromToken, fromToken.decimals ?? 18);
+        const decOut = await resolveTokenDecimals(pub, toToken, toToken.decimals ?? 18);
+        const cleanAmt = String(humanAmountStr).trim();
+        if (!cleanAmt || Number(cleanAmt) <= 0) throw new Error("Swap amount must be > 0.");
+        const rawAmountInWei = ethers.parseUnits(cleanAmt, decIn);
+
+        const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || String(toToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
+
+        let execRes = null;
+        if (ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && document.getElementById("chk-use-fee-executor")?.checked !== false) {
+          try {
+            await enforceFeeContractGate(pub, chainId, meta.v2Router, `RotonFeeExecutor(${chainId})+V2`);
+            execRes = await executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei);
+          } catch (feeErr) {
+            logMsg(`[FEE-FALLBACK chain ${chainId}] ${feeErr?.shortMessage || feeErr?.message || feeErr}`, true);
+          }
+        }
+        if (!execRes) {
+          execRes = await executeUniswapV2Fallback(signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol);
+        }
+
+        const balAfter = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
+        const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : (execRes?.receivedWei ? BigInt(execRes.receivedWei) : 0n);
+        const receivedHuman = ethers.formatUnits(receivedWei, decOut);
+
+        pnlState.swaps += 1;
+        pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${execRes.usedEngine})`;
+        pnlState.openBuyPosition = { chainId, baseSymbol: fromToken.symbol, targetSymbol: toToken.symbol, entryBaseAmt: Number(cleanAmt), entryUsd: 0, entryTargetAmt: Number(receivedHuman) };
+        renderPnl();
+        refreshAllBalances().catch(() => {});
+        return { receipt: execRes.receipt, usedEngine: execRes.usedEngine, receivedWei, receivedHuman, decOut };
+      });
+    }
+
+    function showStrandedRescue(fromToken, toToken, humanAmt, reasonMsg) {
+      lastStrandedSwap = { fromToken, toToken, humanAmt };
+      const banner = document.getElementById("stranded-rescue-banner");
+      if (!banner) return;
+      document.getElementById("stranded-rescue-text").textContent = `${humanAmt} ${fromToken.symbol} remains in wallet. Reason: ${reasonMsg}`;
+      banner.style.display = "block";
+    }
+    function clearStrandedRescue() { lastStrandedSwap = null; document.getElementById("stranded-rescue-banner").style.display = "none"; }
+    async function rescueWithV2Router() {
+      if (!lastStrandedSwap || busy) return;
+      busy = true;
+      try {
+        const { fromToken, toToken, humanAmt } = lastStrandedSwap;
+        const signer = await getSignerForChain(fromToken.chainId);
+        const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
+        await executeUniswapV2Fallback(signer, fromToken.chainId, fromToken.address, toToken.address, ethers.parseUnits(String(humanAmt).trim(), decIn), fromToken.symbol, toToken.symbol);
+        clearStrandedRescue();
+        await refreshAllBalances();
+      } catch (err) {
+        logMsg(`Rescue V2 failed: ${err.shortMessage || err.message || err}`, true);
+      } finally {
+        busy = false;
+      }
+    }
+
+    async function recordSellBackRoundTrip(sellFromToken, sellToToken, soldHumanAmt, receivedBaseHumanAmt) {
+      pnlState.roundTripsCompleted += 1;
+      pnlState.sellBacks += 1;
+      pnlState.lastRoundTripSummary = `Sold ${Number(soldHumanAmt).toFixed(6)} ${sellFromToken.symbol} → ${Number(receivedBaseHumanAmt).toFixed(6)} ${sellToToken.symbol}`;
+      renderPnl();
+    }
+
+    async function handleManualBuy() {
+      if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
+      const fromSnap = { ...selectedFromToken };
+      const toSnap = { ...selectedToToken };
+      const cfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === fromSnap.chainId) || STAGE_INPUT_CONFIGS[0];
+      const amtStr = resolveUsdInputToHumanAmount(cfg.usdId, fromSnap, cfg.fallbackSym, cfg.tokId);
+      const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
+      if (holdSec > 0) {
+        multiTimerPaused = false; multiTimerStop = false;
+        const slotIdx = startHoldSlot(fromSnap, toSnap, amtStr, holdSec);
+        if (slotIdx !== -1) logMsg(`[HOLD Slot ${slotIdx + 1}] Queued ${fromSnap.symbol} -> ${toSnap.symbol} (${fromSnap.chainId}) for ${holdSec}s.`);
+        return;
+      }
+      try { await executeUniversalSwap(fromSnap, toSnap, amtStr); }
+      catch (err) { logMsg(`Swap error: ${err.shortMessage || err.message || err}`, true); }
+    }
+
+    async function handleManualSell() {
+      if (busy || !selectedToToken || !selectedFromToken) { logMsg("Select both From and To tokens before selling back.", true); return; }
+      busy = true;
+      try {
+        const active = getActiveSavedWallet();
+        const { provider: pub } = await getWorkingProvider(selectedToToken.chainId);
+        const dec = await resolveTokenDecimals(pub, selectedToToken, selectedToToken.decimals ?? 18);
+        const rawBal = await safeBalanceOfWei(pub, selectedToToken.chainId, selectedToToken.address, active.baseWallet.address, selectedToToken.decimals ?? 18);
+        if (rawBal === 0n) { logMsg(`No ${selectedToToken.symbol} balance to sell back.`, true); return; }
+        const humanBal = ethers.formatUnits(rawBal, dec);
+        const sellRes = await executeUniversalSwap(selectedToToken, selectedFromToken, humanBal);
+        await recordSellBackRoundTrip(selectedToToken, selectedFromToken, humanBal, sellRes.receivedHuman);
+      } catch (err) { logMsg(`Sell-back error: ${err.shortMessage || err.message || err}`, true); }
+      finally { busy = false; }
+    }
+
+    async function handleSettleRh() {
+      const active = getActiveSavedWallet();
+      if (!active) { logMsg("No active wallet.", true); return; }
+      try {
+        const { provider: rhPub } = await getWorkingProvider(RH_CHAIN_ID);
+        const wethBal = await safeBalanceOfWei(rhPub, RH_CHAIN_ID, RH_WETH_ADDR, active.baseWallet.address, 18);
+        if (wethBal <= 0n) { logMsg("No Robinhood WETH balance to settle.", true); return; }
+        const res = await executeUniversalSwap(
+          RH_EXIT_TOKEN,
+          { id: "rh-native-eth", symbol: "ETH", address: NATIVE_SENTINEL, decimals: 18, chainId: RH_CHAIN_ID, isNative: true },
+          ethers.formatUnits(wethBal, 18)
+        );
+        logMsg(`[SETTLE RH] Unwrapped/swapped RH WETH (${res.usedEngine}). Bridge ETH to Polygon USDC via your preferred bridge.`);
+      } catch (err) { logMsg(`Settle RH failed: ${err.shortMessage || err.message || err}`, true); }
+    }
+
+    const MAX_HOLD_SLOTS = 4;
+    let selectedHoldSlotIdx = 0;
+    const holdSlots = Array.from({ length: MAX_HOLD_SLOTS }, (_, i) => ({
+      slot: i + 1, state: "idle", fromToken: null, toToken: null, amount: "0",
+      entryPrice: null, livePrice: null, remainingSec: 0, intervalId: null
+    }));
+
+    function getSyncedTokenPrice(tokenObj) {
+      if (!tokenObj) return null;
+      if (validAddr(tokenObj.address)) {
+        const cached = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+        if (cached && Number(cached) > 0) return Number(cached);
+      }
+      const fallback = getTokenUsdPrice(tokenObj);
+      return fallback > 0 ? fallback : null;
+    }
+
+    function syncHoldSlotsWithPriceList() {
+      let changed = false;
+      for (const slot of holdSlots) {
+        if (slot.state !== "holding" || !slot.toToken) continue;
+        const synced = getSyncedTokenPrice(slot.toToken);
+        if (synced != null && synced !== slot.livePrice) { slot.livePrice = synced; changed = true; }
+      }
+      if (changed) renderHoldSlotsTable();
+    }
+
+    function selectHoldSlot(idx) { selectedHoldSlotIdx = idx; renderHoldSlotsTable(); }
+    function stopAndExecuteSelectedSlot() { if (selectedHoldSlotIdx >= 0 && selectedHoldSlotIdx < holdSlots.length) stopAndExecuteSlot(selectedHoldSlotIdx); }
+
+    function renderHoldSlotsTable() {
+      const tbody = document.getElementById("hold-slots-tbody");
+      const counter = document.getElementById("hold-active-count");
+      const topStopBtn = document.getElementById("btn-stop-timer-sell");
+      if (!tbody) return;
+      const activeCount = holdSlots.filter(s => s.state === "holding" || s.state === "executing").length;
+      if (counter) counter.textContent = `${activeCount} / ${MAX_HOLD_SLOTS} Held`;
+      if (topStopBtn) { const sel = holdSlots[selectedHoldSlotIdx]; topStopBtn.disabled = !(sel && sel.state === "holding"); }
+      tbody.innerHTML = holdSlots.map((s, idx) => {
+        const isSel = idx === selectedHoldSlotIdx;
+        const pair = s.fromToken && s.toToken ? `${s.fromToken.symbol} &rarr; ${s.toToken.symbol} (${s.fromToken.chainId})` : "&mdash;";
+        const entry = s.entryPrice != null ? fmtShortUsd(s.entryPrice) : "&mdash;";
+        let live = "&mdash;";
+        if (s.livePrice != null) {
+          const pct = (s.entryPrice && s.entryPrice > 0) ? (((s.livePrice - s.entryPrice) / s.entryPrice) * 100) : null;
+          const pctHtml = pct == null ? "" : ` <span class="${pct > 0 ? "pct-pos" : (pct < 0 ? "pct-neg" : "pct-flat")}">(${pct > 0 ? "+" : ""}${pct.toFixed(2)}%)</span>`;
+          live = `${fmtShortUsd(s.livePrice)}${pctHtml}`;
+        }
+        const timer = s.state === "holding" ? `${s.remainingSec}s` : (s.state === "executing" ? "SWAPPING..." : s.state.toUpperCase());
+        const disabled = s.state !== "holding";
+        return `<tr onclick="selectHoldSlot(${idx})" style="cursor:pointer; border-bottom:1px solid #1e293b; background:${isSel ? "rgba(16,185,129,0.12)" : "transparent"};">
+          <td class="py-1.5 pr-2"><input type="radio" name="hold-slot-radio" ${isSel ? "checked" : ""} onclick="event.stopPropagation(); selectHoldSlot(${idx});" style="width:auto; margin:0;" /></td>
+          <td class="py-1.5 pr-2 text-slate-200">${pair}</td>
+          <td class="py-1.5 pr-2 text-slate-300">${entry}</td>
+          <td class="py-1.5 pr-2 text-slate-200">${live}</td>
+          <td class="py-1.5 pr-2 text-amber-300" id="hold-slot-timer-${idx}">${timer}</td>
+          <td class="py-1.5"><button type="button" class="ui-btn ${disabled ? "ui-btn-secondary" : "ui-btn-emerald"} text-[11px] py-1 px-2" onclick="event.stopPropagation(); stopAndExecuteSlot(${idx})" ${disabled ? "disabled" : ""}>${s.state === "executing" ? "Swapping..." : "Stop &amp; Execute"}</button></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function startHoldSlot(fromToken, toToken, amount, holdSeconds, providedEntryPrice = null) {
+      const targetIdx = holdSlots.findIndex(s => s.state !== "holding" && s.state !== "executing");
+      if (targetIdx === -1) { logMsg(`All ${MAX_HOLD_SLOTS} Hold Stop-Timer slots are active.`, true); return -1; }
+      const slot = holdSlots[targetIdx];
+      if (slot.intervalId) clearInterval(slot.intervalId);
+      slot.state = "holding";
+      slot.fromToken = { ...fromToken };
+      slot.toToken = { ...toToken, chainId: fromToken.chainId };
+      slot.amount = String(amount).trim();
+      slot.entryPrice = providedEntryPrice ?? getSyncedTokenPrice(slot.toToken);
+      slot.livePrice = slot.entryPrice;
+      slot.remainingSec = Math.max(1, Math.floor(Number(holdSeconds) || 5));
+      selectedHoldSlotIdx = targetIdx;
+      slot.intervalId = setInterval(() => {
+        if (multiTimerStop) { clearHoldSlot(targetIdx); renderHoldSlotsTable(); return; }
+        if (multiTimerPaused || slot.state !== "holding") return;
+        slot.remainingSec = Math.max(0, slot.remainingSec - 1);
+        const cell = document.getElementById(`hold-slot-timer-${targetIdx}`);
+        if (cell) cell.textContent = `${slot.remainingSec}s`;
+        if (slot.remainingSec === 0) { clearInterval(slot.intervalId); stopAndExecuteSlot(targetIdx); }
+      }, 1000);
+      renderHoldSlotsTable();
+      return targetIdx;
+    }
+
+    function clearHoldSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot) return;
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
+      slot.state = "idle"; slot.fromToken = null; slot.toToken = null; slot.amount = "0"; slot.entryPrice = null; slot.livePrice = null; slot.remainingSec = 0;
+    }
+
+    async function stopAndExecuteSlot(idx) {
+      const slot = holdSlots[idx];
+      if (!slot || slot.state !== "holding") return;
+      if (slot.intervalId) { clearInterval(slot.intervalId); slot.intervalId = null; }
+      slot.state = "executing";
+      renderHoldSlotsTable();
+      try {
+        const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
+        logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
+      } catch (err) {
+        logMsg(`[HOLD Slot ${idx + 1}] ${err.shortMessage || err.message || err}`, true);
+      } finally {
+        clearHoldSlot(idx);
+        renderHoldSlotsTable();
+      }
+    }
+
+    function togglePauseAllHoldTimers() { multiTimerPaused = !multiTimerPaused; logMsg(`[HOLD] ${multiTimerPaused ? "Paused" : "Resumed"} all hold timers.`); }
+    function stopAllHoldTimers() { multiTimerStop = true; holdSlots.forEach((_, i) => clearHoldSlot(i)); renderHoldSlotsTable(); logMsg("[HOLD] Stopped and cleared all timer rows."); }
+
+    function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
+      buildDynamicFromTokens();
+      const cid = Number(chainId);
+      const list = WALLET_FROM_TOKENS.filter(t => Number(t.chainId) === cid);
+      const balOf = (t) => Number(getHeldHuman(cid, t.address, t.decimals) || 0);
+      const funded = list.filter(t => balOf(t) > 0).sort((a, b) => balOf(b) - balOf(a));
+      const pool = funded.length ? funded : list;
+      const hasEnough = (t) => balOf(t) >= Number(minHumanAmount || 0);
+      if (preferStable) return pool.find(t => /^(USDC|USDT)$/i.test(t.symbol) && hasEnough(t)) || pool.find(t => /^(USDC|USDT)$/i.test(t.symbol)) || pool[0];
+      return pool.find(t => !t.isNative && hasEnough(t)) || pool.find(hasEnough) || pool[0];
+    }
+
+    async function runGuardedStage(stageFn) {
+      try { await stageFn(); }
+      catch (err) { logMsg(`Stage error: ${err.shortMessage || err.message || err}`, true); }
+    }
+
+    async function queueStageWithHoldSlot(stageLabel, fromTok, toTok, amt) {
+      if (!fromTok || !toTok) { logMsg(`Skipped ${stageLabel}: missing From/To token.`, true); return; }
+      const res = await executeUniversalSwap(fromTok, toTok, amt);
+      const holdSec = Number(document.getElementById("hold-seconds")?.value || 5);
+      if (res && res.receivedWei > 0n && holdSec > 0) {
+        multiTimerPaused = false; multiTimerStop = false;
+        const slotIdx = startHoldSlot(toTok, fromTok, res.receivedHuman, holdSec);
+        if (slotIdx !== -1) logMsg(`[${stageLabel} -> HOLD Slot ${slotIdx + 1}] Queued sell-back ${toTok.symbol} -> ${fromTok.symbol} for ${holdSec}s.`);
+      }
+    }
+
+    async function runStageForChain(stageLabel, cfg, preferStable = false) {
+      const cid = cfg.chainId;
+      const fromTok = pickBestFromTokenForChain(cid, preferStable, 0);
+      if (!fromTok?.address) { logMsg(`Skipped ${stageLabel}: No valid From token on chain ${cid}.`, true); return; }
+      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
+      const candidates = getAllToTokens().filter(t => Number(t.chainId) === cid && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      let toTok = pickPositive24hPool(t => Number(t.chainId) === cid && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok && selectedToToken && Number(selectedToToken.chainId) === cid && isPositive24hToken(selectedToToken)) toTok = selectedToToken;
+      if (!toTok) {
+        const posCount = candidates.filter(isPositive24hToken).length;
+        logMsg(`Skipped ${stageLabel}: No +24h pool on chain ${cid} (${posCount}/${candidates.length} > 0%).`, true);
+        return;
+      }
+      await queueStageWithHoldSlot(stageLabel, fromTok, toTok, amt);
+    }
+
+    async function runStage1ABsc() { await runStageForChain("1A", STAGE_INPUT_CONFIGS[0], false); }
+    async function runStage1BPolygon() { await runStageForChain("1B", STAGE_INPUT_CONFIGS[1], true); }
+    async function runStage1CRobinhood() { await runStageForChain("1C", STAGE_INPUT_CONFIGS[2], false); }
+    async function runStage1DEthereum() { await runStageForChain("1D", STAGE_INPUT_CONFIGS[3], false); }
+    async function runAllStagesSequentially() {
+      await runStage1ABsc();
+      await runStage1BPolygon();
+      await runStage1CRobinhood();
+      await runStage1DEthereum();
+    }
+
+    function renderPnl() {
+      setElText("pnl-trade-count", `${pnlState.swaps} / ${pnlState.sellBacks}`);
+      setElText("pnl-last-delta", pnlState.lastDelta.toFixed(6));
+      setElText("pnl-total-delta", pnlState.totalDelta.toFixed(6));
+      setElText("pnl-last-note", pnlState.lastNote);
+      setElText("pnl-roundtrip-summary", pnlState.roundTripsCompleted > 0 ? `#${pnlState.roundTripsCompleted}: ${pnlState.lastRoundTripSummary}` : "No round-trip yet");
+    }
+
+    function getConsoleLogText() {
+      const box = document.getElementById("console-log");
+      if (!box) return "";
+      return Array.from(box.children).map(el => el.textContent || "").join("\n").trim();
+    }
+    function selectAllConsoleLog() {
+      const box = document.getElementById("console-log");
+      if (!box) return;
+      const range = document.createRange();
+      range.selectNodeContents(box);
+      const sel = window.getSelection();
+      if (sel) { sel.removeAllRanges(); sel.addRange(range); }
+      box.focus();
+    }
+    async function copyConsoleLog() {
+      const text = getConsoleLogText();
+      if (!text) return;
+      try { await navigator.clipboard.writeText(text); setStatus("Copied log to clipboard."); } catch (_) {}
+    }
+    function clearConsoleLog() { document.getElementById("console-log").innerHTML = "<div>[SYSTEM] Log cleared.</div>"; }
+
+    const STORAGE_TX_SUBMISSIONS = "roton_tx_submissions_v1";
+    let lastSubmittedTxHash = "";
+    let lastSubmittedChainId = 56;
+    function recordTxHash(chainId, txHash, note = "") {
+      if (!/^0x[a-fA-F0-9]{64}$/.test(String(txHash || "").trim())) return;
+      lastSubmittedTxHash = txHash.trim();
+      lastSubmittedChainId = Number(chainId || 56);
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_TX_SUBMISSIONS) || "[]");
+        list.unshift({ hash: lastSubmittedTxHash, chainId: lastSubmittedChainId, note, ts: Date.now() });
+        localStorage.setItem(STORAGE_TX_SUBMISSIONS, JSON.stringify(list.slice(0, 200)));
+      } catch (_) {}
+    }
+    function openSubmitTxToBing() {
+      const params = new URLSearchParams();
+      if (lastSubmittedTxHash) params.set("tx", lastSubmittedTxHash);
+      params.set("chainId", String(lastSubmittedChainId || NETWORKS[activeNetIndex]?.chainId || 56));
+      window.open(`./transactions.html?${params.toString()}`, "_blank", "noopener,noreferrer");
+    }
+    function resetPnl() { Object.assign(pnlState, { swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0, lastNote: "Reset", roundTripsCompleted: 0, lastRoundTripSummary: "No round-trip yet", openBuyPosition: null }); renderPnl(); }
+
+    function toggleGeminiPanel() { const p = document.getElementById("gemini-ai-panel"); p.style.display = p.style.display === "none" ? "block" : "none"; }
+    function saveGeminiKey() { const v = document.getElementById("gemini-api-key").value.trim(); if (v) localStorage.setItem(STORAGE_GEMINI_KEY, v); }
+    function clearGeminiChat() { document.getElementById("gemini-chat-history").innerHTML = `<div class="gemini-msg-ai">Chat cleared.</div>`; }
+    function appendGeminiMessage(text, isUser = false) { const box = document.getElementById("gemini-chat-history"); const d = document.createElement("div"); d.className = isUser ? "gemini-msg-user" : "gemini-msg-ai"; d.textContent = text; box.appendChild(d); box.scrollTop = box.scrollHeight; return d; }
+    async function askGeminiPreset(t) { document.getElementById("gemini-prompt-input").value = t; await sendGeminiQuery(t); }
+    async function handleGeminiSubmit(e) { e.preventDefault(); const inp = document.getElementById("gemini-prompt-input"); const q = inp.value.trim(); if (!q) return; inp.value = ""; await sendGeminiQuery(q); }
+    async function sendGeminiQuery(userPrompt) {
+      const apiKey = document.getElementById("gemini-api-key").value.trim() || localStorage.getItem(STORAGE_GEMINI_KEY) || "";
+      if (!apiKey) { appendGeminiMessage("Paste your Gemini API Key first.", false); return; }
+      appendGeminiMessage(userPrompt, true);
+      const replyDiv = appendGeminiMessage("Analyzing...", false);
+      try {
+        const res = await fetchWithTimeout(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: userPrompt }] }] })
+        }, 12000);
+        const data = await res.json();
+        replyDiv.textContent = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "No response.";
+      } catch (err) { replyDiv.textContent = `Gemini API Error: ${err.message || err}`; }
+    }
+
+    async function initApp() {
+      try {
+        if (typeof ethers === "undefined") { setStatus("Error: ethers.js failed to load."); return; }
+        loadCustomChainsIntoRuntime();
+        populateChainSelects();
+        if (!loadWalletsFromStorage()) {
+          const w = ethers.Wallet.createRandom();
+          wallets.push({ label: "Main Wallet", baseWallet: w, secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey });
+          saveWalletsToStorage();
+        }
+        provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
+        buildDynamicFromTokens();
+        renderUI({ skipBalances: true });
+        renderPnl();
+        updateSlotBadge();
+        const savedGemKey = localStorage.getItem(STORAGE_GEMINI_KEY) || "";
+        if (savedGemKey && document.getElementById("gemini-api-key")) document.getElementById("gemini-api-key").value = savedGemKey;
+        const savedKs = localStorage.getItem(STORAGE_KS_KEY) || "";
+        if (savedKs && document.getElementById("ks-api-key")) document.getElementById("ks-api-key").value = savedKs;
+        const savedMm = localStorage.getItem(STORAGE_MM_KEY) || "";
+        if (savedMm && document.getElementById("mm-api-key")) document.getElementById("mm-api-key").value = savedMm;
+        const savedBungee = localStorage.getItem(STORAGE_BUNGEE_KEY) || "";
+        if (savedBungee && document.getElementById("bungee-api-key")) document.getElementById("bungee-api-key").value = savedBungee;
+        setExecMode("manual");
+        syncFromDropdownAndSummary();
+        renderWrapUi();
+        renderTable();
+        renderHoldSlotsTable();
+        STAGE_INPUT_CONFIGS.forEach(cfg => applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym));
+        updateTradeInputUsdHints();
+        Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
+        setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
+      } catch (err) { setStatus("Init notice: " + (err.message || err)); }
+    }
 
     window.addEventListener("DOMContentLoaded", async () => {
       try { await window.__ethersReady; } catch (_) {}
-      loadCustomChainsIntoRuntime();
-      populateChainSelects();
-      if (!loadWalletsFromStorage()) {
-        const w = ethers.Wallet.createRandom();
-        wallets.push({ label: "Main Wallet", baseWallet: w, secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey });
-        saveWalletsToStorage();
-      }
-      buildDynamicFromTokens();
-      renderUI();
-      renderTable();
-      syncLiveTrendingTokens().catch(() => {});
+      await initApp();
     });
+  </script>
+  <script>
+    const CHAIN_RPC_HINTS_MERGED = {
+      1: { chainIdHex: "0x1", chainName: "Ethereum Mainnet", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io/"] },
+      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] },
+      137: { chainIdHex: "0x89", chainName: "Polygon PoS", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 }, rpcUrls: ["https://polygon-bor-rpc.publicnode.com"], blockExplorerUrls: ["https://polygonscan.com/"] },
+      4663: { chainIdHex: "0x1237", chainName: "Robinhood Chain", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://rpc.testnet.chain.robinhood.com"], blockExplorerUrls: [] }
+    };
+    window.addGeckoTokenToWalletMerged = async function(btnEl) {
+      const chainId = Number(btnEl.dataset.chain);
+      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
+      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
+      const decimals = Number(btnEl.dataset.dec || 18);
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return;
+      saveCustomToken(chainId, { symbol, address, decimals });
+      btnEl.textContent = "Tracked ✓";
+      buildDynamicFromTokens();
+      syncFromDropdownAndSummary();
+      refreshAllBalances().catch(() => {});
+    };
   </script>
 </body>
 </html>
