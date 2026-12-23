@@ -1053,39 +1053,51 @@
       }
     }
 
+    let isBuildingFromTokens = false;
+
     function buildDynamicFromTokens() {
-      const list = [];
-      const seen = new Set();
-      const addFrom = (item) => {
-        const k = `${item.chainId}:${(item.address || "").toLowerCase()}`;
-        if (seen.has(k)) return;
-        seen.add(k);
-        list.push(item);
-      };
-      Object.entries(CHAIN_META).forEach(([cidStr, meta]) => {
-        const cid = Number(cidStr);
-        if (meta.wrappedAddress) addFrom({ id: `from-${cid}-wrapped`, symbol: cid === RH_CHAIN_ID ? `${meta.wrappedSymbol} Robinhood` : meta.wrappedSymbol, address: meta.wrappedAddress, decimals: 18, chainId: cid });
-        addFrom({ id: `from-${cid}-native`, symbol: cid === RH_CHAIN_ID ? `${meta.nativeSymbol} Robinhood` : meta.nativeSymbol, address: NATIVE_SENTINEL, decimals: 18, chainId: cid, isNative: true });
-        if (meta.usdtAddress) addFrom({ id: `from-${cid}-usdt`, symbol: "USDT", address: meta.usdtAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
-        if (meta.usdcAddress) addFrom({ id: `from-${cid}-usdc`, symbol: "USDC", address: meta.usdcAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
-        if (meta.rrtrAddress) addFrom({ id: `from-${cid}-rrtr`, symbol: "RRTR", address: meta.rrtrAddress, decimals: 18, chainId: cid });
-      });
-      NETWORKS.forEach(net => {
-        getCustomTokens(net.chainId).forEach(ct => {
-          addFrom({ id: `from-custom-${net.chainId}-${ct.address.slice(2, 8)}`, symbol: ct.symbol, address: ct.address, decimals: ct.decimals || 18, chainId: net.chainId });
+      if (isBuildingFromTokens) return WALLET_FROM_TOKENS;
+      isBuildingFromTokens = true;
+      try {
+        const list = [];
+        const seen = new Set();
+        const addFrom = (item) => {
+          const k = `${item.chainId}:${(item.address || "").toLowerCase()}`;
+          if (seen.has(k)) return;
+          seen.add(k);
+          list.push(item);
+        };
+        Object.entries(CHAIN_META).forEach(([cidStr, meta]) => {
+          const cid = Number(cidStr);
+          if (meta.wrappedAddress) addFrom({ id: `from-${cid}-wrapped`, symbol: cid === RH_CHAIN_ID ? `${meta.wrappedSymbol} Robinhood` : meta.wrappedSymbol, address: meta.wrappedAddress, decimals: 18, chainId: cid });
+          addFrom({ id: `from-${cid}-native`, symbol: cid === RH_CHAIN_ID ? `${meta.nativeSymbol} Robinhood` : meta.nativeSymbol, address: NATIVE_SENTINEL, decimals: 18, chainId: cid, isNative: true });
+          if (meta.usdtAddress) addFrom({ id: `from-${cid}-usdt`, symbol: "USDT", address: meta.usdtAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
+          if (meta.usdcAddress) addFrom({ id: `from-${cid}-usdc`, symbol: "USDC", address: meta.usdcAddress, decimals: cid === 56 ? 18 : 6, chainId: cid });
+          if (meta.rrtrAddress) addFrom({ id: `from-${cid}-rrtr`, symbol: "RRTR", address: meta.rrtrAddress, decimals: 18, chainId: cid });
         });
-      });
-      heldBalancesMap.forEach((entry, k) => {
-        if (!entry?.raw || entry.raw <= 0n) return;
-        const [cidStr, addr] = k.split(":");
-        const cid = Number(cidStr);
-        if (!validAddr(addr)) return;
-        const matchMeta = dynamicTrendingTokens.find(t => Number(t.chainId) === cid && String(t.address || "").toLowerCase() === addr);
-        addFrom({ id: `from-held-${cid}-${addr.slice(2, 8)}`, symbol: matchMeta?.symbol || entry.symbol || `TOKEN_${addr.slice(2, 6)}`, address: normAddr(addr), decimals: entry.decimals || 18, chainId: cid });
-      });
-      WALLET_FROM_TOKENS = list;
-      if (!selectedFromToken || !WALLET_FROM_TOKENS.some(t => t.id === selectedFromToken.id)) {
-        selectedFromToken = pickBestFromTokenForChain(NETWORKS[activeNetIndex]?.chainId || 56, false, 0) || WALLET_FROM_TOKENS[0] || null;
+        NETWORKS.forEach(net => {
+          getCustomTokens(net.chainId).forEach(ct => {
+            addFrom({ id: `from-custom-${net.chainId}-${ct.address.slice(2, 8)}`, symbol: ct.symbol, address: ct.address, decimals: ct.decimals || 18, chainId: net.chainId });
+          });
+        });
+        heldBalancesMap.forEach((entry, k) => {
+          if (!entry?.raw || entry.raw <= 0n) return;
+          const [cidStr, addr] = k.split(":");
+          const cid = Number(cidStr);
+          if (!validAddr(addr)) return;
+          const matchMeta = dynamicTrendingTokens.find(t => Number(t.chainId) === cid && String(t.address || "").toLowerCase() === addr);
+          addFrom({ id: `from-held-${cid}-${addr.slice(2, 8)}`, symbol: matchMeta?.symbol || entry.symbol || `TOKEN_${addr.slice(2, 6)}`, address: normAddr(addr), decimals: entry.decimals || 18, chainId: cid });
+        });
+        WALLET_FROM_TOKENS = list;
+        if (!selectedFromToken || !WALLET_FROM_TOKENS.some(t => t.id === selectedFromToken.id)) {
+          const cid = NETWORKS[activeNetIndex]?.chainId || 56;
+          const chainTokens = WALLET_FROM_TOKENS.filter(t => Number(t.chainId) === Number(cid));
+          const funded = chainTokens.filter(t => Number(getHeldHuman(cid, t.address, t.decimals) || 0) > 0);
+          selectedFromToken = funded[0] || chainTokens.find(t => !t.isNative) || chainTokens[0] || WALLET_FROM_TOKENS[0] || null;
+        }
+        return WALLET_FROM_TOKENS;
+      } finally {
+        isBuildingFromTokens = false;
       }
     }
 
@@ -2653,7 +2665,6 @@
     function stopAllHoldTimers() { multiTimerStop = true; holdSlots.forEach((_, i) => clearHoldSlot(i)); renderHoldSlotsTable(); logMsg("[HOLD] Stopped and cleared all timer rows."); }
 
     function pickBestFromTokenForChain(chainId, preferStable = false, minHumanAmount = 0) {
-      buildDynamicFromTokens();
       const cid = Number(chainId);
       const list = WALLET_FROM_TOKENS.filter(t => Number(t.chainId) === cid);
       const balOf = (t) => Number(getHeldHuman(cid, t.address, t.decimals) || 0);
