@@ -1820,7 +1820,7 @@
               if (priceUsd > 0) tokenUsdCache.set(k, priceUsd);
               if (Number.isFinite(chg24)) tokenChange24hCache.set(k, chg24);
 
-              const isBase = /^(WETH|ETH|USDC|USDT|DAI|WBTC)$/i.test(sym);
+              const isBase = /^(WETH|ETH|POL|WPOL|USDC|USDC\.E|USDT|DAI|WBTC)$/i.test(sym);
               found.push({
                 id: `dyn-gt-${chainId}-${norm.slice(2, 8)}`,
                 category: isDynamicTokenizedStock(sym, rawName) ? "stocks" : (isBase ? "base" : "nonbase"),
@@ -1844,6 +1844,28 @@
         if (found.length > 0) break;
       }
       return found;
+    }
+
+    async function discoverPolygonPools(seenAddrs) {
+      const items = await fetchGeckoTerminalPoolsForChain(
+        137,
+        ["polygon_pos", "polygon"],
+        seenAddrs,
+        25
+      );
+      for (const it of items) {
+        const symUp = String(it.symbol || "").toUpperCase();
+        if (/^(JPYC|EURE|EURC|BRLA|XSGD|TRYB|IDRT|CADC|GBPT)$/i.test(symUp)) {
+          it.category = "forex";
+        } else if (isDynamicTokenizedStock(it.symbol, it.symbol)) {
+          it.category = "stocks";
+        } else if (/^(WPOL|POL|USDC|USDC\.E|USDT|DAI|WETH|WBTC)$/i.test(symUp)) {
+          it.category = "base";
+        } else {
+          it.category = "nonbase";
+        }
+      }
+      return items;
     }
 
     async function discoverRobinhoodItems(seenAddrs) {
@@ -1930,6 +1952,8 @@
         { q: "CAKE WBNB", cid: 56, cat: "nonbase" },
         { q: "RRTR", cid: 56, cat: "nonbase" },
         { q: "USDC WPOL", cid: 137, cat: "base" },
+        { q: "QUICK WPOL", cid: 137, cat: "nonbase" },
+        { q: "AAVE WPOL", cid: 137, cat: "nonbase" },
         { q: "JPYC", cid: 137, cat: "forex" },
         { q: "EURe", cid: 137, cat: "forex" },
         { q: "USDC WETH", cid: 1, cat: "base" },
@@ -1972,11 +1996,12 @@
         } catch (_) {}
       }));
 
-      const [ethGtPools, rhItems] = await Promise.all([
+      const [ethGtPools, polyGtPools, rhItems] = await Promise.all([
         fetchGeckoTerminalPoolsForChain(1, ["eth", "ethereum"], seenAddrs, 12),
+        discoverPolygonPools(seenAddrs),
         discoverRobinhoodItems(seenAddrs)
       ]);
-      added.push(...ethGtPools, ...rhItems);
+      added.push(...ethGtPools, ...polyGtPools, ...rhItems);
 
       try {
         const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
@@ -2505,8 +2530,8 @@
         const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
-        if (ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && chainId !== RH_CHAIN_ID) {
-          const feeLabel = chainId === 56 ? "RotonFeeExecutor+PancakeV2" : `RotonFeeExecutor+UniswapV2`;
+        if (chainId === 56 && ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router) {
+          const feeLabel = "RotonFeeExecutor+PancakeV2";
           try {
             await enforceFeeContractGate(pub, chainId, meta.v2Router, feeLabel);
             execRes = await executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei);
