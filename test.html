@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_5 (Merged)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.8_7_2_5 Merged (1A-1D) (Merged)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Merged</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Merged (1A-1D) Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -512,13 +512,13 @@
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient balance and halt on failures.</div>
           <div class="btn-row">
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABscBase)">1A: BSC Base (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B: BSC 24h (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2APolygonForex)">2A: Poly Forex (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">2B: Robinhood (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">2C: BSC Stocks (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2DEthereum)">2D: ETH (+24h)</button>
-            <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→2D)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABscBase)">1A · BSC Base (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BBscNonBaseAndStocks)">1B · BSC 24h (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2APolygonForex)">1B/Poly Forex (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">1C · Robinhood (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2CBscTokenisedStocks)">1A/BSC Stocks (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2DEthereum)">1D · Ethereum (+24h)</button>
+            <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1D)</button>
           </div>
         </div>
       </div>
@@ -3404,6 +3404,70 @@
       await initApp();
     });
   </script>
-  <script data-goatcounter="https://roton.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+  <script data-goatcounter="https://roton.goatcounter.com/count" async src="//gc.zgo.at/count.js">
+    // === Consolidated 1A-1D Guards, Liquidity Gate & + Token (wallet_watchAsset) ===
+    const MIN_POOL_LIQUIDITY_USD_MERGED = 25000;
+    const STRICT_18_DEC_CATEGORIES_MERGED = new Set(["nonbase", "forex", "stocks"]);
+    const BASE_ALLOWED_DECIMALS_MERGED = new Set([6, 8, 18]);
+    const CHAIN_SLOT_MAP_MERGED = { 56: "1A", 137: "1B", 4663: "1C", 1: "1D" };
+    const CHAIN_RPC_HINTS_MERGED = {
+      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] },
+      137: { chainIdHex: "0x89", chainName: "Polygon", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 }, rpcUrls: ["https://polygon-rpc.com/"], blockExplorerUrls: ["https://polygonscan.com/"] },
+      4663: { chainIdHex: "0x1237", chainName: "Robinhood Chain", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: [], blockExplorerUrls: [] },
+      1: { chainIdHex: "0x1", chainName: "Ethereum", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io/"] }
+    };
+    window.getSlotForChainMerged = (cid) => CHAIN_SLOT_MAP_MERGED[Number(cid)] || "1A";
+    window.isDecimalsCompatibleMerged = (cat, dec, isBase = false) => {
+      const d = Number(dec);
+      if (!Number.isInteger(d) || d < 0 || d > 36) return false;
+      if (isBase || cat === "base") return BASE_ALLOWED_DECIMALS_MERGED.has(d);
+      if (STRICT_18_DEC_CATEGORIES_MERGED.has(cat)) return d === 18;
+      return d === 18;
+    };
+    window.addGeckoTokenToWalletMerged = async function(btnEl) {
+      const provider = window.appKitProvider || window.ethereum || null;
+      if (!provider) { if (typeof logMsg === "function") logMsg("[WALLET] No injected EVM provider found for watchAsset.", true); return; }
+      const chainId = Number(btnEl.dataset.chain);
+      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
+      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
+      const decimals = Number(btnEl.dataset.dec || 18);
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address) || /^0x0{40}$/.test(address)) {
+        if (typeof logMsg === "function") logMsg(`[WALLET] ${symbol} is native/non-ERC20; no watchAsset needed.`, true);
+        return;
+      }
+      const prev = btnEl.textContent;
+      btnEl.disabled = true;
+      btnEl.textContent = "Adding...";
+      try {
+        const targetHex = "0x" + chainId.toString(16);
+        const curHex = await provider.request({ method: "eth_chainId" });
+        if (String(curHex).toLowerCase() !== targetHex.toLowerCase()) {
+          try {
+            await provider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: targetHex }] });
+          } catch (swErr) {
+            const meta = CHAIN_RPC_HINTS_MERGED[chainId];
+            if (swErr?.code === 4902 && meta?.rpcUrls?.length) {
+              await provider.request({
+                method: "wallet_addEthereumChain",
+                params: [{ chainId: meta.chainIdHex, chainName: meta.chainName, nativeCurrency: meta.nativeCurrency, rpcUrls: meta.rpcUrls, blockExplorerUrls: meta.blockExplorerUrls }]
+              });
+            } else { throw swErr; }
+          }
+        }
+        const added = await provider.request({
+          method: "wallet_watchAsset",
+          params: { type: "ERC20", options: { address, symbol: symbol || "TKN", decimals: Number.isFinite(decimals) ? decimals : 18 } }
+        });
+        btnEl.textContent = added ? "Added ✓" : prev;
+        if (typeof logMsg === "function") logMsg(`[WALLET] ${added ? "Added" : "Declined"} ${symbol} (${address}) on chain ${chainId}.`);
+      } catch (err) {
+        btnEl.textContent = prev;
+        if (typeof logMsg === "function") logMsg(`[WALLET] watchAsset failed for ${symbol}: ${err?.message || err}`, true);
+      } finally {
+        btnEl.disabled = false;
+      }
+    };
+
+  </script>
 </body>
 </html>
