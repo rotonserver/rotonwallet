@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.9 Multi-Chain (1, 56, 137, 4663)</title>
+  <title>Roton Multi-Chain Wallet &amp; Trading Suite v3.4.9.6 Multi-Chain (1, 56, 137, 4663)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     window.__ethersReady = (function () {
@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.9 Multi-Chain (1, 56, 137, 4663)</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.9.6 Multi-Chain (1, 56, 137, 4663)</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (1, 56, 137, 4663) · Balance-Aware Swap Routing · 7-Router Parallel Sim · Hold Stop-Timer · Live Pool Discovery
         </p>
@@ -165,7 +165,7 @@
         <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="clearGeminiChat()">Clear Chat</button>
       </div>
       <div id="gemini-chat-history" class="gemini-chat-box">
-        <div class="gemini-msg-ai">Ready. Multi-chain v3.4.9 active: FeeExecutor wired for Ethereum (1), BSC (56), Polygon (137), and Robinhood (4663) with live balance pre-checks and auto-wrap/funding fallback.</div>
+        <div class="gemini-msg-ai">Ready. Multi-chain v3.4.9.6 active: FeeExecutor wired for Ethereum (1), BSC (56), Polygon (137), and Robinhood (4663) with live balance pre-checks and auto-wrap/funding fallback.</div>
       </div>
       <form class="flex gap-2 items-center" onsubmit="handleGeminiSubmit(event)">
         <input id="gemini-prompt-input" type="text" placeholder="Ask Gemini AI about swaps, fees, or router sims..." class="!mb-0 flex-1" required />
@@ -612,7 +612,7 @@
           </div>
         </div>
         <div id="console-log" tabindex="0" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-48 overflow-y-auto border border-slate-800 select-text" style="-webkit-user-select:text; user-select:text;">
-          <div>[SYSTEM] ROTON Multi-Chain v3.4.9 ready (FeeExecutor 1, 56, 137, 4663 + Auto-Wrap Fallback + 7-Router Sim).</div>
+          <div>[SYSTEM] ROTON Multi-Chain v3.4.9.6 ready (FeeExecutor 1, 56, 137, 4663 + Auto-Wrap Fallback + 7-Router Sim).</div>
         </div>
       </div>
     </div>
@@ -806,6 +806,10 @@
       finally { releaseTxSlot(); }
     }
 
+    function safeParseJson(raw, fallback) {
+      try { return JSON.parse(raw); } catch (_) { return fallback; }
+    }
+
     let activeNetIndex = 0;
     let provider = null;
     let wallets = [];
@@ -815,6 +819,7 @@
     let WALLET_FROM_TOKENS = [];
     let dynamicTrendingTokens = [];
     let lastTrendingSyncAt = 0;
+    let __rotonInitStarted = false;
 
     let execMode = "manual";
     let activeCategory = "all";
@@ -834,8 +839,7 @@
     const tokenDecimalsCache = new Map();
     const tokenUsdCache = new Map();
     const tokenChange24hCache = new Map();
-    let tokenPriceHistory = {};
-    try { tokenPriceHistory = JSON.parse(localStorage.getItem(STORAGE_PRICE_HISTORY) || "{}"); } catch (_) {}
+    let tokenPriceHistory = safeParseJson(localStorage.getItem(STORAGE_PRICE_HISTORY) || "{}", {});
 
     const pnlState = {
       swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0,
@@ -858,7 +862,7 @@
     ]);
 
     const ROUTER_ENGINE_CONFIG_JSON = {
-      version: "3.4.9-multichain-balance-aware",
+      version: "3.4.9.6-multichain-balance-aware",
       selectionPolicy: { simulateAllCandidatesInParallel: true, preferRotonIfSimulatedOk: true, slippageBpsDefault: 150, deadlineSeconds: 600 },
       lastSimulationReport: null
     };
@@ -947,24 +951,22 @@
     }
 
     function loadCustomChainsIntoRuntime() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]");
-        if (!Array.isArray(saved)) return;
-        for (const ch of saved) {
-          const cid = Number(ch.chainId);
-          if (!cid || !ch.rpc) continue;
-          if (!NETWORKS.some(n => Number(n.chainId) === cid)) {
-            NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
-          }
-          if (!CHAIN_META[cid]) {
-            CHAIN_META[cid] = {
-              name: ch.name || `Chain ${cid}`, slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"),
-              nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null,
-              wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: []
-            };
-          }
+      const saved = safeParseJson(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]", []);
+      if (!Array.isArray(saved)) return;
+      for (const ch of saved) {
+        const cid = Number(ch.chainId);
+        if (!cid || !ch.rpc) continue;
+        if (!NETWORKS.some(n => Number(n.chainId) === cid)) {
+          NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
         }
-      } catch (_) {}
+        if (!CHAIN_META[cid]) {
+          CHAIN_META[cid] = {
+            name: ch.name || `Chain ${cid}`, slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"),
+            nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null,
+            wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: []
+          };
+        }
+      }
     }
 
     function populateChainSelects() {
@@ -994,7 +996,7 @@
       const symbol = (document.getElementById(`${prefix}-new-chain-symbol`)?.value.trim() || "ETH").toUpperCase();
       const rpc = document.getElementById(`${prefix}-new-chain-rpc`)?.value.trim();
       if (!name || !chainId || !/^https?:\/\//i.test(rpc || "")) { setStatus("Enter a valid Chain Name, numeric Chain ID, and https:// RPC URL."); return; }
-      const existing = JSON.parse(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]").filter(c => Number(c.chainId) !== chainId);
+      const existing = safeParseJson(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]", []).filter(c => Number(c.chainId) !== chainId);
       existing.push({ name, chainId, symbol, rpc });
       localStorage.setItem(STORAGE_CUSTOM_CHAINS, JSON.stringify(existing));
       loadCustomChainsIntoRuntime();
@@ -1006,9 +1008,9 @@
     }
 
     function syncNetworkFromTrade(idxVal) {
-      activeNetIndex = Number(idxVal);
+      activeNetIndex = Math.max(0, Math.min(NETWORKS.length - 1, Number(idxVal) || 0));
       const netSel = document.getElementById("networkSelect");
-      if (netSel) netSel.value = String(idxVal);
+      if (netSel) netSel.value = String(activeNetIndex);
       const net = NETWORKS[activeNetIndex];
       provider = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
       setStatus("Switched to " + net.name);
@@ -1020,9 +1022,9 @@
     }
 
     function syncWalletFromTrade(idxVal) {
-      activeIndex = Number(idxVal);
+      activeIndex = Math.max(0, Math.min(wallets.length - 1, Number(idxVal) || 0));
       const wSel = document.getElementById("walletSelect");
-      if (wSel) wSel.value = String(idxVal);
+      if (wSel) wSel.value = String(activeIndex);
       showSecret = false;
       renderUI();
     }
@@ -1038,16 +1040,16 @@
     }
 
     function getCustomTokens(chainId) {
-      try { return (JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}"))[chainId] || []; }
-      catch (_) { return []; }
+      const all = safeParseJson(localStorage.getItem(STORAGE_TOKENS) || "{}", {});
+      return Array.isArray(all[chainId]) ? all[chainId] : [];
     }
 
     function saveCustomToken(chainId, tokenObj) {
-      const all = JSON.parse(localStorage.getItem(STORAGE_TOKENS) || "{}");
-      all[chainId] = all[chainId] || [];
-      if (!all[chainId].some(t => t.address.toLowerCase() === tokenObj.address.toLowerCase())) {
+      const all = safeParseJson(localStorage.getItem(STORAGE_TOKENS) || "{}", {});
+      all[chainId] = Array.isArray(all[chainId]) ? all[chainId] : [];
+      if (!all[chainId].some(t => String(t.address || "").toLowerCase() === String(tokenObj.address || "").toLowerCase())) {
         all[chainId].push(tokenObj);
-        localStorage.setItem(STORAGE_TOKENS, JSON.stringify(all));
+        try { localStorage.setItem(STORAGE_TOKENS, JSON.stringify(all)); } catch (_) {}
       }
     }
 
@@ -1115,16 +1117,17 @@
     }
 
     function loadWalletsFromStorage() {
+      const parsed = safeParseJson(localStorage.getItem(STORAGE_WALLETS) || "[]", []);
+      if (!Array.isArray(parsed) || !parsed.length) return false;
       try {
-        const parsed = JSON.parse(localStorage.getItem(STORAGE_WALLETS) || "[]");
-        if (!Array.isArray(parsed) || !parsed.length) return false;
         wallets = parsed.map(item => {
-          const inst = item.secret.trim().includes(" ")
-            ? ethers.Wallet.fromPhrase(item.secret.trim().toLowerCase())
-            : new ethers.Wallet(item.secret.trim().startsWith("0x") ? item.secret.trim() : "0x" + item.secret.trim());
-          return { label: item.label, baseWallet: inst, secret: item.secret };
+          const secret = String(item.secret || "").trim();
+          const inst = secret.includes(" ")
+            ? ethers.Wallet.fromPhrase(secret.toLowerCase())
+            : new ethers.Wallet(secret.startsWith("0x") ? secret : "0x" + secret);
+          return { label: item.label || "Wallet", baseWallet: inst, secret };
         });
-        return true;
+        return wallets.length > 0;
       } catch (_) { return false; }
     }
 
@@ -1149,10 +1152,14 @@
 
     function switchMainView(view) {
       const isWallet = view === "wallet";
-      document.getElementById("wallet-view").style.display = isWallet ? "grid" : "none";
-      document.getElementById("trade-view").style.display = isWallet ? "none" : "block";
-      document.getElementById("tab-wallet-btn").className = isWallet ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
-      document.getElementById("tab-trade-btn").className = isWallet ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
+      const walletView = document.getElementById("wallet-view");
+      const tradeView = document.getElementById("trade-view");
+      const walletBtn = document.getElementById("tab-wallet-btn");
+      const tradeBtn = document.getElementById("tab-trade-btn");
+      if (walletView) walletView.style.display = isWallet ? "grid" : "none";
+      if (tradeView) tradeView.style.display = isWallet ? "none" : "block";
+      if (walletBtn) walletBtn.className = isWallet ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      if (tradeBtn) tradeBtn.className = isWallet ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
       if (!isWallet) {
         populateChainSelects();
         syncFromDropdownAndSummary();
@@ -1168,18 +1175,21 @@
     function setExecMode(mode) {
       execMode = mode;
       const isManual = mode === "manual";
-      document.getElementById("active-mode-badge").textContent = isManual ? "MANUAL" : "AUTOMATIC";
-      document.getElementById("mode-manual-btn").className = isManual ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
-      document.getElementById("mode-auto-btn").className = isManual ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
-      document.getElementById("manual-panel").style.display = isManual ? "block" : "none";
-      document.getElementById("auto-panel").style.display = isManual ? "none" : "block";
+      setElText("active-mode-badge", isManual ? "MANUAL" : "AUTOMATIC");
+      const manualBtn = document.getElementById("mode-manual-btn");
+      const autoBtn = document.getElementById("mode-auto-btn");
+      const manualPanel = document.getElementById("manual-panel");
+      const autoPanel = document.getElementById("auto-panel");
+      if (manualBtn) manualBtn.className = isManual ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      if (autoBtn) autoBtn.className = isManual ? "ui-btn ui-btn-secondary" : "ui-btn ui-btn-emerald";
+      if (manualPanel) manualPanel.style.display = isManual ? "block" : "none";
+      if (autoPanel) autoPanel.style.display = isManual ? "none" : "block";
     }
 
     function renderUI(opts = {}) {
       const net = NETWORKS[activeNetIndex];
-      document.getElementById("chainBadge").textContent = "Chain ID: " + net.chainId;
-      const tradeChainBadge = document.getElementById("tradeChainBadge");
-      if (tradeChainBadge) tradeChainBadge.textContent = "Chain ID: " + net.chainId;
+      setElText("chainBadge", "Chain ID: " + net.chainId);
+      setElText("tradeChainBadge", "Chain ID: " + net.chainId);
 
       ["walletSelect", "tradeWalletSelect"].forEach((selId) => {
         const select = document.getElementById(selId);
@@ -1196,31 +1206,36 @@
 
       const active = getActiveSavedWallet();
       const badge = document.getElementById("headerAddrBadge");
-      const signerLabel = document.getElementById("trade-signer-label");
-      if (!active) { badge.textContent = "No Wallet"; return; }
+      if (!active) { if (badge) badge.textContent = "No Wallet"; return; }
 
       const addr = active.baseWallet.address;
-      badge.textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
-      if (signerLabel) signerLabel.textContent = `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`;
-      document.getElementById("depositTitle").textContent = "Deposit Address (" + active.label + ")";
-      document.getElementById("depositAddress").textContent = addr;
+      if (badge) badge.textContent = `Ready · ${active.label}: ${addr.slice(0, 6)}...${addr.slice(-4)}`;
+      setElText("trade-signer-label", `${active.label} (${addr.slice(0, 6)}...${addr.slice(-4)})`);
+      setElText("depositTitle", "Deposit Address (" + active.label + ")");
+      setElText("depositAddress", addr);
       const expEl = document.getElementById("explorerLink");
-      if (net.explorer) { expEl.href = net.explorer + addr; expEl.style.display = "inline-flex"; } else { expEl.style.display = "none"; }
+      if (expEl) {
+        if (net.explorer) { expEl.href = net.explorer + addr; expEl.style.display = "inline-flex"; }
+        else { expEl.style.display = "none"; }
+      }
 
       const secretBox = document.getElementById("secretBox");
-      if (showSecret) {
-        secretBox.style.display = "block";
-        secretBox.textContent = "Saved locally (never share): " + active.secret;
-        document.getElementById("secretBtn").textContent = "Hide Secret";
-      } else {
-        secretBox.style.display = "none";
-        document.getElementById("secretBtn").textContent = "Show Secret";
+      const secretBtn = document.getElementById("secretBtn");
+      if (secretBox) {
+        if (showSecret) {
+          secretBox.style.display = "block";
+          secretBox.textContent = "Saved locally (never share): " + active.secret;
+          if (secretBtn) secretBtn.textContent = "Hide Secret";
+        } else {
+          secretBox.style.display = "none";
+          if (secretBtn) secretBtn.textContent = "Show Secret";
+        }
       }
-      if (!opts.skipBalances) refreshAllBalances();
+      if (!opts.skipBalances) refreshAllBalances().catch(() => {});
     }
 
-    function switchNetwork() { syncNetworkFromTrade(document.getElementById("networkSelect").value); }
-    function switchWallet() { syncWalletFromTrade(document.getElementById("walletSelect").value); }
+    function switchNetwork() { syncNetworkFromTrade(document.getElementById("networkSelect")?.value); }
+    function switchWallet() { syncWalletFromTrade(document.getElementById("walletSelect")?.value); }
     function toggleSecret() { showSecret = !showSecret; renderUI({ skipBalances: true }); }
     function deleteCurrentWallet() {
       if (wallets.length <= 1) { setStatus("Cannot delete the only remaining wallet."); return; }
@@ -1434,8 +1449,8 @@
       const listEl = document.getElementById("tokenList");
       const sendSel = document.getElementById("sendAssetSelect");
       activeHoldings = [];
-      listEl.innerHTML = `<div class="token-row"><strong>${net.symbol}</strong><span>Checking...</span></div>`;
-      sendSel.innerHTML = `<option value="0">${net.symbol} (Native)</option>`;
+      if (listEl) listEl.innerHTML = `<div class="token-row"><strong>${net.symbol}</strong><span>Checking...</span></div>`;
+      if (sendSel) sendSel.innerHTML = `<option value="0">${net.symbol} (Native)</option>`;
 
       try {
         const { provider: activePub } = await getWorkingProvider(net.chainId);
@@ -1454,11 +1469,17 @@
             }
           } catch (_) {}
         }));
-        listEl.innerHTML = activeHoldings.length
-          ? activeHoldings.map(h => `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(6)}</span></div>`).join("")
-          : `<div class="text-slate-400">No token balances detected on ${net.name}.</div>`;
-        sendSel.innerHTML = activeHoldings.map((h, i) => `<option value="${i}">${h.symbol} (Bal: ${Number(h.balance).toFixed(6)})</option>`).join("");
-      } catch (_) { listEl.innerHTML = `<span class="error-text">RPC timeout/error on ${net.name}</span>`; }
+        if (listEl) {
+          listEl.innerHTML = activeHoldings.length
+            ? activeHoldings.map(h => `<div class="token-row"><strong>${h.symbol}</strong><span>${Number(h.balance).toFixed(6)}</span></div>`).join("")
+            : `<div class="text-slate-400">No token balances detected on ${net.name}.</div>`;
+        }
+        if (sendSel) {
+          sendSel.innerHTML = activeHoldings.map((h, i) => `<option value="${i}">${h.symbol} (Bal: ${Number(h.balance).toFixed(6)})</option>`).join("");
+        }
+      } catch (_) {
+        if (listEl) listEl.innerHTML = `<span class="error-text">RPC timeout/error on ${net.name}</span>`;
+      }
 
       const otherChains = [1, 56, 137, RH_CHAIN_ID].filter(cid => cid !== net.chainId);
       await Promise.allSettled(otherChains.map(async (cid) => {
@@ -1486,7 +1507,7 @@
 
     async function addCustomToken() {
       const input = document.getElementById("customTokenAddr");
-      const addr = input.value.trim();
+      const addr = (input?.value || "").trim();
       if (!validAddr(addr)) { setStatus("Please paste a valid 0x ERC-20 contract address."); return; }
       const net = NETWORKS[activeNetIndex];
       try {
@@ -1494,7 +1515,7 @@
         const c = new ethers.Contract(normAddr(addr), ERC20_ABI, netPub);
         const [sym, dec] = await Promise.all([c.symbol(), c.decimals()]);
         saveCustomToken(net.chainId, { symbol: sym, address: normAddr(addr), decimals: Number(dec) });
-        input.value = "";
+        if (input) input.value = "";
         setStatus(`Added ${sym} (${dec} decimals) on ${net.name}`);
         await refreshAllBalances();
       } catch (e) { setStatus("Could not read ERC-20 token: " + (e.message || e)); }
@@ -1503,25 +1524,27 @@
     async function handleImport(e) {
       e.preventDefault();
       const errEl = document.getElementById("importError");
-      errEl.textContent = "";
-      const label = document.getElementById("walletLabel").value.trim() || `Wallet ${wallets.length + 1}`;
-      const raw = document.getElementById("importInput").value.trim();
+      if (errEl) errEl.textContent = "";
+      const label = document.getElementById("walletLabel")?.value.trim() || `Wallet ${wallets.length + 1}`;
+      const raw = document.getElementById("importInput")?.value.trim() || "";
       try {
         const inst = raw.includes(" ") ? ethers.Wallet.fromPhrase(raw.toLowerCase()) : new ethers.Wallet(raw.startsWith("0x") ? raw : "0x" + raw);
         wallets.push({ label, baseWallet: inst, secret: raw });
         activeIndex = wallets.length - 1;
         saveWalletsToStorage();
-        document.getElementById("walletLabel").value = "";
-        document.getElementById("importInput").value = "";
+        const labelEl = document.getElementById("walletLabel");
+        const inputEl = document.getElementById("importInput");
+        if (labelEl) labelEl.value = "";
+        if (inputEl) inputEl.value = "";
         renderUI();
-      } catch (_) { errEl.textContent = "Invalid recovery phrase or private key."; }
+      } catch (_) { if (errEl) errEl.textContent = "Invalid recovery phrase or private key."; }
     }
 
     async function handleWithdraw(e) {
       e.preventDefault();
-      const h = activeHoldings[Number(document.getElementById("sendAssetSelect").value)];
-      const to = document.getElementById("toAddr").value.trim();
-      const amt = document.getElementById("sendAmt").value.trim();
+      const h = activeHoldings[Number(document.getElementById("sendAssetSelect")?.value || 0)];
+      const to = document.getElementById("toAddr")?.value.trim() || "";
+      const amt = document.getElementById("sendAmt")?.value.trim() || "";
       if (!h || !validAddr(to)) { setStatus("Invalid asset or recipient address."); return; }
       try {
         const signer = await getSignerForChain(NETWORKS[activeNetIndex].chainId);
@@ -1532,7 +1555,7 @@
         const wdRec = await tx.wait();
         if (!wdRec || wdRec.status === 0) throw new Error(`Transfer reverted: ${tx.hash}`);
         setStatus(`Confirmed! Sent ${amt} ${h.symbol}.`);
-        refreshAllBalances();
+        refreshAllBalances().catch(() => {});
       } catch (err) { setStatus("Send failed: " + (err.shortMessage || err.message || err)); }
     }
 
@@ -1542,25 +1565,26 @@
       if (!/^https?:\/\//i.test(url)) url = (url.includes(".") && !url.includes(" ")) ? "https://" + url : "https://duckduckgo.com/?q=" + encodeURIComponent(url);
       return url;
     }
-    function quickLoadDapp(url) { document.getElementById("browserUrl").value = url; openDapp("inline"); }
+    function quickLoadDapp(url) { const el = document.getElementById("browserUrl"); if (el) el.value = url; openDapp("inline"); }
     function closeInlineDapp() {
       const f = document.getElementById("dappFrame");
-      f.src = "about:blank"; f.style.display = "none";
-      document.getElementById("btnCloseInline").style.display = "none";
-      document.getElementById("dappFrameNotice").style.display = "none";
-      document.getElementById("dappBrowserStatus").textContent = "Closed";
+      if (f) { f.src = "about:blank"; f.style.display = "none"; }
+      const btn = document.getElementById("btnCloseInline");
+      if (btn) btn.style.display = "none";
+      const notice = document.getElementById("dappFrameNotice");
+      if (notice) notice.style.display = "none";
+      setElText("dappBrowserStatus", "Closed");
     }
     function attachFrameLoadMonitor(frame, url) {
-      const statusBadge = document.getElementById("dappBrowserStatus");
       const noticeBox = document.getElementById("dappFrameNotice");
       const noticeText = document.getElementById("dappFrameNoticeText");
       if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
-      if (statusBadge) statusBadge.textContent = "Loading...";
+      setElText("dappBrowserStatus", "Loading...");
       if (noticeBox) noticeBox.style.display = "none";
       let settled = false;
       frame.onload = () => {
         settled = true; if (dappLoadWatchdog) clearTimeout(dappLoadWatchdog);
-        if (statusBadge) statusBadge.textContent = "Loaded";
+        setElText("dappBrowserStatus", "Loaded");
         try {
           const doc = frame.contentDocument;
           if (doc && doc.body && doc.body.innerHTML.trim() === "") {
@@ -1571,31 +1595,37 @@
       };
       dappLoadWatchdog = setTimeout(() => {
         if (!settled) {
-          if (statusBadge) statusBadge.textContent = "Blocked / Slow";
+          setElText("dappBrowserStatus", "Blocked / Slow");
           if (noticeBox) noticeBox.style.display = "block";
         }
       }, 6500);
     }
     function openDapp(mode) {
-      const url = normalizeBrowserUrl(document.getElementById("browserUrl").value);
+      const inputEl = document.getElementById("browserUrl");
+      const url = normalizeBrowserUrl(inputEl?.value);
       if (!url) return;
-      document.getElementById("browserUrl").value = url;
+      if (inputEl) inputEl.value = url;
       if (mode === "tab") window.open(url, "_blank", "noopener,noreferrer");
       else if (mode === "inline") {
         const frame = document.getElementById("dappFrame");
+        if (!frame) return;
         frame.style.display = "block";
-        document.getElementById("btnCloseInline").style.display = "inline-flex";
+        const btn = document.getElementById("btnCloseInline");
+        if (btn) btn.style.display = "inline-flex";
         attachFrameLoadMonitor(frame, url);
         frame.src = url;
       } else if (mode === "fullscreen") {
-        document.getElementById("modalUrlInput").value = url;
-        document.getElementById("fullBrowserModal").style.display = "flex";
-        document.getElementById("fullDappFrame").src = url;
+        const mInput = document.getElementById("modalUrlInput");
+        const modal = document.getElementById("fullBrowserModal");
+        const fullFrame = document.getElementById("fullDappFrame");
+        if (mInput) mInput.value = url;
+        if (modal) modal.style.display = "flex";
+        if (fullFrame) fullFrame.src = url;
       }
     }
-    function reloadFullBrowser() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput").value); if (u) document.getElementById("fullDappFrame").src = u; }
-    function openModalUrlInTab() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput").value); if (u) window.open(u, "_blank", "noopener,noreferrer"); }
-    function closeFullBrowser() { document.getElementById("fullBrowserModal").style.display = "none"; document.getElementById("fullDappFrame").src = "about:blank"; }
+    function reloadFullBrowser() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput")?.value); const f = document.getElementById("fullDappFrame"); if (u && f) f.src = u; }
+    function openModalUrlInTab() { const u = normalizeBrowserUrl(document.getElementById("modalUrlInput")?.value); if (u) window.open(u, "_blank", "noopener,noreferrer"); }
+    function closeFullBrowser() { const m = document.getElementById("fullBrowserModal"); const f = document.getElementById("fullDappFrame"); if (m) m.style.display = "none"; if (f) f.src = "about:blank"; }
 
     function isSameTokenPair(a, b) {
       if (!a || !b || Number(a.chainId) !== Number(b.chainId)) return false;
@@ -1604,29 +1634,39 @@
       return (addrA && addrB) ? addrA === addrB : String(a.id || a.symbol || "").toLowerCase() === String(b.id || b.symbol || "").toLowerCase();
     }
 
+    function getToTokenPool() {
+      const merged = [...WALLET_FROM_TOKENS];
+      const seen = new Set(merged.map(t => `${t.chainId}:${String(t.address || "").toLowerCase()}`));
+      for (const t of dynamicTrendingTokens) {
+        const k = `${t.chainId}:${String(t.address || "").toLowerCase()}`;
+        if (!seen.has(k)) { seen.add(k); merged.push(t); }
+      }
+      return merged;
+    }
+
     function populateToTokenDropdown(preferredId = null) {
       const toSel = document.getElementById("to-token-select");
       if (!toSel) return;
+      const allPool = getToTokenPool();
       const prevId = preferredId || toSel.value || selectedToToken?.id;
-      const candidates = WALLET_FROM_TOKENS.filter(t => !isSameTokenPair(t, selectedFromToken));
-      const pool = candidates.length ? candidates : WALLET_FROM_TOKENS;
+      const candidates = allPool.filter(t => !isSameTokenPair(t, selectedFromToken));
+      const pool = candidates.length ? candidates : allPool;
       toSel.innerHTML = pool.map(t => `<option value="${t.id}" ${t.id === prevId ? "selected" : ""}>${formatTokenOptionLabel(t)}</option>`).join("");
       selectedToToken = candidates.find(t => t.id === toSel.value) || candidates[0] || null;
-      const toBalEl = document.getElementById("to-token-balance");
-      if (toBalEl) toBalEl.textContent = selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000";
+      setElText("to-token-balance", selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000");
     }
 
     function syncToDropdownAndSummary() {
       const toSel = document.getElementById("to-token-select");
       if (!toSel) return;
-      const chosen = WALLET_FROM_TOKENS.find(t => t.id === toSel.value) || null;
+      const allPool = getToTokenPool();
+      const chosen = allPool.find(t => t.id === toSel.value) || null;
       if (chosen && isSameTokenPair(chosen, selectedFromToken)) populateToTokenDropdown(null);
       else if (chosen) selectedToToken = { ...chosen };
-      const toBalEl = document.getElementById("to-token-balance");
-      if (toBalEl) toBalEl.textContent = selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000";
+      setElText("to-token-balance", selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000");
       if (selectedToToken) {
-        document.getElementById("summary-to-label").textContent = `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`;
-        document.getElementById("selected-engine-label").textContent = ROTON_FEE_EXECUTOR_ADDRS[selectedToToken.chainId] ? "FeeExecutor/7-Sim" : "7-Sim/Gate";
+        setElText("summary-to-label", `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`);
+        setElText("selected-engine-label", ROTON_FEE_EXECUTOR_ADDRS[selectedToToken.chainId] ? "FeeExecutor/7-Sim" : "7-Sim/Gate");
       }
       updateTradeInputUsdHints();
     }
@@ -1640,8 +1680,8 @@
       selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0] || null;
       if (!selectedFromToken) return;
       populateToTokenDropdown(selectedToToken?.id);
-      document.getElementById("from-token-balance").textContent = getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals);
-      document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`;
+      setElText("from-token-balance", getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals));
+      setElText("summary-from-label", `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`);
       updateTradeInputUsdHints();
     }
 
@@ -1660,12 +1700,15 @@
     function selectToTokenById(id) {
       const tok = getAllToTokens().find(t => t.id === id);
       if (!tok) return;
-      selectedToToken = tok;
+      selectedToToken = { ...tok };
       if (selectedFromToken && selectedFromToken.chainId !== tok.chainId) {
         const bestFrom = pickBestFromTokenForChain(tok.chainId, false);
-        if (bestFrom) document.getElementById("from-token-select").value = bestFrom.id;
+        const fromSel = document.getElementById("from-token-select");
+        if (bestFrom && fromSel) fromSel.value = bestFrom.id;
       }
       syncFromDropdownAndSummary();
+      populateToTokenDropdown(tok.id);
+      syncToDropdownAndSummary();
       renderTable();
       logMsg(`Selected target token: ${tok.symbol} on ${CHAIN_META[tok.chainId]?.name || tok.chainId}`);
     }
@@ -1719,22 +1762,24 @@
     }
     function setWrapDir(dir) {
       wrapDirection = dir;
-      document.getElementById("wrap-dir-wrap").className = dir === "wrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
-      document.getElementById("wrap-dir-unwrap").className = dir === "unwrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      const wBtn = document.getElementById("wrap-dir-wrap");
+      const uBtn = document.getElementById("wrap-dir-unwrap");
+      if (wBtn) wBtn.className = dir === "wrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
+      if (uBtn) uBtn.className = dir === "unwrap" ? "ui-btn ui-btn-emerald" : "ui-btn ui-btn-secondary";
       renderWrapUi();
     }
     function renderWrapUi() {
       const meta = CHAIN_META[wrapChainId];
       if (!meta?.wrappedAddress) return;
-      document.getElementById("wrap-native-bal").textContent = `Native (${meta.nativeSymbol}): ${formatHumanBalance(nativeBalancesMap.get(wrapChainId) || 0n, 18, 6)}`;
-      document.getElementById("wrap-wrapped-bal").textContent = `Wrapped (${meta.wrappedSymbol}): ${getHeldHuman(wrapChainId, meta.wrappedAddress, 18)}`;
-      document.getElementById("wrap-rh-weth-bal").textContent = `WETH RH: ${getHeldHuman(RH_CHAIN_ID, RH_WETH_ADDR, 18)}`;
+      setElText("wrap-native-bal", `Native (${meta.nativeSymbol}): ${formatHumanBalance(nativeBalancesMap.get(wrapChainId) || 0n, 18, 6)}`);
+      setElText("wrap-wrapped-bal", `Wrapped (${meta.wrappedSymbol}): ${getHeldHuman(wrapChainId, meta.wrappedAddress, 18)}`);
+      setElText("wrap-rh-weth-bal", `WETH RH: ${getHeldHuman(RH_CHAIN_ID, RH_WETH_ADDR, 18)}`);
       const isWrap = wrapDirection === "wrap";
-      document.getElementById("wrap-amount-label").textContent = `${isWrap ? meta.nativeSymbol : meta.wrappedSymbol} Amount`;
-      document.getElementById("btn-wrap-execute").textContent = isWrap ? `Wrap ${meta.nativeSymbol} → ${meta.wrappedSymbol}` : `Unwrap ${meta.wrappedSymbol} → ${meta.nativeSymbol}`;
+      setElText("wrap-amount-label", `${isWrap ? meta.nativeSymbol : meta.wrappedSymbol} Amount`);
+      setElText("btn-wrap-execute", isWrap ? `Wrap ${meta.nativeSymbol} → ${meta.wrappedSymbol}` : `Unwrap ${meta.wrappedSymbol} → ${meta.nativeSymbol}`);
     }
     async function handleWrapClick() {
-      const amtStr = document.getElementById("wrap-amount").value.trim();
+      const amtStr = document.getElementById("wrap-amount")?.value.trim() || "";
       if (!amtStr || Number(amtStr) <= 0) { logMsg("Enter a valid wrap/unwrap amount.", true); return; }
       const meta = CHAIN_META[wrapChainId];
       try {
@@ -1808,8 +1853,7 @@
       isSyncingTrending = true;
       lastDiscoveryError = "";
       if (!silent) { gtDeadSlugs.clear(); gtWorkingSlugByChain.clear(); }
-      const syncBadge = document.getElementById("trending-sync-badge");
-      if (syncBadge) syncBadge.textContent = "Syncing 24h...";
+      setElText("trending-sync-badge", "Syncing 24h...");
       try {
         const added = [];
         const seenAddrs = new Set();
@@ -1925,17 +1969,19 @@
           dynamicTrendingTokens = added;
           lastTrendingSyncAt = Date.now();
           renderTable();
+          populateToTokenDropdown(selectedToToken?.id);
+          syncToDropdownAndSummary();
           syncHoldSlotsWithPriceList();
-          if (syncBadge) syncBadge.textContent = "24h Live";
+          setElText("trending-sync-badge", "24h Live");
           if (!silent) logMsg(`[TRENDING] Synced ${added.length} live pairs across 1, 56, 137, 4663.`);
         } else {
           lastDiscoveryError = "0 live pools returned";
-          if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "0 pools";
+          setElText("trending-sync-badge", dynamicTrendingTokens.length ? "Cached 24h" : "0 pools");
           renderTable();
         }
       } catch (e) {
         lastDiscoveryError = String(e?.message || e || "sync error").slice(0, 80);
-        if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "Sync Err";
+        setElText("trending-sync-badge", dynamicTrendingTokens.length ? "Cached 24h" : "Sync Err");
         renderTable();
         if (!silent) logMsg(`[TRENDING] Sync fallback: ${e.message || e}`, true);
       } finally {
@@ -2045,7 +2091,6 @@
         return { token: fromToken, amountWei: rawAmountInWei, amountHuman: humanAmtStr };
       }
 
-      // Auto-wrap native gas into wrapped token if enabled and helpful
       const autoWrapEnabled = document.getElementById("chk-auto-wrap-funding")?.checked !== false;
       const isWrapped = meta.wrappedAddress && validAddr(fromToken.address) && normAddr(fromToken.address).toLowerCase() === normAddr(meta.wrappedAddress).toLowerCase();
       if (autoWrapEnabled && isWrapped && nativeBal > gasReserve) {
@@ -2069,7 +2114,6 @@
         return { token: fromToken, amountWei: tokenBal, amountHuman: ethers.formatUnits(tokenBal, decIn) };
       }
 
-      // Fallback to native token if ERC-20 balance is 0 and native has gas+value
       if (nativeBal > gasReserve * 2n) {
         const fallbackNativeWei = rawAmountInWei < (nativeBal - gasReserve) ? rawAmountInWei : (nativeBal - gasReserve);
         const nativeTok = { id: `from-${chainId}-native`, symbol: meta.nativeSymbol || "NATIVE", address: NATIVE_SENTINEL, decimals: 18, chainId, isNative: true };
@@ -2135,7 +2179,7 @@
 
     function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
       const meta = CHAIN_META[chainId] || {};
-      const outAddr = normAddr(toToken.address);
+      const outAddr = isOutNative ? (meta.wrappedAddress ? normAddr(meta.wrappedAddress) : NATIVE_SENTINEL) : normAddr(toToken.address);
       const candidates = [];
       if (meta.rotonRouter && validAddr(toToken?.poolAddress) && !isOutNative) {
         candidates.push({ engine: "rotonRouter", isRoton: true, label: "RotonRouter", routerAddress: normAddr(meta.rotonRouter), poolAddress: normAddr(toToken.poolAddress), tokenIn: effectiveTokenIn, tokenOut: outAddr });
@@ -2166,7 +2210,9 @@
         const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
         const gasEst = isInNative
           ? await v2.swapExactETHForTokensSupportingFeeOnTransferTokens.estimateGas(1n, path, sender, deadline, { from: sender, value: rawAmountInWei })
-          : await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender });
+          : isOutNative
+            ? await v2.swapExactTokensForETHSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender })
+            : await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens.estimateGas(rawAmountInWei, 1n, path, sender, deadline, { from: sender });
         return { ok: true, engine: cand.engine, routerAddress: cand.routerAddress, simulatedOutWei: BigInt(amounts.at(-1) || 0n), gasEst: gasEst.toString(), builtTx: { path, deadline, isOutNative, normIn } };
       }
       throw new Error(`Quote unavailable for ${cand.engine}`);
@@ -2182,10 +2228,17 @@
 
     async function runSimulationDryRun() {
       if (!selectedFromToken || !selectedToToken) { logMsg("Select From and To tokens first.", true); return; }
-      const signer = await getSignerForChain(selectedFromToken.chainId);
-      const rawAmt = ethers.parseUnits(document.getElementById("trade-amount")?.value || "0.00016", selectedFromToken.decimals || 18);
-      const simRes = await runSevenRouterSimulation(signer, selectedFromToken.chainId, normAddr(selectedFromToken.address), rawAmt, selectedToToken, selectedFromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase(), selectedToToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase());
-      logMsg(`[SIM chain ${selectedFromToken.chainId}] Winner=${simRes.winner?.cand.label || "NONE"}`);
+      try {
+        const signer = await getSignerForChain(selectedFromToken.chainId);
+        const isInNative = Boolean(selectedFromToken.isNative) || String(selectedFromToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const isOutNative = Boolean(selectedToToken.isNative) || String(selectedToToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const rawAmt = ethers.parseUnits(document.getElementById("trade-amount")?.value || "0.00016", selectedFromToken.decimals || 18);
+        const effIn = isInNative ? normAddr(CHAIN_META[selectedFromToken.chainId]?.wrappedAddress || NATIVE_SENTINEL) : normAddr(selectedFromToken.address);
+        const simRes = await runSevenRouterSimulation(signer, selectedFromToken.chainId, effIn, rawAmt, selectedToToken, isInNative, isOutNative);
+        logMsg(`[SIM chain ${selectedFromToken.chainId}] Winner=${simRes.winner?.cand.label || "NONE"}`);
+      } catch (err) {
+        logMsg(`[SIM ERR] ${err?.shortMessage || err?.message || err}`, true);
+      }
     }
 
     async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut, overridePath = null) {
@@ -2252,7 +2305,6 @@
         const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || String(toToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
         const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
-        // Direct wrap/unwrap shortcut if swapping between native and wrapped on the same chain
         if (meta?.wrappedAddress && validAddr(meta.wrappedAddress)) {
           const wAddr = normAddr(meta.wrappedAddress);
           const isToWrapped = validAddr(toToken.address) && normAddr(toToken.address).toLowerCase() === wAddr.toLowerCase();
@@ -2360,7 +2412,7 @@
       lastStrandedSwap = { fromToken, toToken, humanAmt };
       const banner = document.getElementById("stranded-rescue-banner");
       if (!banner) return;
-      document.getElementById("stranded-rescue-text").textContent = `${humanAmt} ${fromToken.symbol} remains in wallet. Reason: ${reasonMsg}`;
+      setElText("stranded-rescue-text", `${humanAmt} ${fromToken.symbol} remains in wallet. Reason: ${reasonMsg}`);
       const chainSlug = CHAIN_META[fromToken.chainId]?.slug || "bsc";
       const uniEl = document.getElementById("rescue-uniswap-link");
       const kybEl = document.getElementById("rescue-kyber-link");
@@ -2368,7 +2420,7 @@
       if (kybEl) kybEl.href = `https://kyberswap.com/swap/${chainSlug}/${encodeURIComponent(fromToken.address || "")}-to-${encodeURIComponent(toToken.address || "")}`;
       banner.style.display = "block";
     }
-    function clearStrandedRescue() { lastStrandedSwap = null; document.getElementById("stranded-rescue-banner").style.display = "none"; }
+    function clearStrandedRescue() { lastStrandedSwap = null; const b = document.getElementById("stranded-rescue-banner"); if (b) b.style.display = "none"; }
     async function rescueWithV2Router() {
       if (!lastStrandedSwap || busy) return;
       busy = true;
@@ -2637,7 +2689,7 @@
       if (!text) return;
       try { await navigator.clipboard.writeText(text); setStatus("Copied log to clipboard."); } catch (_) {}
     }
-    function clearConsoleLog() { document.getElementById("console-log").innerHTML = "<div>[SYSTEM] Log cleared.</div>"; }
+    function clearConsoleLog() { const box = document.getElementById("console-log"); if (box) box.innerHTML = "<div>[SYSTEM] Log cleared.</div>"; }
 
     const STORAGE_TX_SUBMISSIONS = "roton_tx_submissions_v1";
     let lastSubmittedTxHash = "";
@@ -2647,7 +2699,7 @@
       lastSubmittedTxHash = txHash.trim();
       lastSubmittedChainId = Number(chainId || 56);
       try {
-        const list = JSON.parse(localStorage.getItem(STORAGE_TX_SUBMISSIONS) || "[]");
+        const list = safeParseJson(localStorage.getItem(STORAGE_TX_SUBMISSIONS) || "[]", []);
         list.unshift({ hash: lastSubmittedTxHash, chainId: lastSubmittedChainId, note, ts: Date.now() });
         localStorage.setItem(STORAGE_TX_SUBMISSIONS, JSON.stringify(list.slice(0, 200)));
       } catch (_) {}
@@ -2660,14 +2712,14 @@
     }
     function resetPnl() { Object.assign(pnlState, { swaps: 0, sellBacks: 0, lastDelta: 0, totalDelta: 0, lastNote: "Reset", roundTripsCompleted: 0, lastRoundTripSummary: "No round-trip yet", openBuyPosition: null }); renderPnl(); }
 
-    function toggleGeminiPanel() { const p = document.getElementById("gemini-ai-panel"); p.style.display = p.style.display === "none" ? "block" : "none"; }
-    function saveGeminiKey() { const v = document.getElementById("gemini-api-key").value.trim(); if (v) localStorage.setItem(STORAGE_GEMINI_KEY, v); }
-    function clearGeminiChat() { document.getElementById("gemini-chat-history").innerHTML = `<div class="gemini-msg-ai">Chat cleared.</div>`; }
-    function appendGeminiMessage(text, isUser = false) { const box = document.getElementById("gemini-chat-history"); const d = document.createElement("div"); d.className = isUser ? "gemini-msg-user" : "gemini-msg-ai"; d.textContent = text; box.appendChild(d); box.scrollTop = box.scrollHeight; return d; }
-    async function askGeminiPreset(t) { document.getElementById("gemini-prompt-input").value = t; await sendGeminiQuery(t); }
-    async function handleGeminiSubmit(e) { e.preventDefault(); const inp = document.getElementById("gemini-prompt-input"); const q = inp.value.trim(); if (!q) return; inp.value = ""; await sendGeminiQuery(q); }
+    function toggleGeminiPanel() { const p = document.getElementById("gemini-ai-panel"); if (p) p.style.display = p.style.display === "none" ? "block" : "none"; }
+    function saveGeminiKey() { const v = document.getElementById("gemini-api-key")?.value.trim() || ""; v ? localStorage.setItem(STORAGE_GEMINI_KEY, v) : localStorage.removeItem(STORAGE_GEMINI_KEY); }
+    function clearGeminiChat() { const box = document.getElementById("gemini-chat-history"); if (box) box.innerHTML = `<div class="gemini-msg-ai">Chat cleared.</div>`; }
+    function appendGeminiMessage(text, isUser = false) { const box = document.getElementById("gemini-chat-history"); if (!box) return null; const d = document.createElement("div"); d.className = isUser ? "gemini-msg-user" : "gemini-msg-ai"; d.textContent = text; box.appendChild(d); box.scrollTop = box.scrollHeight; return d; }
+    async function askGeminiPreset(t) { const inp = document.getElementById("gemini-prompt-input"); if (inp) inp.value = t; await sendGeminiQuery(t); }
+    async function handleGeminiSubmit(e) { e.preventDefault(); const inp = document.getElementById("gemini-prompt-input"); const q = inp?.value.trim() || ""; if (!q) return; if (inp) inp.value = ""; await sendGeminiQuery(q); }
     async function sendGeminiQuery(userPrompt) {
-      const apiKey = document.getElementById("gemini-api-key").value.trim() || localStorage.getItem(STORAGE_GEMINI_KEY) || "";
+      const apiKey = document.getElementById("gemini-api-key")?.value.trim() || localStorage.getItem(STORAGE_GEMINI_KEY) || "";
       if (!apiKey) { appendGeminiMessage("Paste your Gemini API Key first.", false); return; }
       appendGeminiMessage(userPrompt, true);
       const replyDiv = appendGeminiMessage("Analyzing...", false);
@@ -2677,11 +2729,30 @@
           body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: userPrompt }] }] })
         }, 12000);
         const data = await res.json();
-        replyDiv.textContent = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "No response.";
-      } catch (err) { replyDiv.textContent = `Gemini API Error: ${err.message || err}`; }
+        if (replyDiv) replyDiv.textContent = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join("") || "No response.";
+      } catch (err) { if (replyDiv) replyDiv.textContent = `Gemini API Error: ${err.message || err}`; }
     }
 
+    window.addGeckoTokenToWalletMerged = async function(btnEl) {
+      try {
+        const chainId = Number(btnEl.dataset.chain);
+        const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
+        const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
+        const decimals = Number(btnEl.dataset.dec || 18);
+        if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return;
+        saveCustomToken(chainId, { symbol, address: normAddr(address), decimals });
+        btnEl.textContent = "Tracked ✓";
+        buildDynamicFromTokens();
+        syncFromDropdownAndSummary();
+        refreshAllBalances().catch(() => {});
+      } catch (err) {
+        logMsg(`[TRACK-TOKEN ERR] ${err?.message || err}`, true);
+      }
+    };
+
     async function initApp() {
+      if (__rotonInitStarted) return;
+      __rotonInitStarted = true;
       try {
         if (typeof ethers === "undefined") { setStatus("Error: ethers.js failed to load."); return; }
         loadCustomChainsIntoRuntime();
@@ -2691,19 +2762,24 @@
           wallets.push({ label: "Main Wallet", baseWallet: w, secret: w.mnemonic ? w.mnemonic.phrase : w.privateKey });
           saveWalletsToStorage();
         }
-        provider = new ethers.JsonRpcProvider(NETWORKS[activeNetIndex].rpc, NETWORKS[activeNetIndex].chainId, { staticNetwork: true });
+        const startNet = NETWORKS[activeNetIndex] || NETWORKS[0];
+        provider = new ethers.JsonRpcProvider(startNet.rpc, startNet.chainId, { staticNetwork: true });
         buildDynamicFromTokens();
         renderUI({ skipBalances: true });
         renderPnl();
         updateSlotBadge();
         const savedGemKey = localStorage.getItem(STORAGE_GEMINI_KEY) || "";
-        if (savedGemKey && document.getElementById("gemini-api-key")) document.getElementById("gemini-api-key").value = savedGemKey;
+        const gemEl = document.getElementById("gemini-api-key");
+        if (savedGemKey && gemEl) gemEl.value = savedGemKey;
         const savedKs = localStorage.getItem(STORAGE_KS_KEY) || "";
-        if (savedKs && document.getElementById("ks-api-key")) document.getElementById("ks-api-key").value = savedKs;
+        const ksEl = document.getElementById("ks-api-key");
+        if (savedKs && ksEl) ksEl.value = savedKs;
         const savedMm = localStorage.getItem(STORAGE_MM_KEY) || "";
-        if (savedMm && document.getElementById("mm-api-key")) document.getElementById("mm-api-key").value = savedMm;
+        const mmEl = document.getElementById("mm-api-key");
+        if (savedMm && mmEl) mmEl.value = savedMm;
         const savedBungee = localStorage.getItem(STORAGE_BUNGEE_KEY) || "";
-        if (savedBungee && document.getElementById("bungee-api-key")) document.getElementById("bungee-api-key").value = savedBungee;
+        const bungeeEl = document.getElementById("bungee-api-key");
+        if (savedBungee && bungeeEl) bungeeEl.value = savedBungee;
         setExecMode("manual");
         syncFromDropdownAndSummary();
         renderWrapUi();
@@ -2713,27 +2789,17 @@
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
-      } catch (err) { setStatus("Init notice: " + (err.message || err)); }
+      } catch (err) {
+        const msg = err?.message || String(err);
+        setStatus("Init notice: " + msg);
+        logMsg("[INIT-STACK] " + (err?.stack || msg), true);
+      }
     }
 
     window.addEventListener("DOMContentLoaded", async () => {
-      try { await window.__ethersReady; } catch (_) {}
+      try { await window.__ethersReady; } catch (e) { logMsg("[ETHERS-LOAD] " + (e?.message || e), true); }
       await initApp();
     });
-  </script>
-  <script>
-    window.addGeckoTokenToWalletMerged = async function(btnEl) {
-      const chainId = Number(btnEl.dataset.chain);
-      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
-      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
-      const decimals = Number(btnEl.dataset.dec || 18);
-      if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return;
-      saveCustomToken(chainId, { symbol, address, decimals });
-      btnEl.textContent = "Tracked ✓";
-      buildDynamicFromTokens();
-      syncFromDropdownAndSummary();
-      refreshAllBalances().catch(() => {});
-    };
   </script>
 </body>
 </html>
