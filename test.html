@@ -2131,10 +2131,20 @@
       if (isInNative) {
         const swapData = iface.encodeFunctionData("swapExactETHForTokensSupportingFeeOnTransferTokens", [1n, [wAddr, normAddr(toToken.address)], executorAddr, deadline]);
         const tx = await executor.executeNativeSwap(routerAddr, normAddr(toToken.address), 1n, swapData, { value: rawAmountInWei });
-        logMsg(`[FEE-EXECUTOR] executeNativeSwap tx: ${tx.hash}`); recordTxHash(chainId, tx.hash, "FeeExecutor native swap");
-        const receipt = await tx.wait();
-        if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor native swap reverted: ${tx.hash}`);
-        return { receipt, usedEngine: "RotonFeeExecutor+PancakeV2" };
+        recordTxHash(chainId, tx.hash, "FeeExecutor native swap");
+        logMsg(`[SENT] ${fromToken.symbol} -> ${toToken.symbol} via FeeExecutor (${tx.hash.slice(0, 10)}...) — verifying balance...`);
+        const ownerAddr = await signer.getAddress();
+        const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+        const balBeforeV2 = await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2);
+        const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, false, balBeforeV2);
+        if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+        const deltaHuman = ethers.formatUnits(ver.deltaWei, decOutV2);
+        if (ver.outcome === "SUCCESS") {
+          logMsg(`[SUCCESS] Swap confirmed: +${Number(deltaHuman).toFixed(6)} ${toToken.symbol} (${tx.hash.slice(0, 10)}...)`);
+        } else {
+          logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
+        }
+        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+PancakeV2", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
       }
 
       await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
@@ -2145,10 +2155,22 @@
         ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline])
         : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [netIn, 1n, path, executorAddr, deadline]);
       const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, 1n, swapData);
-      logMsg(`[FEE-EXECUTOR] executeTokenSwap tx: ${tx.hash}`); recordTxHash(chainId, tx.hash, "FeeExecutor token swap");
-      const receipt = await tx.wait();
-      if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor token swap reverted: ${tx.hash}`);
-      return { receipt, usedEngine: "RotonFeeExecutor+PancakeV2" };
+      recordTxHash(chainId, tx.hash, "FeeExecutor token swap");
+      logMsg(`[SENT] ${fromToken.symbol} -> ${toToken.symbol} via FeeExecutor (${tx.hash.slice(0, 10)}...) — verifying balance...`);
+      const ownerAddr = await signer.getAddress();
+      const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+      const balBeforeV2 = !isOutNative
+        ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2)
+        : BigInt(await signer.provider.getBalance(ownerAddr));
+      const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
+      if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+      const deltaHuman = ethers.formatUnits(ver.deltaWei, decOutV2);
+      if (ver.outcome === "SUCCESS") {
+        logMsg(`[SUCCESS] Swap confirmed: +${Number(deltaHuman).toFixed(6)} ${toToken.symbol} (${tx.hash.slice(0, 10)}...)`);
+      } else {
+        logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
+      }
+      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+PancakeV2", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
     }
 
     function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
@@ -2502,11 +2524,22 @@
           builtTx.data,
           { value: rawAmountInWei }
         );
-        logMsg(`[FEE-EXECUTOR] executeNativeSwap (Kyber) tx: ${tx.hash}`);
         recordTxHash(chainId, tx.hash, "FeeExecutor+Kyber native swap");
-        const receipt = await tx.wait();
-        if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor+Kyber native swap reverted: ${tx.hash}`);
-        return { receipt, usedEngine: "RotonFeeExecutor+KyberSwap" };
+        logMsg(`[SENT] ${fromToken.symbol} -> ${toToken.symbol} via FeeExecutor+Kyber (${tx.hash.slice(0, 10)}...) — verifying balance...`);
+        const ownerAddr = await signer.getAddress();
+        const decOutK = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+        const balBeforeK = !isOutNative
+          ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutK)
+          : BigInt(await signer.provider.getBalance(ownerAddr));
+        const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutK, isOutNative, balBeforeK);
+        if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+        const deltaHuman = ethers.formatUnits(ver.deltaWei, decOutK);
+        if (ver.outcome === "SUCCESS") {
+          logMsg(`[SUCCESS] Swap confirmed: +${Number(deltaHuman).toFixed(6)} ${toToken.symbol} (${tx.hash.slice(0, 10)}...)`);
+        } else {
+          logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
+        }
+        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+KyberSwap", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
       }
 
       await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
@@ -2518,11 +2551,22 @@
         1n,
         builtTx.data
       );
-      logMsg(`[FEE-EXECUTOR] executeTokenSwap (Kyber) tx: ${tx.hash}`);
       recordTxHash(chainId, tx.hash, "FeeExecutor+KyberSwap");
-      const receipt = await tx.wait();
-      if (!receipt || receipt.status === 0) throw new Error(`FeeExecutor+KyberSwap reverted: ${tx.hash}`);
-      return { receipt, usedEngine: "RotonFeeExecutor+KyberSwap" };
+      logMsg(`[SENT] ${fromToken.symbol} -> ${toToken.symbol} via FeeExecutor+Kyber (${tx.hash.slice(0, 10)}...) — verifying balance...`);
+      const ownerAddr = await signer.getAddress();
+      const decOutK = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+      const balBeforeK = !isOutNative
+        ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutK)
+        : BigInt(await signer.provider.getBalance(ownerAddr));
+      const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutK, isOutNative, balBeforeK);
+      if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+      const deltaHuman = ethers.formatUnits(ver.deltaWei, decOutK);
+      if (ver.outcome === "SUCCESS") {
+        logMsg(`[SUCCESS] Swap confirmed: +${Number(deltaHuman).toFixed(6)} ${toToken.symbol} (${tx.hash.slice(0, 10)}...)`);
+      } else {
+        logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
+      }
+      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+KyberSwap", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
     }
 
     async function safeBalanceOfWei(pub, chainId, tokenAddr, owner, fallbackDec = 18) {
@@ -2543,6 +2587,65 @@
         if (cached?.raw !== undefined) return BigInt(cached.raw);
         throw new Error(`ERC20 balanceOf decode failed for ${addr.slice(0, 8)} on chain ${chainId}: ${err?.shortMessage || err?.message || err}`);
       }
+    }
+
+
+    async function confirmTxByReceiptOrBalance(pub, chainId, txHash, toToken, owner, decOut, isOutNative, balBefore, timeoutMs = 45000) {
+      const start = Date.now();
+      let receipt = null;
+      let receiptError = null;
+
+      const meta = CHAIN_META[chainId] || {};
+      const primaryUrl = pub?._getConnection?.()?.url;
+      const rpcs = [...new Set([primaryUrl, ...(meta.rpcs || [])].filter(Boolean))];
+
+      while (Date.now() - start < timeoutMs) {
+        for (const rpcUrl of rpcs) {
+          try {
+            const p = (rpcUrl === primaryUrl) ? pub : new ethers.JsonRpcProvider(rpcUrl, chainId, { staticNetwork: true });
+            const rec = await p.getTransactionReceipt(txHash);
+            if (rec) {
+              receipt = rec;
+              break;
+            }
+          } catch (e) {
+            receiptError = e;
+          }
+        }
+        if (receipt) break;
+        await new Promise((r) => setTimeout(r, 2500));
+      }
+
+      let balAfter = balBefore;
+      let balanceChecked = false;
+      for (const rpcUrl of rpcs) {
+        try {
+          const p = (rpcUrl === primaryUrl) ? pub : new ethers.JsonRpcProvider(rpcUrl, chainId, { staticNetwork: true });
+          balAfter = !isOutNative
+            ? await safeBalanceOfWei(p, chainId, toToken.address, owner, decOut)
+            : BigInt(await p.getBalance(owner));
+          balanceChecked = true;
+          break;
+        } catch (_) {}
+      }
+
+      const deltaWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
+      const receiptStatus = receipt ? Number(receipt.status) : null;
+
+      if (receiptStatus === 0 && deltaWei === 0n) {
+        return { outcome: "FAILED", reason: "Transaction reverted on-chain", receipt, balAfter, deltaWei, balanceChecked };
+      }
+      if (receiptStatus === 1 || deltaWei > 0n) {
+        return { outcome: "SUCCESS", reason: receiptStatus === 1 ? "Confirmed on-chain" : "Balance increased", receipt, balAfter, deltaWei, balanceChecked };
+      }
+      return {
+        outcome: "PENDING_VERIFY",
+        reason: receiptError ? "Receipt RPC unavailable (403/timeout); check explorer" : "Still confirming on-chain",
+        receipt,
+        balAfter,
+        deltaWei,
+        balanceChecked
+      };
     }
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
@@ -2638,23 +2741,38 @@
             } else {
               if (!simIsInNative) await ensureErc20Approval(signer, effectiveIn, winner.sim.builtTx.to, rawAmountInWei, effectiveFromToken.symbol);
               const tx = await signer.sendTransaction(winner.sim.builtTx);
-              logMsg(`[TX-SENT] ${winner.cand.label} tx: ${tx.hash}`);
               recordTxHash(chainId, tx.hash, `${effectiveFromToken.symbol}->${toToken.symbol} (${winner.cand.label})`);
-              const receipt = await tx.wait();
-              if (!receipt || receipt.status === 0) throw new Error(`${winner.cand.label} tx reverted: ${tx.hash}`);
-              execRes = { receipt, usedEngine: winner.cand.label };
+              logMsg(`[SENT] ${effectiveFromToken.symbol} -> ${toToken.symbol} via ${winner.cand.label} (${tx.hash.slice(0, 10)}...) — verifying balance...`);
+              const ver = await confirmTxByReceiptOrBalance(pub, chainId, tx.hash, toToken, owner, decOut, isOutNative, balBefore);
+              if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+              const deltaHuman = ethers.formatUnits(ver.deltaWei, decOut);
+              if (ver.outcome === "SUCCESS") {
+                logMsg(`[SUCCESS] Swap confirmed: +${Number(deltaHuman).toFixed(6)} ${toToken.symbol} (${tx.hash.slice(0, 10)}...)`);
+              } else {
+                logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
+              }
+              execRes = { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: winner.cand.label, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
             }
           } else {
             execRes = await executeUniswapV2Fallback(signer, chainId, effectiveFromToken.address, toToken.address, rawAmountInWei, effectiveFromToken.symbol, toToken.symbol);
           }
         }
 
-        const balAfter = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
-        const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : 0n;
+        let balAfter = balBefore;
+        try {
+          balAfter = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
+        } catch (_) {
+          if (execRes?.receivedWei !== undefined) balAfter = balBefore + BigInt(execRes.receivedWei);
+        }
+        const receivedWei = balAfter > balBefore ? (balAfter - balBefore) : (execRes?.receivedWei ? BigInt(execRes.receivedWei) : 0n);
         const receivedHuman = ethers.formatUnits(receivedWei, decOut);
-        const unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
+        let unitPriceUsd = 0;
+        let outUsdVal = 0;
+        try {
+          unitPriceUsd = await fetchLiveTokenPriceUsd(chainId, fromToken.address, fromToken.symbol);
+          outUsdVal = Number(receivedHuman || 0) * (await fetchLiveTokenPriceUsd(chainId, toToken.address, toToken.symbol) || 0);
+        } catch (_) {}
         const usdEst = Number(cleanAmt) * unitPriceUsd;
-        const outUsdVal = Number(receivedHuman || 0) * (await fetchLiveTokenPriceUsd(chainId, toToken.address, toToken.symbol) || 0);
         const swapDeltaUsd = (usdEst > 0 && outUsdVal > 0) ? (outUsdVal - usdEst) : 0;
 
         pnlState.swaps += 1;
@@ -2663,7 +2781,7 @@
         pnlState.lastNote = `${cleanAmt} ${fromToken.symbol} → ${Number(receivedHuman).toFixed(6)} ${toToken.symbol} (${execRes.usedEngine})`;
         pnlState.openBuyPosition = { chainId, baseSymbol: fromToken.symbol, targetSymbol: toToken.symbol, entryBaseAmt: Number(cleanAmt), entryUsd: usdEst, entryTargetAmt: Number(receivedHuman) };
         renderPnl();
-        await refreshAllBalances();
+        refreshAllBalances().catch(() => {});
         if (execRes?.receipt?.hash) recordTxHash(chainId, execRes.receipt.hash, `${fromToken.symbol}->${toToken.symbol} (${execRes.usedEngine})`);
         return { receipt: execRes.receipt, usedEngine: execRes.usedEngine, receivedWei, receivedHuman, decOut, usdEst };
       });
