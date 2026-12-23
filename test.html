@@ -1710,11 +1710,21 @@
       return val > 0 ? `<span class="pct-pos">+${val.toFixed(2)}%</span>` : (val < 0 ? `<span class="pct-neg">${val.toFixed(2)}%</span>` : `<span class="pct-flat">0.00%</span>`);
     }
 
+    let isSyncingTrending = false;
+    let lastDiscoveryError = "";
+
     function renderTable() {
       const tbody = document.getElementById("token-table-body");
       if (!tbody) return;
       const list = getAllToTokens().filter(t => (activeCategory === "all" || t.category === activeCategory) && (activeChainFilter === "all" || Number(t.chainId) === Number(activeChainFilter)));
-      if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">Discovering live pools...</td></tr>`; return; }
+      if (!list.length) {
+        const allTokens = getAllToTokens();
+        const statusText = isSyncingTrending
+          ? "Discovering live pools (DexScreener + GeckoTerminal)..."
+          : `No pools match current filter (${allTokens.length} cached)${lastDiscoveryError ? " · " + lastDiscoveryError : ""}`;
+        tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">${statusText}</td></tr>`;
+        return;
+      }
       tbody.innerHTML = list.map(t => {
         const isSel = selectedToToken && selectedToToken.id === t.id;
         const dsSlug = CHAIN_META[t.chainId]?.slug || "bsc";
@@ -1941,9 +1951,13 @@
     }
 
     async function syncLiveTrendingTokens(silent = false) {
+      if (isSyncingTrending) return;
+      isSyncingTrending = true;
+      lastDiscoveryError = "";
       if (!silent) { gtDeadSlugs.clear(); gtWorkingSlugByChain.clear(); }
       const syncBadge = document.getElementById("trending-sync-badge");
       if (syncBadge) syncBadge.textContent = "Syncing 24h...";
+      try {
       const added = [];
       const seenAddrs = new Set();
 
@@ -2047,19 +2061,23 @@
         }
       } catch (_) {}
 
-      if (added.length) {
-        dynamicTrendingTokens = added;
-        lastTrendingSyncAt = Date.now();
-      }
-      buildDynamicFromTokens();
-      syncFromDropdownAndSummary();
-      renderTable();
-      syncHoldSlotsWithPriceList();
-
-      const counts = added.reduce((acc, t) => { acc[t.chainId] = (acc[t.chainId] || 0) + 1; return acc; }, {});
-      if (syncBadge) syncBadge.textContent = `24h Live · ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
-      if (!silent) {
-        logMsg(`Synced ${added.length} live pools (BSC:${counts[56] || 0}, Poly:${counts[137] || 0}, RH:${counts[4663] || 0}, ETH:${counts[1] || 0}).`);
+              if (added.length) {
+          dynamicTrendingTokens = added;
+          renderTable();
+          if (syncBadge) syncBadge.textContent = "24h Live";
+          if (!silent) logMsg(`[TRENDING] Synced ${added.length} live 24h momentum pairs (DexScreener + GeckoTerminal).`);
+        } else {
+          lastDiscoveryError = "0 live pools returned";
+          if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "0 pools";
+          renderTable();
+        }
+      } catch (e) {
+        lastDiscoveryError = String(e?.message || e || "sync error").slice(0, 80);
+        if (syncBadge) syncBadge.textContent = dynamicTrendingTokens.length ? "Cached 24h" : "Sync Err";
+        renderTable();
+        if (!silent) logMsg(`[TRENDING] Sync fallback: ${e.message || e}`, true);
+      } finally {
+        isSyncingTrending = false;
       }
     }
 
