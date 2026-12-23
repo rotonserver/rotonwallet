@@ -128,7 +128,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Multi-Chain BSC-Swap Parity (1, 56, 137, 4663)</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5 Merged (1A-1D) Merged</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           FeeExecutor (BSC 56 + Multi-Chain Gate) · 7-Router Parallel Sim · Hold Stop-Timer · Multi-Timer Tx Chain · Live Pool Discovery
         </p>
@@ -428,7 +428,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
           <div class="space-y-2">
             <div>
               <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
@@ -442,28 +442,34 @@
             </div>
           </div>
           <div>
-            <label for="usd-input-1a" class="text-xs text-slate-400">1A · BSC ($ USD)</label>
-            <input id="usd-input-1a" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1a')" />
+            <label for="usd-input-bsc" class="text-xs text-slate-400">1A/1B BSC ($ USD)</label>
+            <input id="usd-input-bsc" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB')" />
             <input id="trade-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1a" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+            <div id="usd-est-bsc" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 <span id="amount-from-symbol">WBNB</span></div>
           </div>
           <div>
-            <label for="usd-input-1b" class="text-xs text-slate-400">1B · Polygon ($ USD)</label>
-            <input id="usd-input-1b" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1b')" />
+            <label for="usd-input-poly" class="text-xs text-slate-400">2A Poly ($ USD)</label>
+            <input id="usd-input-poly" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC')" />
             <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1b" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+            <div id="usd-est-poly" class="text-[11px] font-mono text-emerald-400">≈ 0.10 USDC</div>
           </div>
           <div>
-            <label for="usd-input-1c" class="text-xs text-slate-400">1C · Robinhood ($ USD)</label>
-            <input id="usd-input-1c" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1c')" />
+            <label for="usd-input-rh" class="text-xs text-slate-400">2B RH ($ USD)</label>
+            <input id="usd-input-rh" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH')" />
             <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1c" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+            <div id="usd-est-rh" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 WETH</div>
           </div>
           <div>
-            <label for="usd-input-1d" class="text-xs text-slate-400">1D · Ethereum ($ USD)</label>
-            <input id="usd-input-1d" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1d')" />
+            <label for="usd-input-eth-stock" class="text-xs text-slate-400">2C BSC Stock ($ USD)</label>
+            <input id="usd-input-eth-stock" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB')" />
+            <input id="eth-weth-amount" type="text" value="0.00004" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-eth" class="text-[11px] font-mono text-emerald-400">≈ 0.00004 WBNB</div>
+          </div>
+          <div>
+            <label for="usd-input-eth-main" class="text-xs text-slate-400">2D ETH ($ USD)</label>
+            <input id="usd-input-eth-main" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH')" />
             <input id="eth-main-amount" type="text" value="0.00003" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1d" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+            <div id="usd-est-eth-main" class="text-[11px] font-mono text-emerald-400">≈ 0.00003 WETH</div>
           </div>
           <div>
             <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
@@ -506,10 +512,10 @@
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
           <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages select only positive 24h tokens (&gt; 0%) with sufficient balance and halt on failures.</div>
           <div class="btn-row">
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABsc)">1A · BSC (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BPolygon)">1B · Polygon (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1CRobinhood)">1C · Robinhood (+24h)</button>
-            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1DEthereum)">1D · Ethereum (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABscBase)">1A · BSC (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2APolygonForex)">1B · Polygon (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2BRobinhoodLoop)">1C · Robinhood (+24h)</button>
+            <button type="button" class="ui-btn" onclick="runGuardedStage(runStage2DEthereum)">1D · Ethereum (+24h)</button>
             <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1D)</button>
           </div>
         </div>
@@ -659,7 +665,10 @@
     const STORAGE_PRICE_HISTORY = "roton_token_price_history_v1";
 
     const ROTON_FEE_EXECUTOR_ADDRS = {
-      56: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719"
+      56: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719",
+      137: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
+      4663: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
+      1: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F"
     };
     const ROTON_FEE_BPS = 15;
 
@@ -672,11 +681,31 @@
     ];
 
     const FEE_CONTRACT_CONFIG = {
-      56: { address: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719", collectPreSwapErc20: false }
+      1: { address: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F", collectPreSwapErc20: false },
+      56: { address: "0x466b388CEb19d56D7b7bDf3077A00bd47C6D1719", collectPreSwapErc20: false },
+      137: { address: "0xAfBc2C052033A81A09e9177F35F597840C9949AA", collectPreSwapErc20: false },
+      4663: { address: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b", collectPreSwapErc20: false }
     };
     window.__rotonFeeConfig = FEE_CONTRACT_CONFIG;
 
     const CHAIN_META = {
+      1: {
+        name: "Ethereum", slug: "ethereum", nativeSymbol: "ETH",
+        rpcs: ["https://ethereum-rpc.publicnode.com"],
+        explorer: "https://etherscan.io/address/",
+        rotonRouter: "0x81C7D0628521Af4027e515bF778492990c522808", v2Router: "0x7a250d5630B4cF539739dF2C5dAcb4c659F2488D",
+        wrappedSymbol: "WETH", wrappedAddress: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        usdtAddress: "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        usdcAddress: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        rrtrAddress: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA",
+        feeContract: "0x8ca9caAc28Ac45d4B6dd067dDF51be6a33A6100F",
+        tokens: [
+          { symbol: "WETH", address: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2", decimals: 18 },
+          { symbol: "USDC", address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", decimals: 6 },
+          { symbol: "USDT", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6 },
+          { symbol: "RRTR", address: "0xEeFC42e79843Ca3024A73A86CBBeaA0F274919bA", decimals: 18 }
+        ]
+      },
       56: {
         name: "BSC", slug: "bsc", nativeSymbol: "BNB",
         rpcs: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.binance.org/"],
@@ -694,11 +723,48 @@
           { symbol: "USDC", address: "0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d", decimals: 18 },
           { symbol: "RRTR", address: "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30", decimals: 18 }
         ]
+      },
+      137: {
+        name: "Polygon", slug: "polygon", nativeSymbol: "POL",
+        rpcs: ["https://polygon-bor-rpc.publicnode.com"],
+        explorer: "https://polygonscan.com/address/",
+        rotonRouter: "0xa0365E4360e4Fc0Cf08597fAf5d72A384DdEf26e",
+        v2Router: "0xa5E0829CaCEd8fFDD4De3c43696c57F7D7A678ff",
+        wrappedSymbol: "WPOL", wrappedAddress: "0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+        usdtAddress: null,
+        usdcAddress: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+        rrtrAddress: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2",
+        feeContract: "0xAfBc2C052033A81A09e9177F35F597840C9949AA",
+        tokens: [
+          { symbol: "USDC", address: "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359", decimals: 6 },
+          { symbol: "USDC.e", address: "0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174", decimals: 6 },
+          { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 },
+          { symbol: "WETH", address: "0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619", decimals: 18 },
+          { symbol: "WPOL", address: "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270", decimals: 18 },
+          { symbol: "RRTR", address: "0x41f00afb06cce7A7F5916f4BCe88AFe3F32A22C2", decimals: 18 }
+        ]
+      },
+      4663: {
+        name: "Robinhood", slug: "robinhood", nativeSymbol: "ETH",
+        rpcs: ["https://rpc.mainnet.chain.robinhood.com", "https://rpc.solidrpc.io/public/evm/4663"],
+        explorer: "https://robinhoodchain.blockscout.com/address/",
+        rotonRouter: RH_ROUTER_ADDR, v2Router: RH_ROUTER_ADDR,
+        wrappedSymbol: "WETH", wrappedAddress: RH_WETH_ADDR,
+        usdtAddress: null, usdcAddress: null,
+        rrtrAddress: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336",
+        feeContract: "0x79E53b5Af8Ea5310CD7fA2Cf31f7d52F3164061b",
+        tokens: [
+          { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 },
+          { symbol: "RRTR", address: "0xB3a7423211DAb2C04acB6ea6a5d12f3D93cc9336", decimals: 18 }
+        ]
       }
     };
 
     const NETWORKS = [
-      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens }
+      { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens },
+      { name: "Polygon Mainnet", chainId: 137, symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/address/", tokens: CHAIN_META[137].tokens },
+      { name: "Robinhood Chain Mainnet", chainId: RH_CHAIN_ID, symbol: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "https://robinhoodchain.blockscout.com/address/", tokens: CHAIN_META[4663].tokens },
+      { name: "Ethereum Mainnet", chainId: 1, symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/address/", tokens: CHAIN_META[1].tokens }
     ];
 
     const RH_EXIT_TOKEN = { id: "rh-exit-weth", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, chainId: RH_CHAIN_ID };
@@ -1254,36 +1320,32 @@
     }
 
     async function refreshLiveBaseUsdPrices() {
-      const price = await fetchLiveTokenPriceUsd(56, CHAIN_META[56].wrappedAddress, "BNB");
-      if (price > 0) { usdPriceMap.BNB = price; usdPriceMap.WBNB = price; }
+      await Promise.allSettled([
+        { chainId: 56, addr: CHAIN_META[56].wrappedAddress, syms: ["BNB", "WBNB"] },
+        { chainId: 1, addr: CHAIN_META[1].wrappedAddress, syms: ["ETH", "WETH", "WETH Robinhood", "ETH Robinhood"] },
+        { chainId: 137, addr: CHAIN_META[137].wrappedAddress, syms: ["POL", "WPOL"] }
+      ].map(async (p) => {
+        const price = await fetchLiveTokenPriceUsd(p.chainId, p.addr, p.syms[0]);
+        if (price > 0) p.syms.forEach(s => { usdPriceMap[s] = price; });
+      }));
       updateTradeInputUsdHints();
     }
 
-    const STAGE_INPUT_CONFIGS = [
-      { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } }
-    ];
-
-    function syncStageUsdInputs(stageKey) {
-      const cfg = STAGE_INPUT_CONFIGS.find(c => c.stage === stageKey);
-      if (!cfg) return;
-      applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym);
-    }
-
     function updateTradeInputUsdHints() {
+      const amtBsc = parseFloat(document.getElementById("trade-amount")?.value || "0") || 0;
+      const fromPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap.WBNB || 600;
       const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      for (const cfg of STAGE_INPUT_CONFIGS) {
-        const amt = parseFloat(document.getElementById(cfg.tokId)?.value || "0") || 0;
-        const tok = cfg.getToken();
-        const price = getTokenUsdPrice(tok) || usdPriceMap[cfg.fallbackSym] || 0;
-        const usdEl = document.getElementById(cfg.usdId);
-        const usdVal = (usdEl && document.activeElement !== usdEl && price > 0)
-          ? amt * price
-          : (parseFloat(usdEl?.value || "0") || amt * price);
-        setTxt(cfg.estId, `≈ $${usdVal.toFixed(4)} (${amt} ${tok?.symbol || cfg.fallbackSym})`);
-      }
-      const activeCfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === selectedFromToken?.chainId) || STAGE_INPUT_CONFIGS[0];
-      const activeAmt = parseFloat(document.getElementById(activeCfg.tokId)?.value || "0") || 0;
-      const unitPrice = getTokenUsdPrice(selectedFromToken) || usdPriceMap[activeCfg.fallbackSym] || 0;
+      setTxt("usd-est-bsc", `≈ $${(amtBsc * fromPrice).toFixed(4)}`);
+      setTxt("usd-est-poly", `≈ $${((parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0) * (usdPriceMap.USDC || 1)).toFixed(4)}`);
+      setTxt("usd-est-rh", `≈ $${((parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0) * (usdPriceMap.WETH || 2000)).toFixed(4)}`);
+      setTxt("usd-est-eth", `≈ $${((parseFloat(document.getElementById("eth-weth-amount")?.value || "0") || 0) * (usdPriceMap.WBNB || 600)).toFixed(4)}`);
+      setTxt("usd-est-eth-main", `≈ $${((parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0) * (usdPriceMap.WETH || 2000)).toFixed(4)}`);
+      const activeAmt = selectedFromToken?.chainId === 137 && selectedFromToken?.symbol === "USDC"
+        ? (parseFloat(document.getElementById("poly-usdc-amount")?.value || "0") || 0)
+        : (selectedFromToken?.chainId === RH_CHAIN_ID
+            ? (parseFloat(document.getElementById("rh-weth-amount")?.value || "0") || 0)
+            : (selectedFromToken?.chainId === 1 ? (parseFloat(document.getElementById("eth-main-amount")?.value || "0") || 0) : amtBsc));
+      const unitPrice = getTokenUsdPrice(selectedFromToken);
       setTxt("summary-usd-label", unitPrice > 0 ? `$${(activeAmt * unitPrice).toFixed(4)}` : `${activeAmt} ${selectedFromToken?.symbol || ""}`);
     }
 
@@ -1338,14 +1400,23 @@
     }
 
     function syncUsdInputsFromTokenFields() {
-      for (const cfg of STAGE_INPUT_CONFIGS) {
-        const usdEl = document.getElementById(cfg.usdId);
-        const tokEl = document.getElementById(cfg.tokId);
-        if (!usdEl || !tokEl || document.activeElement === usdEl) continue;
+      const syncOne = (usdId, tokId, tok, fallbackSym) => {
+        const usdEl = document.getElementById(usdId);
+        const tokEl = document.getElementById(tokId);
+        if (!usdEl || !tokEl || document.activeElement === usdEl) return;
         const amt = parseFloat(tokEl.value || "0") || 0;
-        const price = getTokenUsdPrice(cfg.getToken()) || usdPriceMap[cfg.fallbackSym] || 0;
+        const price = getTokenUsdPrice(tok) || usdPriceMap[fallbackSym] || 0;
         usdEl.value = price > 0 ? (amt * price).toFixed(4) : "";
-      }
+      };
+      const bscFrom = { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: selectedFromToken?.symbol || "WBNB", decimals: 18 };
+      const polyFrom = { chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 };
+      const rhFrom = { chainId: RH_CHAIN_ID, address: RH_WETH_ADDR, symbol: "WETH", decimals: 18 };
+      const ethFrom = { chainId: 1, address: CHAIN_META[1]?.wrappedAddress, symbol: "WETH", decimals: 18 };
+      syncOne("usd-input-bsc", "trade-amount", selectedFromToken?.chainId === 56 ? selectedFromToken : bscFrom, "WBNB");
+      syncOne("usd-input-poly", "poly-usdc-amount", polyFrom, "USDC");
+      syncOne("usd-input-rh", "rh-weth-amount", rhFrom, "WETH");
+      syncOne("usd-input-eth-stock", "eth-weth-amount", bscFrom, "WBNB");
+      syncOne("usd-input-eth-main", "eth-main-amount", ethFrom, "WETH");
     }
 
     function getHeldHuman(chainId, address, fallbackDec = 18) {
@@ -1418,6 +1489,35 @@
         sendSel.innerHTML = activeHoldings.map((h, i) => `<option value="${i}">${h.symbol} (Bal: ${Number(h.balance).toFixed(6)})</option>`).join("");
       } catch (_) { listEl.innerHTML = `<span class="error-text">RPC timeout/error on ${net.name}</span>`; }
 
+      buildDynamicFromTokens();
+      const allChainIds = [...new Set([1, 56, 137, RH_CHAIN_ID, ...NETWORKS.map(n => Number(n.chainId))])];
+      await Promise.allSettled(allChainIds.map(async (cid) => {
+        try {
+          const { provider: pub } = await getWorkingProvider(cid);
+          nativeBalancesMap.set(cid, await pub.getBalance(activeAddr));
+          const seen = new Set();
+          const tokens = [...WALLET_FROM_TOKENS.filter(t => t.chainId === cid), ...getAllToTokens().filter(t => t.chainId === cid)].filter(tok => {
+            if (!validAddr(tok.address) || tok.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return false;
+            const k = keyFor(cid, tok.address);
+            if (seen.has(k)) return false;
+            seen.add(k);
+            return true;
+          });
+          await Promise.allSettled(tokens.map(async (tok) => {
+            try {
+              const dec = await resolveTokenDecimals(pub, tok, tok.decimals ?? 18);
+              const bal = await (new ethers.Contract(normAddr(tok.address), ERC20_ABI, pub)).balanceOf(activeAddr);
+              heldBalancesMap.set(keyFor(cid, tok.address), { raw: bal, decimals: dec, symbol: tok.symbol });
+            } catch (_) {}
+          }));
+          if (cid === RH_CHAIN_ID) {
+            const st = document.getElementById("bal-rh-status");
+            if (st) st.textContent = "RPC: Connected";
+          }
+        } catch (_) {
+          if (cid === RH_CHAIN_ID) { const st = document.getElementById("bal-rh-status"); if (st) st.textContent = "RPC: Offline"; }
+        }
+      }));
       buildDynamicFromTokens();
       updateTradingSuiteCards();
       syncFromDropdownAndSummary();
@@ -1579,6 +1679,7 @@
       selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0];
       populateToTokenDropdown(selectedToToken?.id);
       document.getElementById("from-token-balance").textContent = getHeldHuman(selectedFromToken.chainId, selectedFromToken.address, selectedFromToken.decimals);
+      document.getElementById("amount-from-symbol").textContent = selectedFromToken.symbol;
       document.getElementById("summary-from-label").textContent = `${selectedFromToken.symbol} (${CHAIN_META[selectedFromToken.chainId]?.name || selectedFromToken.chainId})`;
       updateTradeInputUsdHints();
     }
@@ -1868,10 +1969,59 @@
 
       const queries = [
         { q: "USDT WBNB", cid: 56, cat: "base" },
-        { q: "USDC WBNB", cid: 56, cat: "base" },
         { q: "CAKE WBNB", cid: 56, cat: "nonbase" },
-        { q: "RRTR", cid: 56, cat: "nonbase" }
+        { q: "RRTR", cid: 56, cat: "nonbase" },
+        { q: "USDC WPOL", cid: 137, cat: "base" },
+        { q: "QUICK WPOL", cid: 137, cat: "nonbase" },
+        { q: "AAVE WPOL", cid: 137, cat: "nonbase" },
+        { q: "JPYC", cid: 137, cat: "forex" },
+        { q: "EURe", cid: 137, cat: "forex" },
+        { q: "USDC WETH", cid: 1, cat: "base" },
+        { q: "WBTC WETH", cid: 1, cat: "nonbase" },
+        { q: "PEPE WETH", cid: 1, cat: "nonbase" },
+        { q: "LINK WETH", cid: 1, cat: "nonbase" }
       ];
+
+      await Promise.allSettled(queries.map(async (item) => {
+        try {
+          const r = await fetchWithTimeout(`${DEXSCREENER_SEARCH_BASE}?q=${encodeURIComponent(item.q)}`, {}, 5000);
+          if (!r.ok) return;
+          const slug = CHAIN_META[item.cid]?.slug;
+          const best = ((await r.json())?.pairs || [])
+            .filter(p => !slug || String(p.chainId || "").toLowerCase() === slug)
+            .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0))[0];
+          if (!best || !validAddr(best.baseToken?.address)) return;
+
+          const addr = normAddr(best.baseToken.address);
+          const k = keyFor(item.cid, addr);
+          if (seenAddrs.has(k)) return;
+          seenAddrs.add(k);
+
+          const pUsd = Number(best.priceUsd || 0);
+          const chg = Number(best.priceChange?.h24);
+          if (pUsd > 0) tokenUsdCache.set(k, pUsd);
+          if (Number.isFinite(chg)) tokenChange24hCache.set(k, chg);
+
+          added.push({
+            id: `dyn-cat-${item.cid}-${addr.slice(2, 8)}`,
+            category: isDynamicTokenizedStock(best.baseToken.symbol, best.baseToken.name) ? "stocks" : item.cat,
+            symbol: best.baseToken.symbol,
+            address: addr,
+            decimals: 18,
+            chainId: item.cid,
+            poolAddress: validAddr(best.pairAddress) ? normAddr(best.pairAddress) : "",
+            priceUsd: pUsd,
+            priceChange24h: Number.isFinite(chg) ? chg : null
+          });
+        } catch (_) {}
+      }));
+
+      const [ethGtPools, polyGtPools, rhItems] = await Promise.all([
+        fetchGeckoTerminalPoolsForChain(1, ["eth", "ethereum"], seenAddrs, 12),
+        discoverPolygonPools(seenAddrs),
+        discoverRobinhoodItems(seenAddrs)
+      ]);
+      added.push(...ethGtPools, ...polyGtPools, ...rhItems);
 
       try {
         const bRes = await fetchWithTimeout(DEXSCREENER_BOOSTS_TOP, {}, 5000);
@@ -1957,11 +2107,11 @@
       }
     }
 
-    async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei) {
+    async function executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei) {
       if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
       const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
       const meta = CHAIN_META[chainId];
-      if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress) return null;
+      if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress || chainId === RH_CHAIN_ID) return null;
 
       const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
       const routerAddr = normAddr(meta.v2Router);
@@ -1993,7 +2143,7 @@
         } else {
           logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
         }
-        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: `RotonFeeExecutor+${chainId === 56 ? "PancakeV2" : (chainId === 137 ? "QuickSwapV2" : (chainId === 4663 ? "RobinhoodV2" : "UniswapV2"))}`, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+PancakeV2", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
       }
 
       await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
@@ -2019,10 +2169,8 @@
       } else {
         logMsg(`[PENDING] Swap broadcast (${tx.hash.slice(0, 10)}...) — balance check pending, open explorer to verify.`);
       }
-      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: `RotonFeeExecutor+${chainId === 56 ? "PancakeV2" : (chainId === 137 ? "QuickSwapV2" : (chainId === 4663 ? "RobinhoodV2" : "UniswapV2"))}`, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: "RotonFeeExecutor+PancakeV2", verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
     }
-
-    const executeWrappedV2OnBsc = executeWrappedV2OnChain;
 
     function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
       const meta = CHAIN_META[chainId] || {};
@@ -2224,6 +2372,7 @@
       const { stage1, stage2 } = splitRouterCandidatesForTwoStage(candidates, chainId);
       const preferRoton = Boolean(ROUTER_ENGINE_CONFIG_JSON?.selectionPolicy?.preferRotonIfSimulatedOk ?? true);
 
+      // Stage 1: Roton / Robinhood direct router simulation
       const stage1Report = await runSimulationStage(
         "STAGE_1_ROTON",
         stage1,
@@ -2235,6 +2384,7 @@
       );
       const stage1Winner = pickBestStageWinner(stage1Report.results, preferRoton);
 
+      // Stage 2: External DEX / aggregator simulation (always run for comparison & fallback)
       const stage2Report = await runSimulationStage(
         "STAGE_2_EXTERNAL",
         stage2,
@@ -2322,7 +2472,7 @@
 
     async function executeUniswapV2Fallback(signer, chainId, tokenInAddr, tokenOutAddr, rawAmountInWei, symbolIn, symbolOut) {
       const meta = CHAIN_META[chainId];
-      if (!meta?.v2Router || !meta?.wrappedAddress) throw new Error(`No V2 fallback router for chain ${chainId}`);
+      if (!meta?.v2Router || chainId === RH_CHAIN_ID) throw new Error(`No V2 fallback router for chain ${chainId}`);
       const routerAddr = normAddr(meta.v2Router);
       const wrappedAddr = normAddr(meta.wrappedAddress);
       const sender = await signer.getAddress();
@@ -2519,15 +2669,11 @@
         const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
-        if (ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && document.getElementById("chk-use-fee-executor")?.checked !== false) {
-          const feeLabel = `RotonFeeExecutor+${chainId === 56 ? "PancakeV2" : (chainId === 137 ? "QuickSwapV2" : (chainId === 4663 ? "RobinhoodV2" : "UniswapV2"))}`;
+        if (chainId === 56 && ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && document.getElementById("chk-use-fee-executor")?.checked !== false) {
+          const feeLabel = "RotonFeeExecutor+PancakeV2";
           try {
             await enforceFeeContractGate(pub, chainId, meta.v2Router, feeLabel);
-            execRes = await executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei);
-            if (!execRes && chainId === 4663) {
-              // Robinhood (4663): if FeeExecutor is not configured/allowlisted, fall back to direct V2/Router swap
-              execRes = await executeUniswapV2Fallback(signer, chainId, fromToken.address, toToken.address, rawAmountInWei, fromToken.symbol, toToken.symbol);
-            }
+            execRes = await executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei);
           } catch (feeErr) {
             const msg = feeErr?.shortMessage || feeErr?.message || String(feeErr);
             if (/FEE GATE blocked/i.test(msg)) {
@@ -2714,8 +2860,13 @@
       if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
       const fromSnap = { ...selectedFromToken };
       const toSnap = { ...selectedToToken };
-      const cfg = STAGE_INPUT_CONFIGS.find(c => c.chainId === fromSnap.chainId) || STAGE_INPUT_CONFIGS[0];
-      const amtStr = resolveUsdInputToHumanAmount(cfg.usdId, fromSnap, cfg.fallbackSym, cfg.tokId);
+      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC"
+        ? resolveUsdInputToHumanAmount("usd-input-poly", fromSnap, "USDC", "poly-usdc-amount")
+        : (fromSnap.chainId === RH_CHAIN_ID
+          ? resolveUsdInputToHumanAmount("usd-input-rh", fromSnap, "WETH", "rh-weth-amount")
+          : (fromSnap.chainId === 1
+            ? resolveUsdInputToHumanAmount("usd-input-eth-main", fromSnap, "WETH", "eth-main-amount")
+            : resolveUsdInputToHumanAmount("usd-input-bsc", fromSnap, fromSnap.symbol || "WBNB", "trade-amount")));
       const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
       if (holdSec > 0) {
         multiTimerPaused = false;
@@ -3030,44 +3181,56 @@
       }
     }
 
-    async function runStage1ABsc() {
-      const cfg = STAGE_INPUT_CONFIGS[0];
-      const fromTok = pickBestFromTokenForChain(56, false, 0);
+    async function runStage1ABscBase() {
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
       if (!fromTok?.address) { logMsg("Skipped 1A: No valid BSC From token.", true); return; }
-      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1A: No +24h BSC pool.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok) { logMsg("Skipped 1A: No +24h BSC Base pool.", true); return; }
       await queueStageWithHoldSlot("1A", fromTok, toTok, amt);
     }
-    async function runStage1BPolygon() {
-      const cfg = STAGE_INPUT_CONFIGS[1];
-      const fromTok = pickBestFromTokenForChain(137, true, 0);
-      if (!fromTok?.address) { logMsg("Skipped 1B: No valid Polygon From token.", true); return; }
-      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
-      const toTok = pickPositive24hPool(t => t.chainId === 137 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1B: No +24h Polygon pool.", true); return; }
+    async function runStage1BBscNonBaseAndStocks() {
+      const amt = document.getElementById("trade-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      if (!fromTok?.address) { logMsg("Skipped 1B: No valid BSC From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok) { logMsg("Skipped 1B: No +24h BSC Non-Base pool.", true); return; }
       await queueStageWithHoldSlot("1B", fromTok, toTok, amt);
     }
-    async function runStage1CRobinhood() {
-      const cfg = STAGE_INPUT_CONFIGS[2];
-      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, 0);
-      if (!fromTok?.address) { logMsg("Skipped 1C: No valid Robinhood From token.", true); return; }
-      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
-      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1C: No +24h Robinhood pool.", true); return; }
-      await queueStageWithHoldSlot("1C", fromTok, toTok, amt);
+    async function runStage2APolygonForex() {
+      const amt = document.getElementById("poly-usdc-amount").value;
+      const fromTok = pickBestFromTokenForChain(137, true, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 137 && t.category === "forex");
+      if (!toTok) { logMsg("Skipped 2A: No +24h Polygon Forex pool.", true); return; }
+      await queueStageWithHoldSlot("2A", fromTok, toTok, amt);
     }
-    async function runStage1DEthereum() {
-      const cfg = STAGE_INPUT_CONFIGS[3];
-      const fromTok = pickBestFromTokenForChain(1, false, 0);
-      if (!fromTok?.address) { logMsg("Skipped 1D: No valid Ethereum From token.", true); return; }
-      const amt = resolveUsdInputToHumanAmount(cfg.usdId, fromTok, cfg.fallbackSym, cfg.tokId);
+    async function runStage2BRobinhoodLoop() {
+      const amt = document.getElementById("rh-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0);
+      if (!fromTok?.address) { logMsg("Skipped 2B: No valid Robinhood From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
+      if (!toTok) { logMsg("Skipped 2B: No +24h Robinhood pool.", true); return; }
+      await queueStageWithHoldSlot("2B", fromTok, toTok, amt);
+    }
+    async function runStage2CBscTokenisedStocks() {
+      const amt = document.getElementById("eth-weth-amount").value;
+      const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "stocks");
+      if (!toTok) { logMsg("Skipped 2C: No +24h BSC Stocks pool.", true); return; }
+      await queueStageWithHoldSlot("2C", fromTok, toTok, amt);
+    }
+    async function runStage2DEthereum() {
+      const amt = document.getElementById("eth-main-amount").value;
+      const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
+      if (!fromTok?.address) { logMsg("Skipped 2D: No valid Ethereum From token.", true); return; }
       const toTok = pickPositive24hPool(t => t.chainId === 1 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
-      if (!toTok) { logMsg("Skipped 1D: No +24h Ethereum pool.", true); return; }
-      await queueStageWithHoldSlot("1D", fromTok, toTok, amt);
+      if (!toTok) { logMsg("Skipped 2D: No +24h Ethereum pool.", true); return; }
+      await queueStageWithHoldSlot("2D", fromTok, toTok, amt);
     }
     async function runAllStagesSequentially() {
-      await runStage1ABsc();
+      for (const fn of [runStage1ABscBase, runStage1BBscNonBaseAndStocks, runStage2APolygonForex, runStage2BRobinhoodLoop, runStage2CBscTokenisedStocks, runStage2DEthereum]) {
+        await fn();
+      }
     }
 
     function renderPnl() {
@@ -3221,7 +3384,14 @@
         renderWrapUi();
         renderTable();
         renderHoldSlotsTable();
-        STAGE_INPUT_CONFIGS.forEach(cfg => applyUsdInputToField(cfg.usdId, cfg.tokId, cfg.getToken(), cfg.fallbackSym));
+        const usdFieldConfigs = [
+          ['usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB'],
+          ['usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC'],
+          ['usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH'],
+          ['usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB'],
+          ['usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH']
+        ];
+        usdFieldConfigs.forEach(([u, t, tok, sym]) => applyUsdInputToField(u, t, tok, sym));
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
@@ -3241,7 +3411,10 @@
     const BASE_ALLOWED_DECIMALS_MERGED = new Set([6, 8, 18]);
     const CHAIN_SLOT_MAP_MERGED = { 56: "1A", 137: "1B", 4663: "1C", 1: "1D" };
     const CHAIN_RPC_HINTS_MERGED = {
-      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] }
+      56: { chainIdHex: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-dataseed.binance.org/"], blockExplorerUrls: ["https://bscscan.com/"] },
+      137: { chainIdHex: "0x89", chainName: "Polygon", nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 }, rpcUrls: ["https://polygon-rpc.com/"], blockExplorerUrls: ["https://polygonscan.com/"] },
+      4663: { chainIdHex: "0x1237", chainName: "Robinhood Chain", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: [], blockExplorerUrls: [] },
+      1: { chainIdHex: "0x1", chainName: "Ethereum", nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io/"] }
     };
     window.getSlotForChainMerged = (cid) => CHAIN_SLOT_MAP_MERGED[Number(cid)] || "1A";
     window.isDecimalsCompatibleMerged = (cat, dec, isBase = false) => {
@@ -3269,6 +3442,14 @@
         }
         btnEl.textContent = "Tracked ✓";
         if (typeof logMsg === "function") logMsg(`[WALLET] No injected provider; tracked ${symbol} (${address}) locally on chain ${chainId}.`);
+        return;
+      }
+      const chainId = Number(btnEl.dataset.chain);
+      const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
+      const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
+      const decimals = Number(btnEl.dataset.dec || 18);
+      if (!/^0x[a-fA-F0-9]{40}$/.test(address) || /^0x0{40}$/.test(address)) {
+        if (typeof logMsg === "function") logMsg(`[WALLET] ${symbol} is native/non-ERC20; no watchAsset needed.`, true);
         return;
       }
       const prev = btnEl.textContent;
