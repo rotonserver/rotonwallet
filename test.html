@@ -60,7 +60,7 @@
   <div class="app-shell">
     <header class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div>
-        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5-patched5 Multi-Chain</span></h1>
+        <h1 class="text-xl font-bold text-emerald-400">ROTON Wallet &amp; Trading Suite <span class="badge ml-1">v3.4.8_7_2_5-patched6 Multi-Chain</span></h1>
         <p class="text-xs text-slate-400 mt-1">
           Dynamic Multi-Chain Discovery · Liquidity Gate · 18-Dec Non-Base Rule · Held 24h % Hydration · FeeExecutor (1, 56, 137, 4663)
         </p>
@@ -320,7 +320,7 @@
           </div>
         </div>
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs">
+          <table class="w-full table-fixed text-left text-xs">
             <thead class="text-slate-400 font-mono border-b border-slate-800">
               <tr>
                 <th class="py-2 pr-2">Cat</th>
@@ -344,7 +344,7 @@
           <button type="button" class="ui-btn ui-btn-secondary text-xs py-1 px-2.5" onclick="clearConsoleLog()">Clear Log</button>
         </div>
         <div id="console-log" class="bg-slate-950 rounded-lg p-3 font-mono text-xs text-emerald-400 h-40 overflow-y-auto border border-slate-800">
-          <div>[SYSTEM] ROTON Multi-Chain v3.4.8-patched5 ready.</div>
+          <div>[SYSTEM] ROTON Multi-Chain v3.4.8-patched6 ready.</div>
         </div>
       </div>
     </div>
@@ -445,6 +445,17 @@
       const sym = String(symbol || "").trim().toUpperCase();
       if (/^(WBNB|WETH|WPOL|USDT|USDC|USDC\.E|DAI|WBTC|BNB|POL|ETH)$/.test(sym)) return "base";
       return fallbackCat || "nonbase";
+    }
+
+
+    function isCleanTokenSymbol(symbol, name = "", queryHint = "") {
+      const sym = String(symbol || "").trim();
+      const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
+      if (!sym || sym.length > 16) return false;
+      if (/[,|\s/]/.test(sym)) return false;
+      if (!/^[a-zA-Z0-9._$-]+$/.test(sym)) return false;
+      if (/(basket|screener|all\s*stocks|index\s*fund|multi[-_]?asset)/i.test(full)) return false;
+      return true;
     }
 
     let activeNetIndex = 0, wallets = [], activeIndex = 0, showSecret = false, activeHoldings = [], WALLET_FROM_TOKENS = [], dynamicTrendingTokens = [];
@@ -615,7 +626,9 @@
     function syncFromDropdownAndSummary() {
       const sel = document.getElementById("from-token-select"), toSel = document.getElementById("to-token-select");
       if (!sel || !toSel) return;
-      sel.innerHTML = WALLET_FROM_TOKENS.map(t => `<option value="${t.id}">${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId})</option>`).join("");
+      const activeCid = NETWORKS[activeNetIndex]?.chainId;
+      const orderedFrom = [...WALLET_FROM_TOKENS].sort((a, b) => (Number(a.chainId) === Number(activeCid) ? -1 : 0) - (Number(b.chainId) === Number(activeCid) ? -1 : 0));
+      sel.innerHTML = orderedFrom.map(t => `<option value="${t.id}">${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId})</option>`).join("");
       selectedFromToken = WALLET_FROM_TOKENS.find(t => t.id === sel.value) || WALLET_FROM_TOKENS[0];
       const pool = dynamicTrendingTokens.filter(t => Number(t.chainId) === Number(selectedFromToken?.chainId));
       toSel.innerHTML = (pool.length ? pool : dynamicTrendingTokens).map(t => `<option value="${t.id}">${t.symbol} (${CHAIN_META[t.chainId]?.name || t.chainId})</option>`).join("");
@@ -636,7 +649,7 @@
       if (!list.length) { tbody.innerHTML = `<tr><td colspan="8" class="py-4 text-center text-slate-400">${isSyncingTrending ? "Discovering live pools..." : "No pools match liquidity/chain filter."}</td></tr>`; return; }
       tbody.innerHTML = list.map(t => `<tr>
         <td class="py-2 pr-2 font-mono uppercase text-[11px] text-slate-400">${t.category}</td>
-        <td class="py-2 pr-2 font-bold text-slate-100">${t.symbol}</td>
+        <td class="py-2 pr-2 font-bold text-slate-100 truncate max-w-[140px]" title="${t.symbol}">${t.symbol}</td>
         <td class="py-2 pr-2 text-slate-300">${CHAIN_META[t.chainId]?.name || t.chainId}</td>
         <td class="py-2 pr-2 font-mono text-slate-200">${fmtShortUsd(getTokenUsdPrice(t))}</td>
         <td class="py-2 pr-2 font-mono">${format24hPctHtml(t)}</td>
@@ -662,7 +675,7 @@
             const rawAddr = baseRel.includes("_") ? baseRel.slice(baseRel.lastIndexOf("_") + 1) : attr.address;
             const rawName = String(attr.name || "").trim();
             const sym = (rawName.split("/")[0] || "").trim();
-            if (!sym || !validAddr(rawAddr)) continue;
+            if (!sym || !validAddr(rawAddr) || !isCleanTokenSymbol(sym, rawName, slug)) continue;
             const norm = normAddr(rawAddr), k = keyFor(chainId, norm);
             if (seenAddrs.has(k)) continue;
             const cat = classifyDynamicCategory(sym, rawName, slug, "nonbase");
@@ -697,7 +710,7 @@
           const cid = chainIdHint || slugToCid.get(slug);
           const sym = String(pair?.baseToken?.symbol || "").trim();
           const name = String(pair?.baseToken?.name || "").trim();
-          if (!cid || !sym || !validAddr(pair?.baseToken?.address)) return;
+          if (!cid || !sym || !validAddr(pair?.baseToken?.address) || !isCleanTokenSymbol(sym, name, slug)) return;
           const addr = normAddr(pair.baseToken.address), k = keyFor(cid, addr);
           if (seenAddrs.has(k)) return;
           const cat = classifyDynamicCategory(sym, name, slug, "nonbase");
