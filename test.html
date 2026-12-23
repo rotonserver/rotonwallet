@@ -840,8 +840,6 @@
     let selectedFromToken = null;
     let selectedToToken = null;
     let busy = false;
-    let stopTimerRequested = false;
-    let activeHoldSession = null;
     let dappLoadWatchdog = null;
     let multiTimerPaused = false;
     let multiTimerStop = false;
@@ -912,6 +910,15 @@
       box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
+    function setElText(id, text) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = text;
+    }
+    function setElHtml(id, html) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = html;
+    }
+
 
     async function fetchWithTimeout(url, opts = {}, timeoutMs = 4500) {
       const ctrl = new AbortController();
@@ -1119,7 +1126,7 @@
           const p = new ethers.JsonRpcProvider(url, chainId, { staticNetwork: true });
           await fetchWithTimeout(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }) }, 3000);
           return { provider: p, rpcUrl: url };
-        } catch (e) { lastErr = e; }
+        } catch (e) { lastErr = e; logMsg(`[RPC-WARN chain ${chainId}] ${url}: ${e?.shortMessage || e?.message || e}`); }
       }
       throw lastErr || new Error("RPC connection failed for chain " + chainId);
     }
@@ -1423,31 +1430,31 @@
     function updateTradingSuiteCards() {
       const ethNat = formatHumanBalance(nativeBalancesMap.get(1) || 0n, 18, 6);
       const ethWeth = getHeldHuman(1, CHAIN_META[1].wrappedAddress, 18);
-      document.getElementById("bal-eth-native").textContent = `${ethNat} ETH`;
-      document.getElementById("bal-eth-weth").textContent = `WETH: ${ethWeth}`;
+      setElText("bal-eth-native", `${ethNat} ETH`);
+      setElText("bal-eth-weth", `WETH: ${ethWeth}`);
 
       const bscBnb = formatHumanBalance(nativeBalancesMap.get(56) || 0n, 18, 6);
       const bscWbnb = getHeldHuman(56, CHAIN_META[56].wrappedAddress, 18);
       const bscUsdt = getHeldHuman(56, CHAIN_META[56].usdtAddress, 18);
-      document.getElementById("bal-bsc-bnb").textContent = `${bscBnb} BNB`;
-      document.getElementById("bal-bsc-wbnb").textContent = `WBNB: ${bscWbnb}`;
-      document.getElementById("bal-bsc-usdt").textContent = `${Number(bscUsdt).toFixed(2)} USDT`;
+      setElText("bal-bsc-bnb", `${bscBnb} BNB`);
+      setElText("bal-bsc-wbnb", `WBNB: ${bscWbnb}`);
+      setElText("bal-bsc-usdt", `${Number(bscUsdt).toFixed(2)} USDT`);
 
       const polyPol = formatHumanBalance(nativeBalancesMap.get(137) || 0n, 18, 4);
       const polyWpol = getHeldHuman(137, CHAIN_META[137].wrappedAddress, 18);
       const polyUsdc = getHeldHuman(137, CHAIN_META[137].usdcAddress, 6);
-      document.getElementById("bal-poly-pol").textContent = `${polyPol} POL`;
-      document.getElementById("bal-poly-wpol").textContent = `WPOL: ${polyWpol}`;
-      document.getElementById("bal-poly-usdc").textContent = `Poly USDC: ${Number(polyUsdc).toFixed(2)}`;
+      setElText("bal-poly-pol", `${polyPol} POL`);
+      setElText("bal-poly-wpol", `WPOL: ${polyWpol}`);
+      setElText("bal-poly-usdc", `Poly USDC: ${Number(polyUsdc).toFixed(2)}`);
 
       const rhEth = formatHumanBalance(nativeBalancesMap.get(RH_CHAIN_ID) || 0n, 18, 6);
       const rhWeth = getHeldHuman(RH_CHAIN_ID, RH_WETH_ADDR, 18);
-      document.getElementById("bal-rh-eth").textContent = `${rhEth} ETH`;
-      document.getElementById("bal-rh-weth").textContent = `WETH: ${rhWeth}`;
+      setElText("bal-rh-eth", `${rhEth} ETH`);
+      setElText("bal-rh-weth", `WETH: ${rhWeth}`);
 
-      document.getElementById("pill-s1-ready").textContent = `BSC WBNB+BNB: ${(Number(bscBnb) + Number(bscWbnb)).toFixed(4)}`;
-      document.getElementById("pill-s2-ready").textContent = `Poly USDC: ${Number(polyUsdc).toFixed(2)}`;
-      document.getElementById("pill-s2b-rh").textContent = `RH ETH+WETH: ${(Number(rhEth) + Number(rhWeth)).toFixed(6)}`;
+      setElText("pill-s1-ready", `BSC WBNB+BNB: ${(Number(bscBnb) + Number(bscWbnb)).toFixed(4)}`);
+      setElText("pill-s2-ready", `Poly USDC: ${Number(polyUsdc).toFixed(2)}`);
+      setElText("pill-s2b-rh", `RH ETH+WETH: ${(Number(rhEth) + Number(rhWeth)).toFixed(6)}`);
     }
 
     async function refreshAllBalances() {
@@ -2186,6 +2193,19 @@
     async function simulateRouterCandidate(signer, chainId, cand, rawAmountInWei, isInNative, isOutNative) {
       const pub = signer.provider;
       const sender = await signer.getAddress();
+      if (typeof rawAmountInWei !== "bigint" || rawAmountInWei <= 0n) {
+        throw new Error("Invalid swap amountIn (must be > 0 wei).");
+      }
+      if (!isInNative && validAddr(cand.tokenIn)) {
+        try {
+          const bal = await safeBalanceOfWei(pub, chainId, cand.tokenIn, sender, 18);
+          if (bal < rawAmountInWei) {
+            throw new Error(`ERC20: transfer amount exceeds balance (have ${bal}, need ${rawAmountInWei})`);
+          }
+        } catch (balErr) {
+          if (/exceeds balance/i.test(String(balErr?.message || ""))) throw balErr;
+        }
+      }
       if (cand.engine === "rotonRouter") {
         const router = new ethers.Contract(cand.routerAddress, ROTON_ROUTER_ABI, pub);
         const simOut = await router.swapDirect.staticCall(cand.poolAddress, cand.tokenIn, cand.tokenOut, rawAmountInWei, 1n, { from: sender });
@@ -2544,17 +2564,21 @@
 
         const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
         const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-        const outContract = !isOutNative ? new ethers.Contract(normAddr(toToken.address), ERC20_ABI, pub) : null;
         const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
-        if (chainId === 56 && ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router) {
+        if (chainId === 56 && ROTON_FEE_EXECUTOR_ADDRS[chainId] && meta?.v2Router && document.getElementById("chk-use-fee-executor")?.checked !== false) {
           const feeLabel = "RotonFeeExecutor+PancakeV2";
           try {
             await enforceFeeContractGate(pub, chainId, meta.v2Router, feeLabel);
             execRes = await executeWrappedV2OnBsc(signer, chainId, fromToken, toToken, rawAmountInWei);
           } catch (feeErr) {
-            logMsg(`[FEE-FALLBACK] ${feeErr.shortMessage || feeErr.message || feeErr}`, true);
+            const msg = feeErr?.shortMessage || feeErr?.message || String(feeErr);
+            if (/FEE GATE blocked/i.test(msg)) {
+              logMsg(`[FEE-SKIP] ${msg}`);
+            } else {
+              logMsg(`[FEE-FALLBACK] ${msg}`, true);
+            }
           }
         }
 
@@ -2959,6 +2983,22 @@
       try {
         const res = await executeUniversalSwap(slot.fromToken, slot.toToken, slot.amount);
         logMsg(`[HOLD Slot ${idx + 1}] Executed ${slot.fromToken.symbol} -> ${slot.toToken.symbol} (${res.usedEngine})`);
+        const autoSellBack = document.getElementById("chk-auto-sellback")?.checked !== false;
+        const isSellBackLeg = pnlState.openBuyPosition &&
+          pnlState.openBuyPosition.chainId === slot.fromToken.chainId &&
+          pnlState.openBuyPosition.targetSymbol === slot.fromToken.symbol &&
+          pnlState.openBuyPosition.baseSymbol === slot.toToken.symbol;
+        if (isSellBackLeg && res?.receivedHuman) {
+          await recordSellBackRoundTrip(slot.fromToken, slot.toToken, slot.amount, res.receivedHuman);
+        } else if (autoSellBack && res?.receivedWei > 0n && !isSellBackLeg) {
+          const holdSec = Number(document.getElementById("hold-seconds")?.value || 5);
+          if (holdSec > 0) {
+            const backIdx = startHoldSlot(slot.toToken, slot.fromToken, res.receivedHuman, holdSec);
+            if (backIdx !== -1) {
+              logMsg(`[HOLD Slot ${idx + 1} -> Auto Sell-Back Slot ${backIdx + 1}] Queued ${slot.toToken.symbol} -> ${slot.fromToken.symbol} for ${holdSec}s.`);
+            }
+          }
+        }
       } catch (err) {
         const meta = `${slot.fromToken?.symbol || "?"}(${slot.fromToken?.address?.slice(0,8) || ""})->${slot.toToken?.symbol || "?"}(${slot.toToken?.address?.slice(0,8) || ""})@${slot.fromToken?.chainId || ""}`;
         logMsg(`[HOLD Slot ${idx + 1}][${meta}] ${err.shortMessage || err.message || err}`, true);
@@ -3063,11 +3103,13 @@
     }
 
     function renderPnl() {
-      document.getElementById("pnl-trade-count").textContent = `${pnlState.swaps} / ${pnlState.sellBacks}`;
-      const lastEl = document.getElementById("pnl-last-delta"); lastEl.textContent = pnlState.lastDelta.toFixed(6); lastEl.style.color = pnlState.lastDelta < 0 ? "#f87171" : "#34d399";
-      const totEl = document.getElementById("pnl-total-delta"); totEl.textContent = pnlState.totalDelta.toFixed(6); totEl.style.color = pnlState.totalDelta < 0 ? "#f87171" : "#34d399";
-      document.getElementById("pnl-last-note").textContent = pnlState.lastNote;
-      document.getElementById("pnl-roundtrip-summary").textContent = pnlState.roundTripsCompleted > 0 ? `#${pnlState.roundTripsCompleted}: ${pnlState.lastRoundTripSummary}` : "No round-trip yet";
+      setElText("pnl-trade-count", `${pnlState.swaps} / ${pnlState.sellBacks}`);
+      const lastEl = document.getElementById("pnl-last-delta");
+      if (lastEl) { lastEl.textContent = pnlState.lastDelta.toFixed(6); lastEl.style.color = pnlState.lastDelta < 0 ? "#f87171" : "#34d399"; }
+      const totEl = document.getElementById("pnl-total-delta");
+      if (totEl) { totEl.textContent = pnlState.totalDelta.toFixed(6); totEl.style.color = pnlState.totalDelta < 0 ? "#f87171" : "#34d399"; }
+      setElText("pnl-last-note", pnlState.lastNote);
+      setElText("pnl-roundtrip-summary", pnlState.roundTripsCompleted > 0 ? `#${pnlState.roundTripsCompleted}: ${pnlState.lastRoundTripSummary}` : "No round-trip yet");
     }
 
     function getConsoleLogText() {
@@ -3211,11 +3253,14 @@
         renderWrapUi();
         renderTable();
         renderHoldSlotsTable();
-        applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB');
-        applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC');
-        applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH');
-        applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB');
-        applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH');
+        const usdFieldConfigs = [
+          ['usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB'],
+          ['usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC'],
+          ['usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH'],
+          ['usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB'],
+          ['usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH']
+        ];
+        usdFieldConfigs.forEach(([u, t, tok, sym]) => applyUsdInputToField(u, t, tok, sym));
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
