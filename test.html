@@ -885,14 +885,14 @@
     const normAddr = (a) => ethers.getAddress(a.trim());
     const keyFor = (chainId, addr) => `${chainId}:${(addr || "").toLowerCase()}`;
     const getAllToTokens = () => [...dynamicTrendingTokens];
-    const isNonBlockingTelemetryErr = (err) => / (403|429|NetworkError|Failed to fetch|CORS) /i.test(String(err?.message || err || ""));
+    const isNonBlockingTelemetryErr = (err) => /(403|429|NetworkError|Failed to fetch|CORS)/i.test(String(err?.message || err || ""));
 
     function isDynamicTokenizedStock(symbol, name, queryHint = "") {
       const sym = String(symbol || "").trim().toUpperCase();
       const full = `${sym} ${String(name || "")} ${String(queryHint || "")}`.toLowerCase();
       if (!sym || /^(WBNB|WETH|WPOL|USDT|USDC|BUSD|DAI|WBTC|BNB|POL|ETH|CAKE|RRTR|RATS|GUSDT|LAB)$/.test(sym)) return false;
       if (KNOWN_STOCK_TICKERS.has(sym)) return true;
-      return / (xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity) /i.test(full);
+      return /(xstock|backed|tokenized\s*stock|tokenised\s*stock|ondo|stock|equities|equity)/i.test(full);
     }
 
     function setStatus(msg) {
@@ -2666,7 +2666,7 @@
         const rawAmountInWei = ethers.parseUnits(cleanAmt, decIn);
 
         const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-        const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+        const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || String(toToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
         const balBefore = !isOutNative ? await safeBalanceOfWei(pub, chainId, toToken.address, owner, decOut) : BigInt(await pub.getBalance(owner));
 
         let execRes = null;
@@ -2787,7 +2787,15 @@
       });
     }
 
-    function requestStopTimer() { if (activeHoldSession) { stopTimerRequested = true; logMsg(`[TIMER] Manual stop requested for ${activeHoldSession.symbol}...`); } }
+    let stopTimerRequested = false;
+    function requestStopTimer() {
+      const slot = holdSlots[selectedHoldSlotIdx];
+      if (slot && slot.state === "holding") {
+        stopTimerRequested = true;
+        logMsg(`[TIMER] Manual stop requested for ${slot.toToken?.symbol || slot.fromToken?.symbol || "slot"}...`);
+        stopAndExecuteSlot(selectedHoldSlotIdx);
+      }
+    }
     function resetHoldMonitorUi() {
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt("hm-token", "Idle");
@@ -2832,6 +2840,7 @@
     }
 
     async function recordSellBackRoundTrip(sellFromToken, sellToToken, soldHumanAmt, receivedBaseHumanAmt) {
+      if (!sellFromToken || !sellToToken) return;
       const exitUsd = Number(receivedBaseHumanAmt || 0) * (await fetchLiveTokenPriceUsd(sellToToken.chainId, sellToToken.address, sellToToken.symbol));
       const openPos = pnlState.openBuyPosition;
       if (openPos && openPos.chainId === sellFromToken.chainId && openPos.targetSymbol === sellFromToken.symbol && openPos.baseSymbol === sellToToken.symbol) {
@@ -3031,6 +3040,7 @@
         return -1;
       }
 
+      stopTimerRequested = false;
       const safeToToken = { ...toToken, chainId: fromToken.chainId };
       const entryPrice = providedEntryPrice ?? getSyncedTokenPrice(safeToToken) ?? getSyncedTokenPrice(fromToken);
       const slot = holdSlots[targetIdx];
@@ -3175,14 +3185,16 @@
     async function runStage1ABscBase() {
       const amt = document.getElementById("trade-amount").value;
       const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!fromTok?.address) { logMsg("Skipped 1A: No valid BSC From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "base" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
       if (!toTok) { logMsg("Skipped 1A: No +24h BSC Base pool.", true); return; }
       await queueStageWithHoldSlot("1A", fromTok, toTok, amt);
     }
     async function runStage1BBscNonBaseAndStocks() {
       const amt = document.getElementById("trade-amount").value;
       const fromTok = pickBestFromTokenForChain(56, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!fromTok?.address) { logMsg("Skipped 1B: No valid BSC From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === 56 && t.category === "nonbase" && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
       if (!toTok) { logMsg("Skipped 1B: No +24h BSC Non-Base pool.", true); return; }
       await queueStageWithHoldSlot("1B", fromTok, toTok, amt);
     }
@@ -3196,7 +3208,8 @@
     async function runStage2BRobinhoodLoop() {
       const amt = document.getElementById("rh-weth-amount").value;
       const fromTok = pickBestFromTokenForChain(RH_CHAIN_ID, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!fromTok?.address) { logMsg("Skipped 2B: No valid Robinhood From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === RH_CHAIN_ID && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
       if (!toTok) { logMsg("Skipped 2B: No +24h Robinhood pool.", true); return; }
       await queueStageWithHoldSlot("2B", fromTok, toTok, amt);
     }
@@ -3210,7 +3223,8 @@
     async function runStage2DEthereum() {
       const amt = document.getElementById("eth-main-amount").value;
       const fromTok = pickBestFromTokenForChain(1, false, Number(amt) || 0);
-      const toTok = pickPositive24hPool(t => t.chainId === 1 && t.address.toLowerCase() !== fromTok.address.toLowerCase());
+      if (!fromTok?.address) { logMsg("Skipped 2D: No valid Ethereum From token.", true); return; }
+      const toTok = pickPositive24hPool(t => t.chainId === 1 && String(t.address).toLowerCase() !== String(fromTok.address).toLowerCase());
       if (!toTok) { logMsg("Skipped 2D: No +24h Ethereum pool.", true); return; }
       await queueStageWithHoldSlot("2D", fromTok, toTok, amt);
     }
