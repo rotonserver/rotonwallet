@@ -442,34 +442,34 @@
             </div>
           </div>
           <div>
-            <label for="trade-amount" class="text-xs text-slate-400">1A/1B BSC (<span id="amount-from-symbol">WBNB</span>)</label>
-            <input id="usd-input-bsc" type="number" step="0.01" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB')" />
-            <input id="trade-amount" type="text" value="0.00005" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-bsc" class="text-[11px] font-mono text-slate-400">≈ $0.03</div>
+            <label for="usd-input-bsc" class="text-xs text-slate-400">1A/1B BSC ($ USD)</label>
+            <input id="usd-input-bsc" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB')" />
+            <input id="trade-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-bsc" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 <span id="amount-from-symbol">WBNB</span></div>
           </div>
           <div>
-            <label for="poly-usdc-amount" class="text-xs text-slate-400">2A Poly USDC</label>
-            <input id="usd-input-poly" type="number" step="0.01" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC')" />
-            <input id="poly-usdc-amount" type="text" value="0.10" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-poly" class="text-[11px] font-mono text-slate-400">≈ $0.10</div>
+            <label for="usd-input-poly" class="text-xs text-slate-400">2A Poly ($ USD)</label>
+            <input id="usd-input-poly" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC')" />
+            <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-poly" class="text-[11px] font-mono text-emerald-400">≈ 0.10 USDC</div>
           </div>
           <div>
-            <label for="rh-weth-amount" class="text-xs text-slate-400">2B RH WETH/ETH</label>
-            <input id="usd-input-rh" type="number" step="0.01" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH')" />
-            <input id="rh-weth-amount" type="text" value="0.00005" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-rh" class="text-[11px] font-mono text-slate-400">≈ $0.10</div>
+            <label for="usd-input-rh" class="text-xs text-slate-400">2B RH ($ USD)</label>
+            <input id="usd-input-rh" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH')" />
+            <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-rh" class="text-[11px] font-mono text-emerald-400">≈ 0.00005 WETH</div>
           </div>
           <div>
-            <label for="eth-weth-amount" class="text-xs text-slate-400">2C BSC Stock Amt</label>
-            <input id="usd-input-eth-stock" type="number" step="0.01" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB')" />
-            <input id="eth-weth-amount" type="text" value="0.00004" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-eth" class="text-[11px] font-mono text-slate-400">≈ $0.02</div>
+            <label for="usd-input-eth-stock" class="text-xs text-slate-400">2C BSC Stock ($ USD)</label>
+            <input id="usd-input-eth-stock" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB')" />
+            <input id="eth-weth-amount" type="text" value="0.00004" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-eth" class="text-[11px] font-mono text-emerald-400">≈ 0.00004 WBNB</div>
           </div>
           <div>
-            <label for="eth-main-amount" class="text-xs text-slate-400">2D ETH (WETH/ETH)</label>
-            <input id="usd-input-eth-main" type="number" step="0.01" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH')" />
-            <input id="eth-main-amount" type="text" value="0.00003" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-eth-main" class="text-[11px] font-mono text-slate-400">≈ $0.06</div>
+            <label for="usd-input-eth-main" class="text-xs text-slate-400">2D ETH ($ USD)</label>
+            <input id="usd-input-eth-main" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH')" />
+            <input id="eth-main-amount" type="text" value="0.00003" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+            <div id="usd-est-eth-main" class="text-[11px] font-mono text-emerald-400">≈ 0.00003 WETH</div>
           </div>
           <div>
             <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
@@ -1349,8 +1349,8 @@
       const balStr = getHeldHuman(t.chainId, t.address, t.decimals);
       const price = getTokenUsdPrice(t);
       const usd = Number(balStr) * (price > 0 ? price : 0);
-      const usdPart = price > 0 ? ` (≈ $${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)})` : "";
-      return `${t.symbol} (${chainName}) · ${balStr}${usdPart}`;
+      const usdHead = price > 0 ? `$${usd < 0.01 && usd > 0 ? usd.toFixed(4) : usd.toFixed(2)} · ` : "";
+      return `${usdHead}${t.symbol} (${chainName}) · ${balStr}`;
     }
 
     function applyUsdInputToField(usdInputId, tokenInputId, tokenObj, fallbackSymbol) {
@@ -1358,12 +1358,14 @@
       const tokEl = document.getElementById(tokenInputId);
       if (!usdEl || !tokEl) return;
       const rawUsd = usdEl.value.trim();
-      if (!rawUsd) return;
+      if (!rawUsd) { tokEl.value = "0"; updateTradeInputUsdHints(); return; }
       const usdAmt = parseFloat(rawUsd);
       if (!Number.isFinite(usdAmt) || usdAmt < 0) return;
       const price = getTokenUsdPrice(tokenObj) || usdPriceMap[fallbackSymbol] || 0;
       if (price <= 0) {
         tokEl.dataset.priceMissing = "1";
+        tokEl.value = "0";
+        updateTradeInputUsdHints();
         return;
       }
       delete tokEl.dataset.priceMissing;
@@ -1372,6 +1374,24 @@
       const formatted = humanAmt < 0.000001 ? humanAmt.toFixed(8) : humanAmt.toFixed(Math.min(6, dec));
       tokEl.value = formatted;
       updateTradeInputUsdHints();
+    }
+
+    function resolveUsdInputToHumanAmount(usdInputId, tokenObj, fallbackSymbol, fallbackTokId) {
+      const usdEl = document.getElementById(usdInputId);
+      const rawUsd = (usdEl?.value || "").trim();
+      if (rawUsd !== "") {
+        const usdAmt = parseFloat(rawUsd);
+        if (!Number.isFinite(usdAmt) || usdAmt <= 0) throw new Error("USD amount must be > 0.");
+        const price = getTokenUsdPrice(tokenObj) || usdPriceMap[fallbackSymbol] || 0;
+        if (price <= 0) throw new Error(`Missing live USD price for ${tokenObj?.symbol || fallbackSymbol}; refresh prices before executing.`);
+        const dec = Number(tokenObj?.decimals ?? 18);
+        const humanAmt = usdAmt / price;
+        const formatted = humanAmt < 0.000001 ? humanAmt.toFixed(8) : humanAmt.toFixed(Math.min(6, dec));
+        const tokEl = document.getElementById(fallbackTokId);
+        if (tokEl) tokEl.value = formatted;
+        return formatted;
+      }
+      return document.getElementById(fallbackTokId)?.value || "0";
     }
 
     function syncUsdInputsFromTokenFields() {
@@ -2647,9 +2667,13 @@
       if (!selectedFromToken || !selectedToToken) { logMsg("Select both From and To tokens first.", true); return; }
       const fromSnap = { ...selectedFromToken };
       const toSnap = { ...selectedToToken };
-      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC" ? document.getElementById("poly-usdc-amount").value
-        : (fromSnap.chainId === RH_CHAIN_ID ? document.getElementById("rh-weth-amount").value
-          : (fromSnap.chainId === 1 ? document.getElementById("eth-main-amount").value : document.getElementById("trade-amount").value));
+      const amtStr = fromSnap.chainId === 137 && fromSnap.symbol === "USDC"
+        ? resolveUsdInputToHumanAmount("usd-input-poly", fromSnap, "USDC", "poly-usdc-amount")
+        : (fromSnap.chainId === RH_CHAIN_ID
+          ? resolveUsdInputToHumanAmount("usd-input-rh", fromSnap, "WETH", "rh-weth-amount")
+          : (fromSnap.chainId === 1
+            ? resolveUsdInputToHumanAmount("usd-input-eth-main", fromSnap, "WETH", "eth-main-amount")
+            : resolveUsdInputToHumanAmount("usd-input-bsc", fromSnap, fromSnap.symbol || "WBNB", "trade-amount")));
       const holdSec = Number(document.getElementById("hold-seconds")?.value || 0);
       if (holdSec > 0) {
         multiTimerPaused = false;
@@ -3144,6 +3168,11 @@
         renderWrapUi();
         renderTable();
         renderHoldSlotsTable();
+        applyUsdInputToField('usd-input-bsc', 'trade-amount', selectedFromToken, 'WBNB');
+        applyUsdInputToField('usd-input-poly', 'poly-usdc-amount', {chainId:137,address:CHAIN_META[137]?.usdcAddress,symbol:'USDC',decimals:6}, 'USDC');
+        applyUsdInputToField('usd-input-rh', 'rh-weth-amount', {chainId:RH_CHAIN_ID,address:RH_WETH_ADDR,symbol:'WETH',decimals:18}, 'WETH');
+        applyUsdInputToField('usd-input-eth-stock', 'eth-weth-amount', {chainId:56,address:CHAIN_META[56]?.wrappedAddress,symbol:'WBNB',decimals:18}, 'WBNB');
+        applyUsdInputToField('usd-input-eth-main', 'eth-main-amount', {chainId:1,address:CHAIN_META[1]?.wrappedAddress,symbol:'WETH',decimals:18}, 'WETH');
         updateTradeInputUsdHints();
         Promise.allSettled([refreshAllBalances(), refreshLiveBaseUsdPrices(), syncLiveTrendingTokens()]).catch(() => {});
         setInterval(() => { syncLiveTrendingTokens(true).catch(() => {}); }, 60000);
