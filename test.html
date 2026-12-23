@@ -1116,19 +1116,39 @@
       localStorage.setItem(STORAGE_WALLETS, JSON.stringify(wallets.map(w => ({ label: w.label, secret: w.secret }))));
     }
 
+    function parseSecretToWallet(rawSecret) {
+      const cleaned = String(rawSecret || "").trim().replace(/\s+/g, " ");
+      if (!cleaned) throw new Error("Empty wallet secret");
+      const words = cleaned.split(" ");
+      if (words.length >= 12 && !cleaned.startsWith("0x")) {
+        return { wallet: ethers.Wallet.fromPhrase(cleaned.toLowerCase()), secret: cleaned };
+      }
+      const hex = cleaned.startsWith("0x") || cleaned.startsWith("0X") ? cleaned : "0x" + cleaned;
+      if (!/^0x[0-9a-fA-F]{64}$/.test(hex)) {
+        throw new Error("Invalid private key or recovery phrase");
+      }
+      return { wallet: new ethers.Wallet(hex), secret: hex };
+    }
+
     function loadWalletsFromStorage() {
       const parsed = safeParseJson(localStorage.getItem(STORAGE_WALLETS) || "[]", []);
       if (!Array.isArray(parsed) || !parsed.length) return false;
-      try {
-        wallets = parsed.map(item => {
-          const secret = String(item.secret || "").trim();
-          const inst = secret.includes(" ")
-            ? ethers.Wallet.fromPhrase(secret.toLowerCase())
-            : new ethers.Wallet(secret.startsWith("0x") ? secret : "0x" + secret);
-          return { label: item.label || "Wallet", baseWallet: inst, secret };
-        });
-        return wallets.length > 0;
-      } catch (_) { return false; }
+      const loaded = [];
+      const seenAddrs = new Set();
+      for (let i = 0; i < parsed.length; i++) {
+        const item = parsed[i];
+        try {
+          const { wallet: inst, secret } = parseSecretToWallet(item?.secret);
+          const addrKey = inst.address.toLowerCase();
+          if (seenAddrs.has(addrKey)) continue;
+          seenAddrs.add(addrKey);
+          loaded.push({ label: String(item?.label || `Wallet ${loaded.length + 1}`).trim(), baseWallet: inst, secret });
+        } catch (_) {}
+      }
+      if (!loaded.length) return false;
+      wallets = loaded;
+      activeIndex = Math.max(0, Math.min(activeIndex, wallets.length - 1));
+      return true;
     }
 
     function saveKsApiKey() { const v = document.getElementById("ks-api-key")?.value.trim() || ""; v ? localStorage.setItem(STORAGE_KS_KEY, v) : localStorage.removeItem(STORAGE_KS_KEY); }
@@ -1239,7 +1259,13 @@
     function toggleSecret() { showSecret = !showSecret; renderUI({ skipBalances: true }); }
     function deleteCurrentWallet() {
       if (wallets.length <= 1) { setStatus("Cannot delete the only remaining wallet."); return; }
-      wallets.splice(activeIndex, 1); activeIndex = 0; saveWalletsToStorage(); renderUI();
+      const removed = wallets[activeIndex];
+      wallets.splice(activeIndex, 1);
+      activeIndex = 0;
+      showSecret = false;
+      saveWalletsToStorage();
+      setStatus(`Deleted wallet ${removed?.label || ""}.`);
+      renderUI();
     }
     function copyAddress() {
       const a = getActiveSavedWallet();
@@ -1528,33 +1554,52 @@
       const label = document.getElementById("walletLabel")?.value.trim() || `Wallet ${wallets.length + 1}`;
       const raw = document.getElementById("importInput")?.value.trim() || "";
       try {
-        const inst = raw.includes(" ") ? ethers.Wallet.fromPhrase(raw.toLowerCase()) : new ethers.Wallet(raw.startsWith("0x") ? raw : "0x" + raw);
-        wallets.push({ label, baseWallet: inst, secret: raw });
-        activeIndex = wallets.length - 1;
-        saveWalletsToStorage();
+        const { wallet: inst, secret } = parseSecretToWallet(raw);
+        const dupIdx = wallets.findIndex(w => w.baseWallet.address.toLowerCase() === inst.address.toLowerCase());
+        if (dupIdx !== -1) {
+          wallets[dupIdx].label = label;
+          activeIndex = dupIdx;
+          saveWalletsToStorage();
+          setStatus(`Wallet already saved; switched to ${wallets[dupIdx].label} (${inst.address.slice(0, 6)}...${inst.address.slice(-4)}).`);
+        } else {
+          wallets.push({ label, baseWallet: inst, secret });
+          activeIndex = wallets.length - 1;
+          saveWalletsToStorage();
+          setStatus(`Imported ${label} (${inst.address.slice(0, 6)}...${inst.address.slice(-4)}).`);
+        }
         const labelEl = document.getElementById("walletLabel");
         const inputEl = document.getElementById("importInput");
         if (labelEl) labelEl.value = "";
         if (inputEl) inputEl.value = "";
+        showSecret = false;
         renderUI();
-      } catch (_) { if (errEl) errEl.textContent = "Invalid recovery phrase or private key."; }
+      } catch (err) {
+        if (errEl) errEl.textContent = err?.message || "Invalid recovery phrase or private key.";
+      }
     }
 
     async function handleWithdraw(e) {
       e.preventDefault();
       const h = activeHoldings[Number(document.getElementById("sendAssetSelect")?.value || 0)];
-      const to = document.getElementById("toAddr")?.value.trim() || "";
-      const amt = document.getElementById("sendAmt")?.value.trim() || "";
+      const to = (document.getElementById("toAddr")?.value || "").trim();
+      const amt = (document.getElementById("sendAmt")?.value || "").trim();
       if (!h || !validAddr(to)) { setStatus("Invalid asset or recipient address."); return; }
+      const numAmt = Number(amt);
+      if (!amt || !Number.isFinite(numAmt) || numAmt <= 0) { setStatus("Enter a valid positive amount."); return; }
       try {
-        const signer = await getSignerForChain(NETWORKS[activeNetIndex].chainId);
+        const chainId = NETWORKS[activeNetIndex].chainId;
+        const signer = await getSignerForChain(chainId);
+        const owner = await signer.getAddress();
         const tx = h.isNative
           ? await signer.sendTransaction({ to: normAddr(to), value: ethers.parseEther(amt) })
           : await (new ethers.Contract(normAddr(h.address), ERC20_ABI, signer)).transfer(normAddr(to), ethers.parseUnits(amt, h.decimals || 18));
+        recordTxHash(chainId, tx.hash, `Send ${amt} ${h.symbol} to ${normAddr(to).slice(0, 8)}...`);
         setStatus(`Tx submitted: ${tx.hash.slice(0, 14)}...`);
         const wdRec = await tx.wait();
         if (!wdRec || wdRec.status === 0) throw new Error(`Transfer reverted: ${tx.hash}`);
-        setStatus(`Confirmed! Sent ${amt} ${h.symbol}.`);
+        setStatus(`Confirmed! Sent ${amt} ${h.symbol} from ${owner.slice(0, 6)}...${owner.slice(-4)}.`);
+        const amtEl = document.getElementById("sendAmt");
+        if (amtEl) amtEl.value = "";
         refreshAllBalances().catch(() => {});
       } catch (err) { setStatus("Send failed: " + (err.shortMessage || err.message || err)); }
     }
@@ -2739,8 +2784,23 @@
         const address = decodeURIComponent(btnEl.dataset.addr || "").trim();
         const symbol = decodeURIComponent(btnEl.dataset.sym || "TKN").trim().slice(0, 11);
         const decimals = Number(btnEl.dataset.dec || 18);
-        if (!/^0x[a-fA-F0-9]{40}$/.test(address)) return;
-        saveCustomToken(chainId, { symbol, address: normAddr(address), decimals });
+        if (!/^0x[a-fA-F0-9]{40}$/.test(address) || /^0x0{40}$/.test(address)) return;
+        const checksumAddr = normAddr(address);
+        saveCustomToken(chainId, { symbol, address: checksumAddr, decimals: Number.isFinite(decimals) ? decimals : 18 });
+        const extProvider = window.appKitProvider || window.ethereum || null;
+        if (extProvider && typeof extProvider.request === "function") {
+          try {
+            const targetHex = "0x" + chainId.toString(16);
+            const curHex = await extProvider.request({ method: "eth_chainId" });
+            if (String(curHex).toLowerCase() !== targetHex.toLowerCase()) {
+              await extProvider.request({ method: "wallet_switchEthereumChain", params: [{ chainId: targetHex }] });
+            }
+            await extProvider.request({
+              method: "wallet_watchAsset",
+              params: { type: "ERC20", options: { address: checksumAddr, symbol: symbol || "TKN", decimals: Number.isFinite(decimals) ? decimals : 18 } }
+            });
+          } catch (_) {}
+        }
         btnEl.textContent = "Tracked ✓";
         buildDynamicFromTokens();
         syncFromDropdownAndSummary();
