@@ -2182,59 +2182,105 @@ if (isInNative) {
       throw new Error(`Insufficient ${fromToken.symbol} (0) and ${meta.nativeSymbol || "native"} (${ethers.formatEther(nativeBal)}) balance on chain ${chainId}.`);
     }
 
-    async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei) {
-      if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
-      const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
-      const meta = CHAIN_META[chainId];
-      if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress) return null;
+async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawAmountInWei) {
+  if (document.getElementById("chk-use-fee-executor")?.checked === false) return null;
+  const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId];
+  const meta = CHAIN_META[chainId];
+  if (!executorAddr || !meta?.v2Router || !meta?.wrappedAddress) return null;
 
-      const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
-      const routerAddr = normAddr(meta.v2Router);
-      let allowed = false;
-      try { allowed = Boolean(await executor.allowedRouters(routerAddr)); } catch (_) { return null; }
-      if (!allowed) { logMsg(`[FEE-SKIP chain ${chainId}] Router ${routerAddr.slice(0, 8)} not allowlisted on FeeExecutor.`); return null; }
+  const executor = new ethers.Contract(executorAddr, ROTON_FEE_EXECUTOR_ABI, signer);
+  const routerAddr = normAddr(meta.v2Router);
+  let allowed = false;
+  try {
+    allowed = Boolean(await executor.allowedRouters(routerAddr));
+  } catch (err) {
+    logMsg(`[FEE-ERR chain ${chainId}] allowedRouters check failed: ${err?.shortMessage || err?.message || err}`, true);
+    return null;
+  }
+  if (!allowed) {
+    logMsg(`[FEE-SKIP chain ${chainId}] Router ${routerAddr.slice(0, 8)} not allowlisted on FeeExecutor.`);
+    return null;
+  }
 
-      const iface = new ethers.Interface(UNISWAP_V2_ROUTER_ABI);
-      const wAddr = normAddr(meta.wrappedAddress);
-      const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
-      const netIn = rawAmountInWei - ((rawAmountInWei * BigInt(ROTON_FEE_BPS)) / 10000n);
-      if (netIn <= 0n) throw new Error("Amount too small after 15 bps fee.");
+  const iface = new ethers.Interface(UNISWAP_V2_ROUTER_ABI);
+  const v2Read = new ethers.Contract(routerAddr, UNISWAP_V2_ROUTER_ABI, signer.provider);
+  const wAddr = normAddr(meta.wrappedAddress);
+  const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || toToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+  const deadline = Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec;
+  const feeBps = BigInt(ROTON_FEE_BPS ?? 15);
+  const netIn = rawAmountInWei - ((rawAmountInWei * feeBps) / 10000n);
+  if (netIn <= 0n) throw new Error("Amount too small after 15 bps fee.");
 
-      const engineName = `RotonFeeExecutor(${chainId})+V2`;
-      const ownerAddr = await signer.getAddress();
-      const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
-      const balBeforeV2 = !isOutNative
-        ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2)
-        : BigInt(await signer.provider.getBalance(ownerAddr));
+  const slippageBps = BigInt(ROUTER_PRIORITY_CONFIG?.slippageBps ?? 150);
+  const computeMinOut = async (amountInForQuote, path) => {
+    try {
+      const amounts = await v2Read.getAmountsOut(amountInForQuote, path);
+      const quotedOut = BigInt(amounts?.[amounts.length - 1] ?? 0n);
+      if (quotedOut <= 0n) return null;
+      return (quotedOut * (10000n - slippageBps)) / 10000n;
+    } catch (_) {
+      return null;
+    }
+  };
 
-      if (isInNative) {
-        const outAddr = isOutNative ? wAddr : normAddr(toToken.address);
-        const path = outAddr.toLowerCase() === wAddr.toLowerCase() ? [wAddr] : [wAddr, outAddr];
-        if (path.length < 2) return null;
-        const swapData = iface.encodeFunctionData("swapExactETHForTokensSupportingFeeOnTransferTokens", [1n, path, executorAddr, deadline]);
-        const tx = await executor.executeNativeSwap(routerAddr, outAddr, 1n, swapData, { value: rawAmountInWei });
-        recordTxHash(chainId, tx.hash, `FeeExecutor native swap (${chainId})`);
-        const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
-        if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
-        return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
-      }
+  const engineName = `RotonFeeExecutor(${chainId})+V2`;
+  const ownerAddr = await signer.getAddress();
+  const decOutV2 = await resolveTokenDecimals(signer.provider, toToken, toToken.decimals ?? 18);
+  const balBeforeV2 = !isOutNative
+    ? await safeBalanceOfWei(signer.provider, chainId, toToken.address, ownerAddr, decOutV2)
+    : BigInt(await signer.provider.getBalance(ownerAddr));
 
-      await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
-      const normIn = normAddr(fromToken.address);
-      const normOut = isOutNative ? wAddr : normAddr(toToken.address);
-      const path = (normIn.toLowerCase() === wAddr.toLowerCase() || normOut.toLowerCase() === wAddr.toLowerCase()) ? [normIn, normOut] : [normIn, wAddr, normOut];
-      const swapData = isOutNative
-        ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [rawAmountInWei, 1n, path, executorAddr, deadline])
-        : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [rawAmountInWei, 1n, path, executorAddr, deadline]);
-      const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, 1n, swapData);
-      recordTxHash(chainId, tx.hash, `FeeExecutor token swap (${chainId})`);
-      const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
-      if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
-      return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+  if (isInNative) {
+    const outAddr = isOutNative ? wAddr : normAddr(toToken.address);
+    const path = outAddr.toLowerCase() === wAddr.toLowerCase() ? [wAddr] : [wAddr, outAddr];
+    if (path.length < 2) return null;
+
+    const minOut = await computeMinOut(netIn, path);
+    if (minOut === null) {
+      logMsg(`[FEE-SKIP chain ${chainId}] No V2 quote for native path ${path.join("->")}.`);
+      return null;
     }
 
+    const swapData = iface.encodeFunctionData(
+      "swapExactETHForTokensSupportingFeeOnTransferTokens",
+      [minOut, path, executorAddr, deadline]
+    );
+    const tx = await executor.executeNativeSwap(routerAddr, outAddr, minOut, swapData, { value: rawAmountInWei });
+    recordTxHash(chainId, tx.hash, `FeeExecutor native swap (${chainId})`);
+    const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
+    if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+    return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+  }
+
+  await ensureErc20Approval(signer, fromToken.address, executorAddr, rawAmountInWei, fromToken.symbol);
+  const normIn = normAddr(fromToken.address);
+  const normOut = isOutNative ? wAddr : normAddr(toToken.address);
+  const path = (normIn.toLowerCase() === wAddr.toLowerCase() || normOut.toLowerCase() === wAddr.toLowerCase())
+    ? [normIn, normOut]
+    : [normIn, wAddr, normOut];
+
+  const minOut = await computeMinOut(netIn, path);
+  if (minOut === null) {
+    logMsg(`[FEE-SKIP chain ${chainId}] No V2 quote for token path ${path.join("->")}.`);
+    return null;
+  }
+
+  // Note: Confirm your FeeExecutor contract's exact fee-deduction behavior before mainnet size;
+  // pass netIn as the router swapData input if the contract deducts fee prior to calling the router.
+  const swapData = isOutNative
+    ? iface.encodeFunctionData("swapExactTokensForETHSupportingFeeOnTransferTokens", [netIn, minOut, path, executorAddr, deadline])
+    : iface.encodeFunctionData("swapExactTokensForTokensSupportingFeeOnTransferTokens", [netIn, minOut, path, executorAddr, deadline]);
+  const tx = await executor.executeTokenSwap(routerAddr, normIn, isOutNative ? ZERO_ADDR : normOut, rawAmountInWei, minOut, swapData);
+  recordTxHash(chainId, tx.hash, `FeeExecutor token swap (${chainId})`);
+  const ver = await confirmTxByReceiptOrBalance(signer.provider, chainId, tx.hash, toToken, ownerAddr, decOutV2, isOutNative, balBeforeV2);
+  if (ver.outcome === "FAILED") throw new Error(`Swap failed on-chain (${tx.hash.slice(0, 10)}...)`);
+  return { receipt: ver.receipt || { hash: tx.hash, status: 1 }, usedEngine: engineName, verifiedOutcome: ver.outcome, receivedWei: ver.deltaWei };
+}
+
+
+
+    
     function getRouterCandidates(chainId, toToken, effectiveTokenIn, isOutNative) {
       const meta = CHAIN_META[chainId] || {};
       const outAddr = isOutNative ? (meta.wrappedAddress ? normAddr(meta.wrappedAddress) : NATIVE_SENTINEL) : normAddr(toToken.address);
