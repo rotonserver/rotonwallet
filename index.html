@@ -2131,7 +2131,7 @@ const CHAIN_META = {
       const meta = CHAIN_META[chainId] || {};
       const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
       const nativeBal = BigInt(await pub.getBalance(owner));
-   const gasReserve = chainId === 56 ? ethers.parseEther("0.0005") : (chainId === 1 ? 0n : ethers.parseEther("0.002"));
+   const gasReserve = chainId === 56 ? ethers.parseEther("0.00005") : (chainId === 1 ? 0n : ethers.parseEther("0.00002"));
 
 if (isInNative) {
   if (chainId !== 1 && nativeBal < rawAmountInWei + gasReserve) {
