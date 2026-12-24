@@ -729,9 +729,10 @@
           { symbol: "USDT", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6 }
         ]
       },
-      4663: {
+      
+        4663: {
         name: "Robinhood", slug: "robinhood", nativeSymbol: "ETH",
-        rpcs: ["https://rpc.testnet.chain.robinhood.com"],
+        rpcs: ["https://rpc.mainnet.chain.robinhood.com", "https://rpc.solidrpc.io/public/evm/4663"],
         explorer: "",
         rotonRouter: null,
         v2Router: RH_ROUTER_ADDR,
@@ -744,14 +745,14 @@
           { symbol: "WETH", address: RH_WETH_ADDR, decimals: 18 }
         ]
       }
-    };
+
 
     const NETWORKS = [
       { name: "BNB Smart Chain (BSC)", chainId: 56, symbol: "BNB", rpc: "https://bsc-rpc.publicnode.com", explorer: "https://bscscan.com/address/", tokens: CHAIN_META[56].tokens },
       { name: "Ethereum Mainnet", chainId: 1, symbol: "ETH", rpc: "https://ethereum-rpc.publicnode.com", explorer: "https://etherscan.io/address/", tokens: CHAIN_META[1].tokens },
       { name: "Polygon PoS", chainId: 137, symbol: "POL", rpc: "https://polygon-bor-rpc.publicnode.com", explorer: "https://polygonscan.com/address/", tokens: CHAIN_META[137].tokens },
-      { name: "Robinhood Chain", chainId: 4663, symbol: "ETH", rpc: "https://rpc.testnet.chain.robinhood.com", explorer: "", tokens: CHAIN_META[4663].tokens }
-    ];
+      { name: "Robinhood Chain", chainId: 4663, symbol: "ETH", rpc: "https://rpc.mainnet.chain.robinhood.com", explorer: "", tokens: CHAIN_META[4663].tokens }
+        ];
 
     const RH_EXIT_TOKEN = { id: "rh-exit-weth", symbol: "WETH", address: RH_WETH_ADDR, decimals: 18, chainId: RH_CHAIN_ID };
 
