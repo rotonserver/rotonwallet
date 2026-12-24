@@ -2131,17 +2131,17 @@ const CHAIN_META = {
       const meta = CHAIN_META[chainId] || {};
       const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || fromToken.address.toLowerCase() === NATIVE_SENTINEL.toLowerCase();
       const nativeBal = BigInt(await pub.getBalance(owner));
-      const gasReserve = chainId === 56 ? ethers.parseEther("0.0005") : (chainId === 1 ? ethers.parseEther("0.001") : ethers.parseEther("0.002"));
+   const gasReserve = chainId === 56 ? ethers.parseEther("0.0005") : (chainId === 1 ? 0n : ethers.parseEther("0.002"));
 
-      if (isInNative) {
-        if (nativeBal < rawAmountInWei + gasReserve) {
-          const maxSpend = nativeBal > gasReserve ? (nativeBal - gasReserve) : 0n;
-          if (maxSpend <= 0n) throw new Error(`Insufficient ${meta.nativeSymbol || "native"} gas on chain ${chainId} (${ethers.formatEther(nativeBal)} available).`);
-          logMsg(`[BAL-CAP chain ${chainId}] Capping ${meta.nativeSymbol} swap from ${humanAmtStr} to ${ethers.formatEther(maxSpend)} to preserve gas.`);
-          return { token: fromToken, amountWei: maxSpend, amountHuman: ethers.formatEther(maxSpend) };
-        }
-        return { token: fromToken, amountWei: rawAmountInWei, amountHuman: humanAmtStr };
-      }
+if (isInNative) {
+  if (chainId !== 1 && nativeBal < rawAmountInWei + gasReserve) {
+    const maxSpend = nativeBal > gasReserve ? (nativeBal - gasReserve) : 0n;
+    if (maxSpend <= 0n) throw new Error(`Insufficient ${meta.nativeSymbol || "native"} gas on chain ${chainId} (${ethers.formatEther(nativeBal)} available).`);
+    logMsg(`[BAL-CAP chain ${chainId}] Capping ${meta.nativeSymbol} swap from ${humanAmtStr} to ${ethers.formatEther(maxSpend)} to preserve gas.`);
+    return { token: fromToken, amountWei: maxSpend, amountHuman: ethers.formatEther(maxSpend) };
+  }
+  return { token: fromToken, amountWei: rawAmountInWei, amountHuman: humanAmtStr };
+}
 
       const decIn = await resolveTokenDecimals(pub, fromToken, fromToken.decimals ?? 18);
       const tokenBal = await safeBalanceOfWei(pub, chainId, fromToken.address, owner, decIn);
