@@ -479,21 +479,84 @@
           </div>
         </div>
 
-           <div id="rfq-otc-panel" class="card space-y-3" style="border-color:#0ea5e9;">
+        
+
+          <div id="rfq-otc-panel" class="card space-y-3" style="border-color:#0ea5e9;">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="flex items-center gap-2">
-            <strong class="text-sm text-sky-300">RFQ / OTC Desk (USDT → RRTR)</strong>
+            <strong class="text-sm text-sky-300">RFQ / OTC Desk (USDT / WETH → RRTR)</strong>
             <span id="rfq-health-badge" class="badge">RFQ: Checking...</span>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="inline-flex items-center gap-1.5 text-xs font-mono text-sky-200 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
               <input id="chk-use-rfq-desk" type="checkbox" checked class="!w-auto !m-0" onchange="renderRfqUi()" />
-              <span>Route USDT→RRTR via /rfq</span>
+              <span>Route via /rfq</span>
             </label>
             <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="checkRfqHealth()">Ping /rfq</button>
             <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="refreshRfqWalletReceipts()">Refresh Receipts</button>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 items-end text-xs font-mono">
+          <div>
+            <label for="rfq-chain-select" class="text-slate-400">Deposit Chain</label>
+            <select id="rfq-chain-select" class="!mb-0" onchange="updateRfqEstimate()">
+              <option value="56" selected>BSC (56) · 18 dec USDT</option>
+              <option value="137">Polygon (137) · 6 dec USDT</option>
+              <option value="1">Ethereum (1) · 6 dec USDT</option>
+              <option value="4663">Robinhood (4663) · WETH/ETH</option>
+            </select>
+          </div>
+          <div>
+            <label for="rfq-usdt-amount" class="text-slate-400">Tier / USD Amount</label>
+            <input id="rfq-usdt-amount" type="number" step="0.01" min="0.01" value="5" class="!mb-0" oninput="updateRfqEstimate()" />
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Estimated RRTR (1:1)</div>
+            <div id="rfq-est-rrtr" class="text-emerald-300 font-bold">5.000000 RRTR</div>
+          </div>
+          <div>
+            <button id="btn-rfq-buy" type="button" class="ui-btn ui-btn-emerald w-full" onclick="executeRfqQuoteAndClaim()">Buy RRTR</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono" style="min-width:540px; border-collapse:collapse;">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">Chain</th>
+                <th class="py-1.5 pr-2">Deposit Tier</th>
+                <th class="py-1.5 pr-2">Est. RRTR</th>
+                <th class="py-1.5 pr-2">Payout</th>
+                <th class="py-1.5">Action</th>
+              </tr>
+            </thead>
+            <tbody id="rfq-tiers-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono">
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Active Receipt</div>
+            <div id="rfq-active-receipt-id" class="text-sky-300 truncate">None</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Deposit / RRTR Status</div>
+            <div id="rfq-active-status" class="text-emerald-300">Idle</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Maker (GasSolver)</div>
+            <div id="rfq-maker-addr" class="text-slate-200 truncate">—</div>
+          </div>
+        </div>
+
+        <div class="btn-row !mt-0">
+          <a id="rfq-usdt-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">Deposit Tx ↗</a>
+          <a id="rfq-rrtr-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">RRTR Tx ↗</a>
+        </div>
+        <div id="rfq-receipts-list" class="text-xs font-mono text-slate-300 space-y-1">No RFQ receipts yet.</div>
+      </div>
+
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2 items-end text-xs font-mono">
           <div>
@@ -3023,23 +3086,31 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   </script>
 
 
+  
+
+  
 
   <script>
     const RFQ_API_BASE = "https://roton.store/rfq";
     const STORAGE_RFQ_RECEIPTS = "roton_rfq_receipts_v1";
     const RFQ_RRTR_ADDR = "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30";
-    const RFQ_USDT_BY_CHAIN = {
-      56:  { address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18, label: "BSC (56)" },
-      137: { address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6,  label: "Polygon (137)" },
-      1:   { address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6,  label: "Ethereum (1)" }
+
+    const RFQ_DEPOSIT_BY_CHAIN = {
+      56:   { kind: "erc20", address: "0x55d398326f99059fF775485246999027B3197955", decimals: 18, symbol: "USDT", label: "BSC (56)" },
+      137:  { kind: "erc20", address: "0xc2132D05D31c914a87C6611C10748AEb04B58e8F", decimals: 6,  symbol: "USDT", label: "Polygon (137)" },
+      1:    { kind: "erc20", address: "0xdAC17F958D2ee523a2206206994597C13D831ec7", decimals: 6,  symbol: "USDT", label: "Ethereum (1)" },
+      4663: { kind: "weth",  address: "0x0Bd7D308f8E1639FAb988df18A8011f41EAcAD73", decimals: 18, symbol: "WETH", label: "Robinhood (4663)" }
     };
+
     const RFQ_TIERS = [
-      { chainId: 56,  usdt: 5,  rrtr: 5  },
-      { chainId: 56,  usdt: 10, rrtr: 10 },
-      { chainId: 137, usdt: 5,  rrtr: 5  },
-      { chainId: 137, usdt: 10, rrtr: 10 },
-      { chainId: 1,   usdt: 5,  rrtr: 5  },
-      { chainId: 1,   usdt: 10, rrtr: 10 }
+      { chainId: 56,   payAmt: 5,  paySym: "USDT",     rrtr: 5  },
+      { chainId: 56,   payAmt: 10, paySym: "USDT",     rrtr: 10 },
+      { chainId: 137,  payAmt: 5,  paySym: "USDT",     rrtr: 5  },
+      { chainId: 137,  payAmt: 10, paySym: "USDT",     rrtr: 10 },
+      { chainId: 1,    payAmt: 5,  paySym: "USDT",     rrtr: 5  },
+      { chainId: 1,    payAmt: 10, paySym: "USDT",     rrtr: 10 },
+      { chainId: 4663, payAmt: 5,  paySym: "USD WETH", rrtr: 5  },
+      { chainId: 4663, payAmt: 10, paySym: "USD WETH", rrtr: 10 }
     ];
 
     let activeRfqReceipt = null;
@@ -3049,33 +3120,56 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       if (!document.getElementById("chk-use-rfq-desk")?.checked) return false;
       if (!fromTok || !toTok) return false;
       const cid = Number(fromTok.chainId);
-      if (!RFQ_USDT_BY_CHAIN[cid] || Number(toTok.chainId) !== 56) return false;
+      if (!RFQ_DEPOSIT_BY_CHAIN[cid] || Number(toTok.chainId) !== 56) return false;
       const fromSym = String(fromTok.symbol || "").toUpperCase();
       const toAddr = String(toTok.address || "").toLowerCase();
       const toSym = String(toTok.symbol || "").toUpperCase();
-      return fromSym === "USDT" && (toSym === "RRTR" || toAddr === RFQ_RRTR_ADDR.toLowerCase());
+      const matchesPay = cid === 4663 ? /^(WETH|ETH|WETH ROBINHOOD|ETH ROBINHOOD)$/i.test(fromSym) : fromSym === "USDT";
+      return matchesPay && (toSym === "RRTR" || toAddr === RFQ_RRTR_ADDR.toLowerCase());
+    }
+
+    function computeRfqDepositRaw(chainId, amtNum) {
+      const meta = RFQ_DEPOSIT_BY_CHAIN[chainId] || RFQ_DEPOSIT_BY_CHAIN[56];
+      if (chainId === 4663) {
+        const ethPx = Number(usdPriceMap.ETH || usdPriceMap.WETH || 2000);
+        const wethHuman = ethPx > 0 ? (amtNum / ethPx) : 0;
+        const clamped = Number(wethHuman.toFixed(8));
+        return {
+          raw: ethers.parseUnits(String(clamped), 18).toString(),
+          humanDisplay: `${clamped} WETH`
+        };
+      }
+      return {
+        raw: ethers.parseUnits(String(amtNum), meta.decimals).toString(),
+        humanDisplay: `${amtNum} ${meta.symbol}`
+      };
     }
 
     function updateRfqEstimate() {
       const cid = Number(document.getElementById("rfq-chain-select")?.value || 56);
       const amt = Math.max(0, Number(document.getElementById("rfq-usdt-amount")?.value || 0));
-      const meta = RFQ_USDT_BY_CHAIN[cid] || RFQ_USDT_BY_CHAIN[56];
-      setElText("rfq-est-rrtr", `${amt.toFixed(6)} RRTR (${meta.decimals}d USDT)`);
+      const meta = RFQ_DEPOSIT_BY_CHAIN[cid] || RFQ_DEPOSIT_BY_CHAIN[56];
+      if (cid === 4663) {
+        const dep = computeRfqDepositRaw(cid, amt);
+        setElText("rfq-est-rrtr", `≈ ${amt.toFixed(2)} RRTR (${dep.humanDisplay})`);
+        return;
+      }
+      setElText("rfq-est-rrtr", `${amt.toFixed(6)} RRTR (${meta.decimals}d ${meta.symbol})`);
     }
 
     function renderRfqTiersTable() {
       const tbody = document.getElementById("rfq-tiers-tbody");
       if (!tbody) return;
       tbody.innerHTML = RFQ_TIERS.map((t, i) => {
-        const meta = RFQ_USDT_BY_CHAIN[t.chainId];
+        const meta = RFQ_DEPOSIT_BY_CHAIN[t.chainId];
         return `<tr style="border-bottom:1px solid #1e293b;">
           <td class="py-1.5 pr-2 text-slate-200">${meta.label}</td>
-          <td class="py-1.5 pr-2 text-sky-300">${t.usdt} USDT</td>
+          <td class="py-1.5 pr-2 text-sky-300">${t.payAmt} ${t.paySym}</td>
           <td class="py-1.5 pr-2 text-emerald-300">≈ ${t.rrtr} RRTR</td>
           <td class="py-1.5 pr-2 text-slate-400">BSC (56)</td>
           <td class="py-1.5">
             <button type="button" class="ui-btn ui-btn-secondary text-[11px] py-1 px-2 mr-1" onclick="prefillRfqTier(${i})">Use</button>
-            <button type="button" class="ui-btn ui-btn-emerald text-[11px] py-1 px-2" onclick="executeRfqQuoteAndClaim(${t.chainId}, '${t.usdt}')">Buy ${t.usdt}</button>
+            <button type="button" class="ui-btn ui-btn-emerald text-[11px] py-1 px-2" onclick="executeRfqQuoteAndClaim(${t.chainId}, '${t.payAmt}')">Buy ${t.payAmt}</button>
           </td>
         </tr>`;
       }).join("");
@@ -3087,7 +3181,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       const sel = document.getElementById("rfq-chain-select");
       const inp = document.getElementById("rfq-usdt-amount");
       if (sel) sel.value = String(t.chainId);
-      if (inp) inp.value = String(t.usdt);
+      if (inp) inp.value = String(t.payAmt);
       updateRfqEstimate();
     }
 
@@ -3106,7 +3200,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
         return;
       }
       box.innerHTML = rows.slice(0, 5).map((r) => {
-        const uLink = r.usdt_explorer_url ? `<a href="${r.usdt_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">USDT</a>` : "USDT: —";
+        const uLink = r.usdt_explorer_url ? `<a href="${r.usdt_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">Deposit</a>` : "Deposit: —";
         const rLink = r.rrtr_explorer_url ? `<a href="${r.rrtr_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline">RRTR</a>` : "RRTR: —";
         return `<div class="flex flex-wrap justify-between gap-2 py-1 border-b border-slate-800">
           <span>${r.receipt_id} · ${r.usdt_status}/${r.rrtr_status}</span>
@@ -3185,26 +3279,32 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       if (!active?.baseWallet?.address) { logMsg("[RFQ] No active wallet.", true); return; }
 
       const chainId = Number(overrideChainId || document.getElementById("rfq-chain-select")?.value || 56);
-      const usdtMeta = RFQ_USDT_BY_CHAIN[chainId];
-      if (!usdtMeta) { logMsg(`[RFQ] Unsupported USDT deposit chain ${chainId}.`, true); return; }
+      const depMeta = RFQ_DEPOSIT_BY_CHAIN[chainId];
+      if (!depMeta) { logMsg(`[RFQ] Unsupported deposit chain ${chainId}.`, true); return; }
 
       const rawInput = overrideAmountStr ?? document.getElementById("rfq-usdt-amount")?.value ?? "5";
       const amtNum = Number(rawInput);
-      if (!Number.isFinite(amtNum) || amtNum <= 0) { logMsg("[RFQ] Enter a valid USDT amount > 0.", true); return; }
+      if (!Number.isFinite(amtNum) || amtNum <= 0) { logMsg("[RFQ] Enter a valid amount > 0.", true); return; }
 
-      const usdtAmountRaw = ethers.parseUnits(String(amtNum), usdtMeta.decimals).toString();
+      const depCalc = computeRfqDepositRaw(chainId, amtNum);
+      const depositAmountRaw = depCalc.raw;
       const rrtrAmountRaw = ethers.parseUnits(String(amtNum), 18).toString();
       const quoteId = `q_${chainId}_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
       const nonce = Math.floor(Date.now() / 1000);
       const deadlineTs = nonce + 300;
-      const explorerByChain = { 56: "https://bscscan.com", 137: "https://polygonscan.com", 1: "https://etherscan.io" };
+      const explorerByChain = {
+        56: "https://bscscan.com",
+        137: "https://polygonscan.com",
+        1: "https://etherscan.io",
+        4663: ""
+      };
 
       busy = true;
       try {
         const signer = await getSignerForChain(chainId);
         const takerAddr = await signer.getAddress();
 
-        logMsg(`[RFQ] Requesting quote ${quoteId} (${amtNum} USDT on ${usdtMeta.label} → RRTR on BSC)...`);
+        logMsg(`[RFQ] Requesting quote ${quoteId} (${depCalc.humanDisplay} on ${depMeta.label} → RRTR on BSC)...`);
         const qRes = await fetchWithTimeout(`${RFQ_API_BASE}/quote`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -3212,9 +3312,9 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
             quote_id: quoteId,
             chain_id: chainId,
             taker_address: takerAddr,
-            usdt_address: usdtMeta.address,
-            usdt_decimals: usdtMeta.decimals,
-            usdt_amount_raw: usdtAmountRaw,
+            usdt_address: depMeta.address,
+            usdt_decimals: depMeta.decimals,
+            usdt_amount_raw: depositAmountRaw,
             rrtr_chain_id: 56,
             rrtr_address: RFQ_RRTR_ADDR,
             rrtr_decimals: 18,
@@ -3235,19 +3335,31 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
         const makerAddr = receipt.maker_address;
         if (!validAddr(makerAddr)) throw new Error("Quote missing valid maker_address");
 
-        const usdtContract = new ethers.Contract(usdtMeta.address, ERC20_ABI, signer);
-        const usdtTx = await usdtContract.transfer(normAddr(makerAddr), BigInt(usdtAmountRaw));
-        recordTxHash(chainId, usdtTx.hash, `RFQ USDT deposit (${receipt.receipt_id})`);
-        logMsg(`[RFQ] USDT sent: ${usdtTx.hash.slice(0, 14)}... waiting for receipt`);
-        const usdtRec = await usdtTx.wait();
-        if (!usdtRec || usdtRec.status === 0) throw new Error(`USDT transfer reverted: ${usdtTx.hash}`);
+        let depositTx;
+        if (chainId === 4663) {
+          const wethBal = await safeBalanceOfWei(signer.provider, chainId, depMeta.address, takerAddr, 18);
+          if (wethBal >= BigInt(depositAmountRaw)) {
+            const wethContract = new ethers.Contract(depMeta.address, ERC20_ABI, signer);
+            depositTx = await wethContract.transfer(normAddr(makerAddr), BigInt(depositAmountRaw));
+          } else {
+            depositTx = await signer.sendTransaction({ to: normAddr(makerAddr), value: BigInt(depositAmountRaw) });
+          }
+        } else {
+          const usdtContract = new ethers.Contract(depMeta.address, ERC20_ABI, signer);
+          depositTx = await usdtContract.transfer(normAddr(makerAddr), BigInt(depositAmountRaw));
+        }
+
+        recordTxHash(chainId, depositTx.hash, `RFQ deposit (${receipt.receipt_id})`);
+        logMsg(`[RFQ] Deposit sent: ${depositTx.hash.slice(0, 14)}... waiting for receipt`);
+        const depRec = await depositTx.wait();
+        if (!depRec || depRec.status === 0) throw new Error(`Deposit transfer reverted: ${depositTx.hash}`);
 
         const cRes = await fetchWithTimeout(`${RFQ_API_BASE}/claim`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             receipt_id: receipt.receipt_id,
-            usdt_tx_hash: usdtTx.hash.toLowerCase()
+            usdt_tx_hash: depositTx.hash.toLowerCase()
           })
         }, 20000);
         const cData = await cRes.json();
@@ -3301,6 +3413,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       updateRfqEstimate();
     });
   </script>
+
 
 
 
