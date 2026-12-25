@@ -481,7 +481,7 @@
 
         
 
-          <div id="rfq-otc-panel" class="card space-y-3" style="border-color:#0ea5e9;">
+             <div id="rfq-otc-panel" class="card space-y-3" style="border-color:#0ea5e9;">
         <div class="flex flex-wrap justify-between items-center gap-2">
           <div class="flex items-center gap-2">
             <strong class="text-sm text-sky-300">RFQ / OTC Desk (USDT / WETH → RRTR)</strong>
@@ -496,6 +496,70 @@
             <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="refreshRfqWalletReceipts()">Refresh Receipts</button>
           </div>
         </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-2 items-end text-xs font-mono">
+          <div>
+            <label for="rfq-chain-select" class="text-slate-400">Deposit Chain</label>
+            <select id="rfq-chain-select" class="!mb-0" onchange="updateRfqEstimate()">
+              <option value="56" selected>BSC (56) · 18 dec USDT</option>
+              <option value="137">Polygon (137) · 6 dec USDT</option>
+              <option value="1">Ethereum (1) · 6 dec USDT</option>
+              <option value="4663">Robinhood (4663) · WETH/ETH</option>
+            </select>
+          </div>
+          <div>
+            <label for="rfq-usdt-amount" class="text-slate-400">Tier / USD Amount</label>
+            <input id="rfq-usdt-amount" type="number" step="0.01" min="0.01" value="5" class="!mb-0" oninput="updateRfqEstimate()" />
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Estimated RRTR (1:1)</div>
+            <div id="rfq-est-rrtr" class="text-emerald-300 font-bold">5.000000 RRTR</div>
+          </div>
+          <div>
+            <button id="btn-rfq-buy" type="button" class="ui-btn ui-btn-emerald w-full" onclick="executeRfqQuoteAndClaim()">Buy RRTR</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-xs font-mono" style="min-width:540px; border-collapse:collapse;">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-800">
+                <th class="py-1.5 pr-2">Chain</th>
+                <th class="py-1.5 pr-2">Deposit Tier</th>
+                <th class="py-1.5 pr-2">Est. RRTR</th>
+                <th class="py-1.5 pr-2">Payout</th>
+                <th class="py-1.5">Action</th>
+              </tr>
+            </thead>
+            <tbody id="rfq-tiers-tbody"></tbody>
+          </table>
+        </div>
+
+               
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono">
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Active Receipt</div>
+            <div id="rfq-active-receipt-id" class="text-sky-300 truncate">None</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Deposit / RRTR Status</div>
+            <div id="rfq-active-status" class="text-emerald-300">Idle</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Maker (GasSolver)</div>
+            <div id="rfq-maker-addr" class="text-slate-200 truncate">—</div>
+          </div>
+        </div>
+
+        <div class="btn-row !mt-0">
+          <a id="rfq-usdt-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">Deposit Tx ↗</a>
+          <a id="rfq-rrtr-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">RRTR Tx ↗</a>
+        </div>
+        <div id="rfq-receipts-list" class="text-xs font-mono text-slate-300 space-y-1">No RFQ receipts yet.</div>
+      </div>
+
+            
 
         <div class="grid grid-cols-1 md:grid-cols-4 gap-2 items-end text-xs font-mono">
           <div>
