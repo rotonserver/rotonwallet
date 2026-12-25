@@ -479,6 +479,47 @@
           </div>
         </div>
 
+       <div id="rfq-otc-panel" class="card space-y-3" style="border-color:#0ea5e9;">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div class="flex items-center gap-2">
+            <strong class="text-sm text-sky-300">RFQ / OTC Desk (USDT → RRTR)</strong>
+            <span id="rfq-health-badge" class="badge">RFQ: Checking...</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-sky-200 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
+              <input id="chk-use-rfq-desk" type="checkbox" checked class="!w-auto !m-0" onchange="renderRfqUi()" />
+              <span>Route USDT→RRTR via /rfq</span>
+            </label>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="checkRfqHealth()">Ping /rfq</button>
+            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="refreshRfqWalletReceipts()">Refresh Receipts</button>
+          </div>
+        </div>
+         
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs font-mono">
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Active Receipt</div>
+            <div id="rfq-active-receipt-id" class="text-sky-300 truncate">None</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">USDT / RRTR Status</div>
+            <div id="rfq-active-status" class="text-emerald-300">Idle</div>
+          </div>
+          <div class="p-2 rounded bg-slate-950 border border-slate-800">
+            <div class="text-slate-400">Maker (GasSolver)</div>
+            <div id="rfq-maker-addr" class="text-slate-200 truncate">—</div>
+          </div>
+        </div>
+        <div class="btn-row !mt-0">
+          <button id="btn-rfq-quote-claim" type="button" class="ui-btn ui-btn-emerald text-xs" onclick="executeRfqQuoteAndClaim()">Quote, Send USDT &amp; Claim RRTR</button>
+          <a id="rfq-usdt-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">USDT Tx ↗</a>
+          <a id="rfq-rrtr-link" href="#" target="_blank" rel="noopener noreferrer" class="ui-btn ui-btn-secondary text-xs" style="display:none;">RRTR Tx ↗</a>
+        </div>
+        <div id="rfq-receipts-list" class="text-xs font-mono text-slate-300 space-y-1">No RFQ receipts yet.</div>
+      </div>
+
+
+
+        
         <div id="manual-panel" class="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-3">
           <div class="text-xs font-mono text-slate-300">
             From: <strong id="summary-from-label" class="text-sky-400">—</strong> →
@@ -2919,6 +2960,227 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       await initApp();
     });
   </script>
+
+    <script>
+    const RFQ_API_BASE = "https://roton.store/rfq";
+    const STORAGE_RFQ_RECEIPTS = "roton_rfq_receipts_v1";
+    const RFQ_RRTR_ADDR = "0xE7c921e2f78a9BCA5e959acf4517501F426BfE30";
+    const RFQ_BSC_USDT_ADDR = "0x55d398326f99059fF775485246999027B3197955";
+
+    let activeRfqReceipt = null;
+    let rfqPollTimer = null;
+
+    function isRfqRrtrPair(fromTok, toTok) {
+      if (!document.getElementById("chk-use-rfq-desk")?.checked) return false;
+      if (!fromTok || !toTok || Number(fromTok.chainId) !== 56 || Number(toTok.chainId) !== 56) return false;
+      const fromSym = String(fromTok.symbol || "").toUpperCase();
+      const toAddr = String(toTok.address || "").toLowerCase();
+      const toSym = String(toTok.symbol || "").toUpperCase();
+      return fromSym === "USDT" && (toSym === "RRTR" || toAddr === RFQ_RRTR_ADDR.toLowerCase());
+    }
+
+    function saveRfqReceiptLocal(receipt) {
+      if (!receipt?.receipt_id) return;
+      const list = safeParseJson(localStorage.getItem(STORAGE_RFQ_RECEIPTS) || "{}", {});
+      list[receipt.receipt_id] = receipt;
+      localStorage.setItem(STORAGE_RFQ_RECEIPTS, JSON.stringify(list));
+    }
+
+    function renderRfqReceiptsList(rows) {
+      const box = document.getElementById("rfq-receipts-list");
+      if (!box) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        box.textContent = "No RFQ receipts yet.";
+        return;
+      }
+      box.innerHTML = rows.slice(0, 5).map((r) => {
+        const uLink = r.usdt_explorer_url ? `<a href="${r.usdt_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">USDT</a>` : "USDT: —";
+        const rLink = r.rrtr_explorer_url ? `<a href="${r.rrtr_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline">RRTR</a>` : "RRTR: —";
+        return `<div class="flex flex-wrap justify-between gap-2 py-1 border-b border-slate-800">
+          <span>${r.receipt_id} · ${r.usdt_status}/${r.rrtr_status}</span>
+          <span class="flex gap-2">${uLink} ${rLink}</span>
+        </div>`;
+      }).join("");
+    }
+
+    function renderRfqUi(receipt = activeRfqReceipt) {
+      activeRfqReceipt = receipt || null;
+      const r = activeRfqReceipt;
+      setElText("rfq-active-receipt-id", r?.receipt_id || "None");
+      setElText("rfq-active-status", r ? `${r.usdt_status || "PENDING"} → ${r.rrtr_status || "QUEUED"}` : "Idle");
+      setElText("rfq-maker-addr", r?.maker_address ? `${r.maker_address.slice(0, 8)}...${r.maker_address.slice(-6)}` : "Auto (Server)");
+
+      const uBtn = document.getElementById("rfq-usdt-link");
+      const rBtn = document.getElementById("rfq-rrtr-link");
+      if (uBtn) {
+        if (r?.usdt_explorer_url) { uBtn.href = r.usdt_explorer_url; uBtn.style.display = "inline-flex"; }
+        else uBtn.style.display = "none";
+      }
+      if (rBtn) {
+        if (r?.rrtr_explorer_url) { rBtn.href = r.rrtr_explorer_url; rBtn.style.display = "inline-flex"; }
+        else rBtn.style.display = "none";
+      }
+    }
+
+    async function checkRfqHealth() {
+      try {
+        const res = await fetchWithTimeout(`${RFQ_API_BASE}/health`, {}, 5000);
+        const data = await res.json();
+        setElText("rfq-health-badge", res.ok && data?.status === "ok" ? `RFQ: OK (${data.port || 5012})` : "RFQ: Err");
+        return res.ok;
+      } catch (_) {
+        setElText("rfq-health-badge", "RFQ: Offline");
+        return false;
+      }
+    }
+
+    async function pollRfqReceiptUntilSettled(receiptId, attempts = 12) {
+      if (rfqPollTimer) clearTimeout(rfqPollTimer);
+      for (let i = 0; i < attempts; i++) {
+        await new Promise((r) => setTimeout(r, 4000));
+        try {
+          const res = await fetchWithTimeout(`${RFQ_API_BASE}/receipt/${encodeURIComponent(receiptId)}`, {}, 6000);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (data?.receipt) {
+            saveRfqReceiptLocal(data.receipt);
+            renderRfqUi(data.receipt);
+            if (["SUBMITTED", "CONFIRMED", "FAILED"].includes(data.receipt.rrtr_status)) {
+              return data.receipt;
+            }
+          }
+        } catch (_) {}
+      }
+      return activeRfqReceipt;
+    }
+
+    async function refreshRfqWalletReceipts() {
+      const active = getActiveSavedWallet();
+      if (!active?.baseWallet?.address) return;
+      try {
+        const url = `${RFQ_API_BASE}/txs?address=${encodeURIComponent(active.baseWallet.address)}&chain_id=56&limit=10`;
+        const res = await fetchWithTimeout(url, {}, 6000);
+        if (!res.ok) return;
+        const data = await res.json();
+        renderRfqReceiptsList(data?.transactions || []);
+        if (data?.transactions?.[0]) renderRfqUi(data.transactions[0]);
+      } catch (_) {}
+    }
+
+    async function executeRfqQuoteAndClaim() {
+      if (busy) return;
+      const active = getActiveSavedWallet();
+      if (!active?.baseWallet?.address) { logMsg("[RFQ] No active wallet.", true); return; }
+
+      const chainId = 56;
+      const signer = await getSignerForChain(chainId);
+      const takerAddr = await signer.getAddress();
+      const usdtAmtHuman = resolveUsdInputToHumanAmount(
+        "usd-input-1a",
+        { chainId, address: RFQ_BSC_USDT_ADDR, symbol: "USDT", decimals: 18 },
+        "USDT",
+        "trade-amount"
+      );
+      const amountRaw = ethers.parseUnits(String(usdtAmtHuman), 18).toString();
+      const quoteId = `q_bsc_${Date.now()}_${Math.random().toString(16).slice(2, 8)}`;
+      const nonce = Math.floor(Date.now() / 1000);
+      const deadlineTs = nonce + 300;
+
+      busy = true;
+      try {
+        logMsg(`[RFQ] Requesting quote ${quoteId} for ${usdtAmtHuman} USDT → RRTR...`);
+        const qRes = await fetchWithTimeout(`${RFQ_API_BASE}/quote`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            quote_id: quoteId,
+            chain_id: chainId,
+            taker_address: takerAddr,
+            usdt_address: RFQ_BSC_USDT_ADDR,
+            usdt_decimals: 18,
+            usdt_amount_raw: amountRaw,
+            rrtr_chain_id: chainId,
+            rrtr_address: RFQ_RRTR_ADDR,
+            rrtr_decimals: 18,
+            rrtr_amount_raw: amountRaw,
+            nonce,
+            epoch: 0,
+            deadline_ts: deadlineTs,
+            explorer_base_url: "https://bscscan.com"
+          })
+        }, 10000);
+        const qData = await qRes.json();
+        if (!qRes.ok || !qData?.receipt) {
+          throw new Error(qData?.message || `Quote failed (${qRes.status})`);
+        }
+
+        const receipt = qData.receipt;
+        saveRfqReceiptLocal(receipt);
+        renderRfqUi(receipt);
+
+        const makerAddr = receipt.maker_address;
+        if (!validAddr(makerAddr)) throw new Error("Quote missing valid maker_address");
+
+        const usdtContract = new ethers.Contract(RFQ_BSC_USDT_ADDR, ERC20_ABI, signer);
+        const usdtTx = await usdtContract.transfer(normAddr(makerAddr), BigInt(amountRaw));
+        recordTxHash(chainId, usdtTx.hash, `RFQ USDT deposit (${receipt.receipt_id})`);
+        logMsg(`[RFQ] USDT sent: ${usdtTx.hash.slice(0, 14)}... waiting for receipt`);
+        const usdtRec = await usdtTx.wait();
+        if (!usdtRec || usdtRec.status === 0) throw new Error(`USDT transfer reverted: ${usdtTx.hash}`);
+
+        const cRes = await fetchWithTimeout(`${RFQ_API_BASE}/claim`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            receipt_id: receipt.receipt_id,
+            usdt_tx_hash: usdtTx.hash.toLowerCase()
+          })
+        }, 20000);
+        const cData = await cRes.json();
+        if (cData?.receipt) {
+          saveRfqReceiptLocal(cData.receipt);
+          renderRfqUi(cData.receipt);
+        }
+        if (cRes.status === 202) {
+          logMsg(`[RFQ] Awaiting confirmations for ${receipt.receipt_id}...`);
+          await pollRfqReceiptUntilSettled(receipt.receipt_id);
+        } else if (!cRes.ok) {
+          throw new Error(cData?.message || `Claim failed (${cRes.status})`);
+        } else {
+          logMsg(`[RFQ] Payout submitted: ${cData.receipt?.fro_sent_tx_hash || cData.receipt?.rrtr_tx_hash || "OK"}`);
+        }
+
+        await refreshRfqWalletReceipts();
+        refreshAllBalances().catch(() => {});
+      } catch (err) {
+        logMsg(`[RFQ ERR] ${err?.shortMessage || err?.message || err}`, true);
+      } finally {
+        busy = false;
+      }
+    }
+
+    // Hook Manual Buy when USDT -> RRTR on BSC is selected with the RFQ toggle enabled
+    const __origHandleManualBuy = window.handleManualBuy;
+    window.handleManualBuy = async function () {
+      if (isRfqRrtrPair(selectedFromToken, selectedToToken)) {
+        await executeRfqQuoteAndClaim();
+        return;
+      }
+      if (typeof __origHandleManualBuy === "function") return await __origHandleManualBuy();
+    };
+
+    const __origSwitchMainView = window.switchMainView;
+    window.switchMainView = function (view) {
+      if (typeof __origSwitchMainView === "function") __origSwitchMainView(view);
+      if (view === "trade") {
+        checkRfqHealth().catch(() => {});
+        refreshRfqWalletReceipts().catch(() => {});
+      }
+    };
+  </script>
+
+
+  
   <script data-goatcounter="https://roton.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
   
 </body>
