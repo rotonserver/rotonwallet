@@ -3122,41 +3122,38 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       localStorage.setItem(STORAGE_RFQ_RECEIPTS, JSON.stringify(list));
     }
 
-    function renderRfqReceiptsList(rows) {
-      const box = document.getElementById("rfq-receipts-list");
-      if (!box) return;
-      if (!Array.isArray(rows) || !rows.length) {
-        box.textContent = "No RFQ receipts yet.";
-        return;
-      }
-      box.innerHTML = rows.slice(0, 5).map((r) => {
-        const uLink = r.usdt_explorer_url ? `<a href="${r.usdt_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-sky-400 underline">Deposit</a>` : "Deposit: —";
-        const rLink = r.rrtr_explorer_url ? `<a href="${r.rrtr_explorer_url}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 underline">RRTR</a>` : "RRTR: —";
-        return `<div class="flex flex-wrap justify-between gap-2 py-1 border-b border-slate-800">
-          <span>${r.receipt_id} · ${r.usdt_status}/${r.rrtr_status}</span>
-          <span class="flex gap-2">${uLink} ${rLink}</span>
-        </div>`;
-      }).join("");
-    }
+   function renderRfqReceiptsList(rows) {
+  const box = document.getElementById("rfq-receipts-list");
+  if (!box) return;
+  if (!Array.isArray(rows) || !rows.length) {
+    box.textContent = "No RFQ receipts yet.";
+    return;
+  }
+  box.innerHTML = rows.slice(0, 5).map((r) => {
+    const depHash = r.usdt_tx_hash ? `${r.usdt_tx_hash.slice(0, 10)}...` : "—";
+    const rrtrHash = (r.fro_sent_tx_hash || r.rrtr_tx_hash)
+      ? `${(r.fro_sent_tx_hash || r.rrtr_tx_hash).slice(0, 10)}...`
+      : "—";
+    return `<div class="flex flex-wrap justify-between gap-2 py-1 border-b border-slate-800">
+      <span>${r.receipt_id} · ${r.usdt_status || "PENDING"}/${r.rrtr_status || "QUEUED"}</span>
+      <span class="text-slate-400">Dep: ${depHash} · RRTR: ${rrtrHash}</span>
+    </div>`;
+  }).join("");
+}
 
-    function renderRfqUi(receipt = activeRfqReceipt) {
-      activeRfqReceipt = receipt || null;
-      const r = activeRfqReceipt;
-      setElText("rfq-active-receipt-id", r?.receipt_id || "None");
-      setElText("rfq-active-status", r ? `${r.usdt_status || "PENDING"} → ${r.rrtr_status || "QUEUED"}` : "Idle");
-      setElText("rfq-maker-addr", r?.maker_address ? `${r.maker_address.slice(0, 8)}...${r.maker_address.slice(-6)}` : "Auto (Server)");
+function renderRfqUi(receipt = activeRfqReceipt) {
+  activeRfqReceipt = receipt || null;
+  const r = activeRfqReceipt;
+  setElText("rfq-active-receipt-id", r?.receipt_id || "None");
+  setElText("rfq-active-status", r ? `${r.usdt_status || "PENDING"} → ${r.rrtr_status || "QUEUED"}` : "Idle");
+  setElText("rfq-maker-addr", r?.maker_address ? `${r.maker_address.slice(0, 8)}...${r.maker_address.slice(-6)}` : "Auto (Server)");
 
-      const uBtn = document.getElementById("rfq-usdt-link");
-      const rBtn = document.getElementById("rfq-rrtr-link");
-      if (uBtn) {
-        if (r?.usdt_explorer_url) { uBtn.href = r.usdt_explorer_url; uBtn.style.display = "inline-flex"; }
-        else uBtn.style.display = "none";
-      }
-      if (rBtn) {
-        if (r?.rrtr_explorer_url) { rBtn.href = r.rrtr_explorer_url; rBtn.style.display = "inline-flex"; }
-        else rBtn.style.display = "none";
-      }
-    }
+  const uBtn = document.getElementById("rfq-usdt-link");
+  const rBtn = document.getElementById("rfq-rrtr-link");
+  if (uBtn) uBtn.style.display = "none";
+  if (rBtn) rBtn.style.display = "none";
+}
+
 
     async function checkRfqHealth() {
       try {
