@@ -1906,7 +1906,7 @@ const CHAIN_META = {
       return found;
     }
 
-    async function syncLiveTrendingTokens(silent = false) {
+        async function syncLiveTrendingTokens(silent = false) {
       if (isSyncingTrending) return;
       isSyncingTrending = true;
       lastDiscoveryError = "";
@@ -1921,6 +1921,7 @@ const CHAIN_META = {
           { q: "RRTR", slug: "bsc", cid: 56, cat: "nonbase" },
           { q: "USDC WETH", slug: "ethereum", cid: 1, cat: "base" },
           { q: "USDC WPOL", slug: "polygon", cid: 137, cat: "base" },
+          { q: "polygon", slug: "polygon", cid: 137, cat: "nonbase" },
           { q: "4663 WETH", slug: "robinhood", cid: RH_CHAIN_ID, cat: "nonbase" }
         ];
 
@@ -1931,7 +1932,7 @@ const CHAIN_META = {
             const slugToCid = { ethereum: 1, bsc: 56, polygon: 137, robinhood: RH_CHAIN_ID };
             const topByChain = (Array.isArray(boosts) ? boosts : [])
               .filter(b => slugToCid[String(b.chainId || "").toLowerCase()] && validAddr(b.tokenAddress))
-              .slice(0, 24);
+              .slice(0, 36);
 
             await Promise.allSettled(topByChain.map(async (b) => {
               const cid = slugToCid[String(b.chainId).toLowerCase()];
@@ -1969,7 +1970,7 @@ const CHAIN_META = {
             const pairs = ((rData?.pairs || [])
               .filter(p => String(p.chainId || "").toLowerCase() === qItem.slug && validAddr(p.baseToken?.address))
               .sort((a, b) => Number(b?.liquidity?.usd || 0) - Number(a?.liquidity?.usd || 0)))
-              .slice(0, 6);
+              .slice(0, 8);
             for (const best of pairs) {
               const addr = normAddr(best.baseToken.address);
               const k = keyFor(qItem.cid, addr);
@@ -1991,15 +1992,25 @@ const CHAIN_META = {
         }
 
         const gtFallbacks = [
-          [56, ["bsc"]],
-          [1, ["eth"]],
-          [137, ["polygon_pos", "polygon"]],
-          [RH_CHAIN_ID, ["robinhood"]]
+          { cid: 56, slugs: ["bsc"], minCount: 3, maxPools: 10, force: false },
+          { cid: 1, slugs: ["eth"], minCount: 3, maxPools: 10, force: false },
+          { cid: 137, slugs: ["polygon_pos", "polygon"], minCount: 3, maxPools: 12, force: true },
+          { cid: RH_CHAIN_ID, slugs: ["robinhood"], minCount: 3, maxPools: 10, force: false }
         ];
-        for (const [cid, slugs] of gtFallbacks) {
-          const countForChain = added.filter(t => Number(t.chainId) === cid).length;
-          if (countForChain < 3) {
-            try { added.push(...await fetchGeckoTerminalPoolsForChain(cid, slugs, seenAddrs, 10 - countForChain)); } catch (_) {}
+        for (const item of gtFallbacks) {
+          const countForChain = added.filter(t => Number(t.chainId) === item.cid).length;
+          if (item.force || countForChain < item.minCount) {
+            try {
+              const pools = await fetchGeckoTerminalPoolsForChain(item.cid, item.slugs, seenAddrs, item.maxPools);
+              if (item.cid === 137) {
+                for (const p of pools) {
+                  if (p.category === "base" && Number.isFinite(Number(p.priceChange24h))) {
+                    p.category = "nonbase";
+                  }
+                }
+              }
+              added.push(...pools);
+            } catch (_) {}
           }
         }
 
@@ -2046,6 +2057,7 @@ const CHAIN_META = {
         isSyncingTrending = false;
       }
     }
+    
 
     async function ensureErc20Approval(signer, tokenAddress, spender, rawAmountWei, symbol = "TOKEN") {
       if (!validAddr(tokenAddress) || tokenAddress.toLowerCase() === NATIVE_SENTINEL.toLowerCase()) return;
