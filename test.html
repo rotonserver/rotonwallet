@@ -288,196 +288,220 @@
       </div>
     </div>
 
-    <div id="trade-view" style="display:none;" class="space-y-4">
-      <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+    
+
+<div id="trade-view" style="display:none;" class="space-y-4">
+  <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+    <div>
+      <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
+      <p class="text-xs text-slate-400">FeeExecutor wrapping on 1, 56, 137, 4663 + Bungee/Router 1E path + auto-wrap native gas fallback + balance-aware source picker · 7-router parallel simulation</p>
+    </div>
+    <div class="flex flex-wrap gap-2 text-xs font-mono">
+      <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
+      <span id="pill-s2-ready" class="badge">Poly USDC: —</span>
+      <span id="pill-s2b-rh" class="badge">RH ETH+WETH: —</span>
+      <span id="pill-1e-chain" class="badge">1E Chain: None</span>
+    </div>
+  </div>
+
+  <div class="card space-y-3">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+      <div>
+        <div class="flex justify-between items-center">
+          <label for="tradeNetworkSelect" class="text-xs text-slate-400">Network / Chain</label>
+          <span id="tradeChainBadge" class="badge">Chain ID: 56</span>
+        </div>
+        <div class="flex gap-2 items-center mt-1">
+          <select id="tradeNetworkSelect" class="!mb-0 flex-1" onchange="syncNetworkFromTrade(this.value)"></select>
+          <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('trade')">+ Add Chain</button>
+        </div>
+      </div>
+      <div>
+        <label for="tradeWalletSelect" class="text-xs text-slate-400">Active Saved Wallet (Signer)</label>
+        <select id="tradeWalletSelect" class="!mb-0 mt-1" onchange="syncWalletFromTrade(this.value)"></select>
+      </div>
+      <div>
+        <label for="tradeCustomTokenAddr" class="text-xs text-slate-400">Add / Track Token (0x on Active Chain)</label>
+        <div class="flex gap-2 items-center mt-1">
+          <input id="tradeCustomTokenAddr" placeholder="Paste ERC-20 0x address" class="!mb-0 flex-1" />
+          <button type="button" class="ui-btn ui-btn-emerald shrink-0" onclick="addCustomTokenFromTrade()">+ Track Token</button>
+        </div>
+      </div>
+    </div>
+    <div id="trade-add-chain-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-slate-700 space-y-2">
+      <div class="text-xs font-semibold text-emerald-400">Add Custom EVM Network</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <input id="trade-new-chain-name" placeholder="Name (e.g. Arbitrum One)" class="!mb-0 text-xs" />
+        <input id="trade-new-chain-id" type="number" placeholder="Chain ID (e.g. 42161)" class="!mb-0 text-xs" />
+        <input id="trade-new-chain-symbol" placeholder="Native Symbol (e.g. ETH)" class="!mb-0 text-xs" />
+        <input id="trade-new-chain-rpc" placeholder="RPC URL (https://...)" class="!mb-0 text-xs" />
+      </div>
+      <div class="flex gap-2">
+        <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="saveCustomChain('trade')">Save &amp; Switch Chain</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="toggleAddChainForm('trade')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
+    <div class="card !mb-0">
+      <div class="text-indigo-400">Ethereum (1)</div>
+      <div id="bal-eth-native" class="text-base font-bold mt-1">—</div>
+      <div id="bal-eth-weth" class="text-slate-400">WETH: —</div>
+    </div>
+    <div class="card !mb-0">
+      <div class="text-amber-400">BSC (56)</div>
+      <div id="bal-bsc-bnb" class="text-base font-bold mt-1">—</div>
+      <div id="bal-bsc-wbnb" class="text-slate-400">WBNB: —</div>
+    </div>
+    <div class="card !mb-0">
+      <div class="text-emerald-400">BSC USDT / Poly USDC</div>
+      <div id="bal-bsc-usdt" class="text-base font-bold text-emerald-400 mt-1">—</div>
+      <div id="bal-poly-usdc" class="text-purple-300">Poly USDC: —</div>
+    </div>
+    <div class="card !mb-0">
+      <div class="text-purple-400">Polygon (137)</div>
+      <div id="bal-poly-pol" class="text-base font-bold mt-1">—</div>
+      <div id="bal-poly-wpol" class="text-slate-400">WPOL: —</div>
+    </div>
+    <div class="card !mb-0 col-span-2 md:col-span-1">
+      <div class="text-sky-400">Robinhood (4663)</div>
+      <div id="bal-rh-eth" class="text-base font-bold mt-1">—</div>
+      <div id="bal-rh-weth" class="text-slate-400">WETH: —</div>
+      <div id="bal-rh-status" class="text-[10px] text-slate-500">RPC: Idle</div>
+    </div>
+  </div>
+
+  <div id="hold-timer-card" class="card space-y-3">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <div class="flex items-center gap-2">
+        <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Parallel Execution (Max 4)</strong>
+        <span id="hold-active-count" class="badge">0 / 4 Held</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
+        <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
+        <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-emerald text-xs" onclick="stopAndExecuteSelectedSlot()">Stop &amp; Execute Selected</button>
+        <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseAllHoldTimers()">Pause / Resume</button>
+        <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopAllHoldTimers()">Stop All</button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-xs font-mono" style="min-width:600px; border-collapse:collapse;">
+        <thead>
+          <tr class="text-slate-400 border-b border-slate-800">
+            <th class="py-1.5 pr-2">Sel</th>
+            <th class="py-1.5 pr-2">Active Pair (Chain)</th>
+            <th class="py-1.5 pr-2">Entry</th>
+            <th class="py-1.5 pr-2">Live (&Delta;%)</th>
+            <th class="py-1.5 pr-2">Timer (sec)</th>
+            <th class="py-1.5">Action</th>
+          </tr>
+        </thead>
+        <tbody id="hold-slots-tbody"></tbody>
+      </table>
+    </div>
+    <div class="text-[11px] font-mono text-slate-400">
+      Click any row to select it. Up to 4 transactions can run in parallel (each held row submits to its respective router when its timer ends or on Stop &amp; Execute).
+    </div>
+  </div>
+
+  <div class="card space-y-4">
+    <div class="flex flex-wrap justify-between items-center gap-2">
+      <div>
+        <strong class="text-sm">Mode, FeeExecutor &amp; Swap Controls</strong>
+        <span id="active-mode-badge" class="badge ml-2">MANUAL</span>
+        <span id="trending-sync-badge" class="badge ml-1">Syncing 24h...</span>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">
+        <label class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
+          <input id="chk-use-fee-executor" type="checkbox" checked class="!w-auto !m-0" />
+          <span>Use FeeExecutor (Core Chains)</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-xs font-mono text-sky-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
+          <input id="chk-auto-wrap-funding" type="checkbox" checked class="!w-auto !m-0" />
+          <span>Auto-Wrap Native if ERC20 Low</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 text-xs font-mono text-amber-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
+          <input id="chk-fee-gate" type="checkbox" class="!w-auto !m-0" />
+          <span>FeeContract Gate</span>
+        </label>
+        <input id="ks-api-key" type="password" placeholder="Optional KyberSwap X-Api-Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
+        <input id="mm-api-key" type="password" placeholder="Optional MetaMask Swap Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveMmApiKey()" />
+        <input id="bungee-api-key" type="password" placeholder="Optional Bungee API Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveBungeeKey()" />
+        <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
+        <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
+        <button type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync Live Tokens</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+      <div class="space-y-2">
         <div>
-          <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
-          <p class="text-xs text-slate-400">FeeExecutor wrapping on 1, 56, 137, 4663 + auto-wrap native gas fallback + balance-aware source picker · 7-router parallel simulation</p>
+          <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
+          <select id="from-token-select" onchange="syncFromDropdownAndSummary()"></select>
+          <div class="text-[11px] font-mono text-emerald-400">Bal: <span id="from-token-balance">0.000000</span></div>
         </div>
-        <div class="flex flex-wrap gap-2 text-xs font-mono">
-          <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
-          <span id="pill-s2-ready" class="badge">Poly USDC: —</span>
-          <span id="pill-s2b-rh" class="badge">RH ETH+WETH: —</span>
-        </div>
-      </div>
-
-      <div class="card space-y-3">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-          <div>
-            <div class="flex justify-between items-center">
-              <label for="tradeNetworkSelect" class="text-xs text-slate-400">Network / Chain</label>
-              <span id="tradeChainBadge" class="badge">Chain ID: 56</span>
-            </div>
-            <div class="flex gap-2 items-center mt-1">
-              <select id="tradeNetworkSelect" class="!mb-0 flex-1" onchange="syncNetworkFromTrade(this.value)"></select>
-              <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('trade')">+ Add Chain</button>
-            </div>
-          </div>
-          <div>
-            <label for="tradeWalletSelect" class="text-xs text-slate-400">Active Saved Wallet (Signer)</label>
-            <select id="tradeWalletSelect" class="!mb-0 mt-1" onchange="syncWalletFromTrade(this.value)"></select>
-          </div>
-          <div>
-            <label for="tradeCustomTokenAddr" class="text-xs text-slate-400">Add / Track Token (0x on Active Chain)</label>
-            <div class="flex gap-2 items-center mt-1">
-              <input id="tradeCustomTokenAddr" placeholder="Paste ERC-20 0x address" class="!mb-0 flex-1" />
-              <button type="button" class="ui-btn ui-btn-emerald shrink-0" onclick="addCustomTokenFromTrade()">+ Track Token</button>
-            </div>
-          </div>
-        </div>
-        <div id="trade-add-chain-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-slate-700 space-y-2">
-          <div class="text-xs font-semibold text-emerald-400">Add Custom EVM Network</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-            <input id="trade-new-chain-name" placeholder="Name (e.g. Arbitrum One)" class="!mb-0 text-xs" />
-            <input id="trade-new-chain-id" type="number" placeholder="Chain ID (e.g. 42161)" class="!mb-0 text-xs" />
-            <input id="trade-new-chain-symbol" placeholder="Native Symbol (e.g. ETH)" class="!mb-0 text-xs" />
-            <input id="trade-new-chain-rpc" placeholder="RPC URL (https://...)" class="!mb-0 text-xs" />
-          </div>
-          <div class="flex gap-2">
-            <button type="button" class="ui-btn ui-btn-emerald text-xs" onclick="saveCustomChain('trade')">Save &amp; Switch Chain</button>
-            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="toggleAddChainForm('trade')">Cancel</button>
-          </div>
+        <div>
+          <label for="to-token-select" class="text-xs text-slate-400">To Token</label>
+          <select id="to-token-select" onchange="syncToDropdownAndSummary()"></select>
+          <div class="text-[11px] font-mono text-sky-400">Bal: <span id="to-token-balance">0.000000</span></div>
         </div>
       </div>
-
-      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs font-mono">
-        <div class="card !mb-0">
-          <div class="text-indigo-400">Ethereum (1)</div>
-          <div id="bal-eth-native" class="text-base font-bold mt-1">—</div>
-          <div id="bal-eth-weth" class="text-slate-400">WETH: —</div>
-        </div>
-        <div class="card !mb-0">
-          <div class="text-amber-400">BSC (56)</div>
-          <div id="bal-bsc-bnb" class="text-base font-bold mt-1">—</div>
-          <div id="bal-bsc-wbnb" class="text-slate-400">WBNB: —</div>
-        </div>
-        <div class="card !mb-0">
-          <div class="text-emerald-400">BSC USDT / Poly USDC</div>
-          <div id="bal-bsc-usdt" class="text-base font-bold text-emerald-400 mt-1">—</div>
-          <div id="bal-poly-usdc" class="text-purple-300">Poly USDC: —</div>
-        </div>
-        <div class="card !mb-0">
-          <div class="text-purple-400">Polygon (137)</div>
-          <div id="bal-poly-pol" class="text-base font-bold mt-1">—</div>
-          <div id="bal-poly-wpol" class="text-slate-400">WPOL: —</div>
-        </div>
-        <div class="card !mb-0 col-span-2 md:col-span-1">
-          <div class="text-sky-400">Robinhood (4663)</div>
-          <div id="bal-rh-eth" class="text-base font-bold mt-1">—</div>
-          <div id="bal-rh-weth" class="text-slate-400">WETH: —</div>
-          <div id="bal-rh-status" class="text-[10px] text-slate-500">RPC: Idle</div>
-        </div>
+      <div>
+        <label for="usd-input-1a" class="text-xs text-slate-400">1A · BSC ($ USD)</label>
+        <input id="usd-input-1a" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1a')" />
+        <input id="trade-amount" type="text" value="0.00016" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+        <div id="usd-est-1a" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
       </div>
-
-      <div id="hold-timer-card" class="card space-y-3">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <div class="flex items-center gap-2">
-            <strong class="text-sm text-amber-300">Hold Stop-Timer &amp; Parallel Execution (Max 4)</strong>
-            <span id="hold-active-count" class="badge">0 / 4 Held</span>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label for="target-gain-pct" class="text-xs font-mono text-slate-300">Target Gain %:</label>
-            <input id="target-gain-pct" type="number" step="0.5" value="5" class="w-20 !mb-0 font-mono" />
-            <button id="btn-stop-timer-sell" type="button" disabled class="ui-btn ui-btn-emerald text-xs" onclick="stopAndExecuteSelectedSlot()">Stop &amp; Execute Selected</button>
-            <button type="button" class="ui-btn ui-btn-secondary text-xs" onclick="togglePauseAllHoldTimers()">Pause / Resume</button>
-            <button type="button" class="ui-btn ui-btn-danger text-xs" onclick="stopAllHoldTimers()">Stop All</button>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs font-mono" style="min-width:600px; border-collapse:collapse;">
-            <thead>
-              <tr class="text-slate-400 border-b border-slate-800">
-                <th class="py-1.5 pr-2">Sel</th>
-                <th class="py-1.5 pr-2">Active Pair (Chain)</th>
-                <th class="py-1.5 pr-2">Entry</th>
-                <th class="py-1.5 pr-2">Live (&Delta;%)</th>
-                <th class="py-1.5 pr-2">Timer (sec)</th>
-                <th class="py-1.5">Action</th>
-              </tr>
-            </thead>
-            <tbody id="hold-slots-tbody"></tbody>
-          </table>
-        </div>
-        <div class="text-[11px] font-mono text-slate-400">
-          Click any row to select it. Up to 4 transactions can run in parallel (each held row submits to its respective router when its timer ends or on Stop &amp; Execute).
-        </div>
+      <div>
+        <label for="usd-input-1b" class="text-xs text-slate-400">1B · Polygon ($ USD)</label>
+        <input id="usd-input-1b" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1b')" />
+        <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+        <div id="usd-est-1b" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
       </div>
+      <div>
+        <label for="usd-input-1c" class="text-xs text-slate-400">1C · Robinhood ($ USD)</label>
+        <input id="usd-input-1c" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1c')" />
+        <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+        <div id="usd-est-1c" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+      </div>
+      <div>
+        <label for="usd-input-1d" class="text-xs text-slate-400">1D · Ethereum ($ USD)</label>
+        <input id="usd-input-1d" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1d')" />
+        <input id="eth-main-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+        <div id="usd-est-1d" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
+      </div>
+      <div>
+        <label for="usd-input-1e" class="text-xs text-slate-400">1E · Others ($ USD)</label>
+        <input id="usd-input-1e" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1e')" />
+        <input id="other-chain-amount" type="text" value="0" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
+        <div id="usd-est-1e" class="text-[11px] font-mono text-sky-400">≈ $0.1000</div>
+      </div>
+      <div>
+        <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
+        <input id="hold-seconds" type="number" value="5" min="0" max="108000" />
+        <label class="inline-flex items-center gap-1 text-xs text-slate-300">
+          <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
+          <span>Auto Sell-Back</span>
+        </label>
+      </div>
+    </div>
 
-      <div class="card space-y-4">
-        <div class="flex flex-wrap justify-between items-center gap-2">
-          <div>
-            <strong class="text-sm">Mode, FeeExecutor &amp; Swap Controls</strong>
-            <span id="active-mode-badge" class="badge ml-2">MANUAL</span>
-            <span id="trending-sync-badge" class="badge ml-1">Syncing 24h...</span>
-          </div>
-          <div class="flex flex-wrap gap-2 items-center">
-            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-emerald-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
-              <input id="chk-use-fee-executor" type="checkbox" checked class="!w-auto !m-0" />
-              <span>Use FeeExecutor (All Chains)</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-sky-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
-              <input id="chk-auto-wrap-funding" type="checkbox" checked class="!w-auto !m-0" />
-              <span>Auto-Wrap Native if ERC20 Low</span>
-            </label>
-            <label class="inline-flex items-center gap-1.5 text-xs font-mono text-amber-300 px-2 py-1 rounded bg-slate-950 border border-slate-700 cursor-pointer">
-              <input id="chk-fee-gate" type="checkbox" class="!w-auto !m-0" />
-              <span>FeeContract Gate</span>
-            </label>
-            <input id="ks-api-key" type="password" placeholder="Optional KyberSwap X-Api-Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveKsApiKey()" />
-            <input id="mm-api-key" type="password" placeholder="Optional MetaMask Swap Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveMmApiKey()" />
-            <input id="bungee-api-key" type="password" placeholder="Optional Bungee API Key" class="!w-40 !mb-0 text-xs font-mono" onchange="saveBungeeKey()" />
-            <button id="mode-manual-btn" type="button" class="ui-btn ui-btn-emerald" onclick="setExecMode('manual')">Manual</button>
-            <button id="mode-auto-btn" type="button" class="ui-btn ui-btn-secondary" onclick="setExecMode('auto')">Automatic Stages</button>
-            <button type="button" class="ui-btn ui-btn-secondary" onclick="syncLiveTrendingTokens()">↻ Sync Live Tokens</button>
-          </div>
-        </div>
+    <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
+      <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages pick funded source assets on each chain, select only positive 24h tokens (&gt; 0%), and halt on failures. 1E uses Bungee/Router without FeeExecutor.</div>
+      <div class="btn-row">
+        <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABsc)">1A · BSC (+24h)</button>
+        <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BPolygon)">1B · Polygon (+24h)</button>
+        <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1CRobinhood)">1C · Robinhood (+24h)</button>
+        <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1DEthereum)">1D · Ethereum (+24h)</button>
+        <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1EOthers)">1E · Others (+24h)</button>
+        <button type="button" class="ui-btn ui-btn-emerald" onclick="runGuardedStage(runAllStagesSequentially)">Run All (1A→1E)</button>
+      </div>
+    </div>
+  </div>
+</div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
-          <div class="space-y-2">
-            <div>
-              <label for="from-token-select" class="text-xs text-slate-400">From Token</label>
-              <select id="from-token-select" onchange="syncFromDropdownAndSummary()"></select>
-              <div class="text-[11px] font-mono text-emerald-400">Bal: <span id="from-token-balance">0.000000</span></div>
-            </div>
-            <div>
-              <label for="to-token-select" class="text-xs text-slate-400">To Token</label>
-              <select id="to-token-select" onchange="syncToDropdownAndSummary()"></select>
-              <div class="text-[11px] font-mono text-sky-400">Bal: <span id="to-token-balance">0.000000</span></div>
-            </div>
-          </div>
-          <div>
-            <label for="usd-input-1a" class="text-xs text-slate-400">1A · BSC ($ USD)</label>
-            <input id="usd-input-1a" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1a')" />
-            <input id="trade-amount" type="text" value="0.00016" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1a" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
-          </div>
-          <div>
-            <label for="usd-input-1b" class="text-xs text-slate-400">1B · Polygon ($ USD)</label>
-            <input id="usd-input-1b" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1b')" />
-            <input id="poly-usdc-amount" type="text" value="0.10" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1b" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
-          </div>
-          <div>
-            <label for="usd-input-1c" class="text-xs text-slate-400">1C · Robinhood ($ USD)</label>
-            <input id="usd-input-1c" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1c')" />
-            <input id="rh-weth-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1c" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
-          </div>
-          <div>
-            <label for="usd-input-1d" class="text-xs text-slate-400">1D · Ethereum ($ USD)</label>
-            <input id="usd-input-1d" data-input-mode="usd" type="number" step="0.01" value="0.10" placeholder="$ USD" class="!mb-1 text-xs font-mono" oninput="syncStageUsdInputs('1d')" />
-            <input id="eth-main-amount" type="text" value="0.00005" readonly class="text-xs font-mono text-slate-400 !py-1.5" oninput="updateTradeInputUsdHints(); syncUsdInputsFromTokenFields();" />
-            <div id="usd-est-1d" class="text-[11px] font-mono text-emerald-400">≈ $0.1000</div>
-          </div>
-          <div>
-            <label for="hold-seconds" class="text-xs text-slate-400">Hold (sec)</label>
-            <input id="hold-seconds" type="number" value="5" min="0" max="108000" />
-            <label class="inline-flex items-center gap-1 text-xs text-slate-300">
-              <input id="chk-auto-sellback" type="checkbox" checked class="!w-auto !m-0" />
-              <span>Auto Sell-Back</span>
-            </label>
-          </div>
-        </div>
 
         
 
@@ -3307,7 +3331,53 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   };
 })();
 
-    
+
+
+    <script>
+  (function sync1ETradeUi() {
+    const CORE_CHAIN_IDS = new Set([1, 56, 137, 4663]);
+
+    function update1EBadge() {
+      const badge = document.getElementById("pill-1e-chain");
+      if (!badge) return;
+      const customNet = (typeof NETWORKS !== "undefined" ? NETWORKS : [])
+        .find(n => !CORE_CHAIN_IDS.has(Number(n.chainId)));
+      badge.textContent = customNet
+        ? `1E Chain: ${customNet.name} (${customNet.chainId})`
+        : "1E Chain: None (Add Chain)";
+    }
+
+    const origSync = window.syncStageUsdInputs;
+    window.syncStageUsdInputs = function patchedSyncStageUsdInputs(stageKey) {
+      update1EBadge();
+      if (stageKey === "1e") {
+        const cfg = (STAGE_INPUT_CONFIGS || []).find(c => c.stage === "1e");
+        const tok = cfg?.getToken?.();
+        if (!tok) {
+          const amtEl = document.getElementById("other-chain-amount");
+          const estEl = document.getElementById("usd-est-1e");
+          if (amtEl) amtEl.value = "0";
+          if (estEl) estEl.textContent = "Add a non-core chain first";
+          return;
+        }
+        applyUsdInputToField("usd-input-1e", "other-chain-amount", tok, cfg.fallbackSym || "ETH");
+        return;
+      }
+      if (typeof origSync === "function") return origSync(stageKey);
+    };
+
+    const origPopulate = window.populateChainSelects;
+    if (typeof origPopulate === "function") {
+      window.populateChainSelects = function patchedPopulateChainSelects() {
+        origPopulate();
+        update1EBadge();
+      };
+    }
+
+    window.addEventListener("DOMContentLoaded", update1EBadge);
+  })();
+</script>
+
 
 
   
