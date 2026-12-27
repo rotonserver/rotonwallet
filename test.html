@@ -3032,10 +3032,12 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
 
     
 
-  <script>
+<script>
   (function enableUniversal1EAndBungee() {
     const CORE_CHAIN_IDS = new Set([1, 56, 137, 4663]);
     const BUNGEE_PUBLIC_API = "https://public-backend.bungee.exchange/api/v1";
+    const NATIVE_SENTINEL = window.NATIVE_SENTINEL || "0xEeeeeEeeeEeEeeEeEeEeeEeEeEeEeEeEeEEeEeeE";
+    const STORAGE_BUNGEE_KEY = window.STORAGE_BUNGEE_KEY || "roton_bungee_api_key";
 
     const CHAIN_SLUG_ALIASES = {
       42161: { gt: ["arbitrum"], ds: "arbitrum", oo: "arbitrum" },
@@ -3050,52 +3052,72 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       100:   { gt: ["xdai", "gnosis"], ds: "gnosischain", oo: "xdai" }
     };
 
+    const getProvider = (signer) => signer?.provider || window.provider || null;
+
+    const toBigIntValue = (val, fallback = 0n) => {
+      if (val === undefined || val === null || val === "") return fallback;
+      if (typeof val === "bigint") return val;
+      if (typeof val === "number") return BigInt(Math.trunc(val));
+      const str = String(val).trim();
+      return str.startsWith("0x") || str.startsWith("0X") ? BigInt(str) : BigInt(str);
+    };
+
     const getActiveOtherChainId = () => {
-      const selCid = Number(selectedFromToken?.chainId || 0);
+      const selCid = Number(window.selectedFromToken?.chainId || 0);
       if (selCid && !CORE_CHAIN_IDS.has(selCid)) return selCid;
-      const netCid = Number(NETWORKS[activeNetIndex]?.chainId || 0);
+      const networks = Array.isArray(window.NETWORKS) ? window.NETWORKS : [];
+      const activeIdx = Number(window.activeNetIndex || 0);
+      const netCid = Number(networks[activeIdx]?.chainId || 0);
       if (netCid && !CORE_CHAIN_IDS.has(netCid)) return netCid;
-      const firstCustom = NETWORKS.find(n => !CORE_CHAIN_IDS.has(Number(n.chainId)));
+      const firstCustom = networks.find(n => !CORE_CHAIN_IDS.has(Number(n.chainId)));
       return firstCustom ? Number(firstCustom.chainId) : null;
     };
 
     // Register generic 1E stage input
-    const existing1e = STAGE_INPUT_CONFIGS.findIndex(c => c.stage === "1e");
-    const cfg1e = {
-      stage: "1e",
-      get chainId() { return getActiveOtherChainId() || -1; },
-      usdId: "usd-input-1e",
-      tokId: "other-chain-amount",
-      estId: "usd-est-1e",
-      get fallbackSym() {
-        const cid = getActiveOtherChainId();
-        return (selectedFromToken && Number(selectedFromToken.chainId) === cid)
-          ? selectedFromToken.symbol
-          : (CHAIN_META[cid]?.nativeSymbol || "ETH");
-      },
-      getToken: () => {
-        const cid = getActiveOtherChainId();
-        if (!cid) return null;
-        if (selectedFromToken && Number(selectedFromToken.chainId) === cid) return selectedFromToken;
-        return WALLET_FROM_TOKENS.find(t => Number(t.chainId) === cid) || null;
-      }
+    if (Array.isArray(window.STAGE_INPUT_CONFIGS)) {
+      const existing1e = STAGE_INPUT_CONFIGS.findIndex(c => c.stage === "1e");
+      const cfg1e = {
+        stage: "1e",
+        get chainId() { return getActiveOtherChainId() || -1; },
+        usdId: "usd-input-1e",
+        tokId: "other-chain-amount",
+        estId: "usd-est-1e",
+        get fallbackSym() {
+          const cid = getActiveOtherChainId();
+          const sel = window.selectedFromToken;
+          return (sel && Number(sel.chainId) === cid)
+            ? sel.symbol
+            : (window.CHAIN_META?.[cid]?.nativeSymbol || "ETH");
+        },
+        getToken: () => {
+          const cid = getActiveOtherChainId();
+          if (!cid) return null;
+          const sel = window.selectedFromToken;
+          if (sel && Number(sel.chainId) === cid) return sel;
+          return (window.WALLET_FROM_TOKENS || []).find(t => Number(t.chainId) === cid) || null;
+        }
+      };
+      if (existing1e >= 0) STAGE_INPUT_CONFIGS[existing1e] = cfg1e;
+      else STAGE_INPUT_CONFIGS.push(cfg1e);
+    }
+
+    const isNativeToken = (tok) => {
+      const addr = String(tok?.address || "").toLowerCase();
+      return Boolean(tok?.isNative) || !validAddr(tok?.address) || addr === NATIVE_SENTINEL.toLowerCase();
     };
-    if (existing1e >= 0) STAGE_INPUT_CONFIGS[existing1e] = cfg1e;
-    else STAGE_INPUT_CONFIGS.push(cfg1e);
 
     // --- Bungee Quote + Execution (keyless public backend, optional API key) ---
     async function executeBungeeSwap(signer, chainId, fromToken, toToken, rawAmountInWei) {
       const owner = await signer.getAddress();
-      const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || String(fromToken.address).toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || String(toToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
+      const isInNative = isNativeToken(fromToken);
       const inAddr = isInNative ? NATIVE_SENTINEL : normAddr(fromToken.address);
-      const outAddr = isOutNative ? NATIVE_SENTINEL : normAddr(toToken.address);
+      const outAddr = isNativeToken(toToken) ? NATIVE_SENTINEL : normAddr(toToken.address);
 
       const bungeeKey = (document.getElementById("bungee-api-key")?.value || localStorage.getItem(STORAGE_BUNGEE_KEY) || "").trim();
       const headers = { Accept: "application/json" };
       if (bungeeKey) headers["x-api-key"] = bungeeKey;
 
-      const slippage = (Number(ROUTER_PRIORITY_CONFIG?.slippageBps || 150) / 100).toFixed(2);
+      const slippage = (Number(window.ROUTER_PRIORITY_CONFIG?.slippageBps || 150) / 100).toFixed(2);
       const params = new URLSearchParams({
         userAddress: owner,
         receiverAddress: owner,
@@ -3124,7 +3146,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       const tx = await signer.sendTransaction({
         to: normAddr(txData.to),
         data: txData.data,
-        value: txData.value ? BigInt(txData.value) : (isInNative ? rawAmountInWei : 0n)
+        value: toBigIntValue(txData.value, isInNative ? rawAmountInWei : 0n)
       });
       recordTxHash(chainId, tx.hash, `${fromToken.symbol}->${toToken.symbol} (Bungee)`);
       const receipt = await tx.wait();
@@ -3135,22 +3157,24 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
     // --- OpenOcean Quote + Execution (keyless, user pays gas) ---
     async function executeOpenOceanSwap(signer, chainId, fromToken, toToken, rawAmountInWei) {
       const cid = Number(chainId);
-      const slug = CHAIN_SLUG_ALIASES[cid]?.oo || CHAIN_META[cid]?.slug;
+      const slug = CHAIN_SLUG_ALIASES[cid]?.oo || window.CHAIN_META?.[cid]?.slug;
       if (!slug) throw new Error(`OpenOcean slug not mapped for chain ${cid}`);
 
-      const owner = await signer.getAddress();
-      const isInNative = Boolean(fromToken.isNative) || !validAddr(fromToken.address) || String(fromToken.address).toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const isOutNative = Boolean(toToken.isNative) || !validAddr(toToken.address) || String(toToken.address || "").toLowerCase() === NATIVE_SENTINEL.toLowerCase();
-      const inAddr = isInNative ? NATIVE_SENTINEL : normAddr(fromToken.address);
-      const outAddr = isOutNative ? NATIVE_SENTINEL : normAddr(toToken.address);
+      const provider = getProvider(signer);
+      if (!provider) throw new Error(`No provider available for chain ${cid}`);
 
-      const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
+      const owner = await signer.getAddress();
+      const isInNative = isNativeToken(fromToken);
+      const inAddr = isInNative ? NATIVE_SENTINEL : normAddr(fromToken.address);
+      const outAddr = isNativeToken(toToken) ? NATIVE_SENTINEL : normAddr(toToken.address);
+
+      const decIn = await resolveTokenDecimals(provider, fromToken, fromToken.decimals ?? 18);
       const amountHuman = ethers.formatUnits(rawAmountInWei, decIn);
-      const slippagePct = (Number(ROUTER_PRIORITY_CONFIG?.slippageBps || 150) / 100).toFixed(2);
+      const slippagePct = (Number(window.ROUTER_PRIORITY_CONFIG?.slippageBps || 150) / 100).toFixed(2);
 
       let gasPriceGwei = 3;
       try {
-        const feeData = await signer.provider.getFeeData();
+        const feeData = await provider.getFeeData();
         if (feeData?.gasPrice) {
           gasPriceGwei = Math.max(1, Math.ceil(Number(ethers.formatUnits(feeData.gasPrice, "gwei"))));
         }
@@ -3165,9 +3189,11 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
         account: owner
       });
 
-      const res = await fetchWithTimeout(`https://open-api.openocean.finance/v3/${encodeURIComponent(slug)}/swap_quote?${params.toString()}`, {
-        headers: { Accept: "application/json" }
-      }, 8000);
+      const res = await fetchWithTimeout(
+        `https://open-api.openocean.finance/v3/${encodeURIComponent(slug)}/swap_quote?${params.toString()}`,
+        { headers: { Accept: "application/json" } },
+        8000
+      );
       if (!res.ok) throw new Error(`OpenOcean HTTP ${res.status}`);
       const payload = await res.json();
       const txData = payload?.data;
@@ -3182,7 +3208,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
       const tx = await signer.sendTransaction({
         to: normAddr(txData.to),
         data: txData.data,
-        value: txData.value ? BigInt(txData.value) : (isInNative ? rawAmountInWei : 0n)
+        value: toBigIntValue(txData.value, isInNative ? rawAmountInWei : 0n)
       });
       recordTxHash(cid, tx.hash, `${fromToken.symbol}->${toToken.symbol} (OpenOcean)`);
       const receipt = await tx.wait();
@@ -3196,24 +3222,81 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
     const __origUniversalSwap = window.executeUniversalSwap;
     window.executeUniversalSwap = async function patchedUniversalSwap(fromToken, toToken, humanAmountStr) {
       const chainId = Number(fromToken?.chainId);
+      if (!chainId) throw new Error("Missing source chainId for swap");
+
+      const cleanedAmount = String(humanAmountStr ?? "").trim();
+      if (!cleanedAmount || Number(cleanedAmount) <= 0) {
+        throw new Error("Swap amount must be greater than 0");
+      }
+
       const isOtherChain = !CORE_CHAIN_IDS.has(chainId);
 
-      if (!isOtherChain) {
+      if (!isOtherChain && typeof __origUniversalSwap === "function") {
         try {
-          return await __origUniversalSwap(fromToken, toToken, humanAmountStr);
+          return await __origUniversalSwap(fromToken, toToken, cleanedAmount);
         } catch (coreErr) {
           const signer = await getSignerForChain(chainId);
-          const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
-          const reqWei = ethers.parseUnits(String(humanAmountStr).trim(), decIn);
+          const provider = getProvider(signer);
+          const decIn = await resolveTokenDecimals(provider, fromToken, fromToken.decimals ?? 18);
+          const reqWei = ethers.parseUnits(cleanedAmount, decIn);
           try {
             logMsg(`[BUNGEE-FALLBACK chain ${chainId}] Core routers failed, trying Bungee...`);
             return await executeBungeeSwap(signer, chainId, fromToken, toToken, reqWei);
           } catch (bungeeErr) {
             logMsg(`[OPENOCEAN-FALLBACK chain ${chainId}] Bungee failed, trying OpenOcean...`);
-            return await executeOpenOceanSwap(signer, chainId, fromToken, toToken, reqWei);
+            try {
+              return await executeOpenOceanSwap(signer, chainId, fromToken, toToken, reqWei);
+            } catch (ooErr) {
+              throw new Error(
+                `All engines failed on chain ${chainId}: core=${coreErr?.message || coreErr}; bungee=${bungeeErr?.message || bungeeErr}; openocean=${ooErr?.message || ooErr}`
+              );
+            }
           }
         }
       }
+
+      // 1E (non-core chains) path: bypass FeeExecutor; try RotonRouter if exposed, then Bungee -> OpenOcean -> KyberSwap
+      const signer = await getSignerForChain(chainId);
+      const provider = getProvider(signer);
+      const decIn = await resolveTokenDecimals(provider, fromToken, fromToken.decimals ?? 18);
+      const reqWei = ethers.parseUnits(cleanedAmount, decIn);
+      const errors = [];
+
+      if (typeof window.executeRotonRouterSwap === "function") {
+        try {
+          return await window.executeRotonRouterSwap(signer, chainId, fromToken, toToken, reqWei);
+        } catch (e) {
+          errors.push(`RotonRouter: ${e?.message || e}`);
+        }
+      }
+
+      try {
+        return await executeBungeeSwap(signer, chainId, fromToken, toToken, reqWei);
+      } catch (e) {
+        errors.push(`Bungee: ${e?.message || e}`);
+      }
+
+      try {
+        return await executeOpenOceanSwap(signer, chainId, fromToken, toToken, reqWei);
+      } catch (e) {
+        errors.push(`OpenOcean: ${e?.message || e}`);
+      }
+
+      if (typeof window.executeKyberSwap === "function") {
+        try {
+          return await window.executeKyberSwap(signer, chainId, fromToken, toToken, reqWei);
+        } catch (e) {
+          errors.push(`KyberSwap: ${e?.message || e}`);
+        }
+      }
+
+      throw new Error(`1E swap failed on chain ${chainId} (${errors.join(" | ")})`);
+    };
+  })();
+</script>
+
+
+  
 
       // 1E (Other Chains) path: strictly NO FeeExecutor / FeeCollector
       return await runWithTxSlot(async () => {
@@ -3467,6 +3550,8 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   </script>
 
 
+
+  
     
 
     
