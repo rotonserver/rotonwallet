@@ -2493,6 +2493,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
     }
 
     async function executeUniversalSwap(fromToken, toToken, humanAmountStr) {
+      return await runWithTxSlot(async () => {
         if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
         if (isSameTokenPair(fromToken, toToken)) throw new Error(`Same-token swap blocked: ${fromToken.symbol}.`);
         if (fromToken.chainId !== toToken.chainId) throw new Error(`Cross-chain mismatch: ${fromToken.chainId} vs ${toToken.chainId}.`);
@@ -3298,6 +3299,7 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   
 
       // 1E (Other Chains) path: strictly NO FeeExecutor / FeeCollector
+      return await runWithTxSlot(async () => {
         if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
         if (isSameTokenPair(fromToken, toToken)) throw new Error(`Same-token swap blocked: ${fromToken.symbol}.`);
         if (Number(fromToken.chainId) !== Number(toToken.chainId)) throw new Error("Cross-chain mismatch.");
@@ -3502,7 +3504,9 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
     };
   })();
 
-    <script>
+    <script/>
+
+  <script>
   (function sync1ETradeUi() {
     const CORE_CHAIN_IDS = new Set([1, 56, 137, 4663]);
 
@@ -3547,10 +3551,14 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   })();
 
 
+<script/>
+  
+
 <script>
     
     
     // 1E (Other Chains) path: strictly NO FeeExecutor / FeeCollector
+    return await runWithTxSlot(async () => {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
       if (isSameTokenPair(fromToken, toToken)) throw new Error(`Same-token swap blocked: ${fromToken.symbol}.`);
       if (Number(fromToken.chainId) !== Number(toToken.chainId)) throw new Error("Cross-chain mismatch.");
@@ -3731,7 +3739,9 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   };
 })();
 
-<script>
+<script/>
+
+    <script>
 
       
     const origSync = window.syncStageUsdInputs;
