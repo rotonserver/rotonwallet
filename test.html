@@ -976,12 +976,19 @@
       return "$" + val.toFixed(2);
     }
 
-    function getTokenUsdPrice(tokenObj) {
-      if (!tokenObj) return 0;
-      if (validAddr(tokenObj.address)) { const c = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address)); if (c && c > 0) return c; }
-      if (tokenObj.priceUsd && Number(tokenObj.priceUsd) > 0) return Number(tokenObj.priceUsd);
-      return usdPriceMap[tokenObj.symbol] ?? usdPriceMap[String(tokenObj.symbol || "").toUpperCase()] ?? 0;
-    }
+   function getTokenUsdPrice(tokenObj) {
+  if (!tokenObj) return 0;
+  if (isNativeToken(tokenObj)) {
+    const nativeCached = tokenUsdCache.get(keyFor(tokenObj.chainId, NATIVE_SENTINEL));
+    if (nativeCached && nativeCached > 0) return nativeCached;
+  } else if (validAddr(tokenObj.address)) {
+    const c = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+    if (c && c > 0) return c;
+  }
+  if (tokenObj.priceUsd && Number(tokenObj.priceUsd) > 0) return Number(tokenObj.priceUsd);
+  return usdPriceMap[tokenObj.symbol] ?? usdPriceMap[String(tokenObj.symbol || "").toUpperCase()] ?? 0;
+}
+
 
     function getPriceHistoryHtml(tok) {
       if (!tok || !validAddr(tok.address)) return `<span class="pct-flat">—</span>`;
