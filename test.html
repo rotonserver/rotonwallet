@@ -1355,6 +1355,35 @@
       updateTradeInputUsdHints();
     }
 
+    // 1. Seed usdPriceMap (or fetch live)
+const NATIVE_COINGECKO_IDS = { 5000: "mantle" };
+
+async function fetchNativeUsdPrice(chainId, symbol) {
+  const sym = String(symbol || "").toUpperCase();
+  if (usdPriceMap[sym] > 0) return usdPriceMap[sym];
+  const cgId = NATIVE_COINGECKO_IDS[Number(chainId)];
+  if (cgId) {
+    try {
+      const res = await fetchWithTimeout(
+        `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`,
+        {},
+        4000
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const px = Number(data?.[cgId]?.usd || 0);
+        if (px > 0) {
+          usdPriceMap[sym] = px;
+          tokenUsdCache.set(keyFor(chainId, NATIVE_SENTINEL), px);
+          return px;
+        }
+      }
+    } catch (_) {}
+  }
+  return 0;
+}
+
+
     const STAGE_INPUT_CONFIGS = [
       { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } },
       { stage: "1b", chainId: 137, usdId: "usd-input-1b", tokId: "poly-usdc-amount", estId: "usd-est-1b", fallbackSym: "USDC", getToken: () => ({ chainId: 137, address: CHAIN_META[137]?.usdcAddress, symbol: "USDC", decimals: 6 }) },
