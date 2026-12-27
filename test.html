@@ -3654,19 +3654,8 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
 
 
     <script>
-  (function sync1ETradeUi() {
-    const CORE_CHAIN_IDS = new Set([1, 56, 137, 4663]);
 
-    function update1EBadge() {
-      const badge = document.getElementById("pill-1e-chain");
-      if (!badge) return;
-      const customNet = (typeof NETWORKS !== "undefined" ? NETWORKS : [])
-        .find(n => !CORE_CHAIN_IDS.has(Number(n.chainId)));
-      badge.textContent = customNet
-        ? `1E Chain: ${customNet.name} (${customNet.chainId})`
-        : "1E Chain: None (Add Chain)";
-    }
-
+      
     const origSync = window.syncStageUsdInputs;
     window.syncStageUsdInputs = function patchedSyncStageUsdInputs(stageKey) {
       update1EBadge();
