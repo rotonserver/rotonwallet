@@ -3133,22 +3133,46 @@ async function executeWrappedV2OnChain(signer, chainId, fromToken, toToken, rawA
   // - On core chains: keeps existing flow and adds Bungee as an extra fallback
   const __origUniversalSwap = window.executeUniversalSwap;
   window.executeUniversalSwap = async function patchedUniversalSwap(fromToken, toToken, humanAmountStr) {
-    const chainId = Number(fromToken?.chainId);
-    const isOtherChain = !CORE_CHAIN_IDS.has(chainId);
+  const chainId = Number(fromToken?.chainId);
+  const isOtherChain = !CORE_CHAIN_IDS.has(chainId);
 
-    if (!isOtherChain) {
+  if (!isOtherChain) {
+    try {
+      return await __origUniversalSwap(fromToken, toToken, humanAmountStr);
+    } catch (coreErr) {
+      const signer = await getSignerForChain(chainId);
+      const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
+      const reqWei = ethers.parseUnits(String(humanAmountStr).trim(), decIn);
       try {
-        return await __origUniversalSwap(fromToken, toToken, humanAmountStr);
-      } catch (coreErr) {
-        // Fallback to Bungee if core routers fail
-        const signer = await getSignerForChain(chainId);
-        const decIn = await resolveTokenDecimals(signer.provider, fromToken, fromToken.decimals ?? 18);
-        const reqWei = ethers.parseUnits(String(humanAmountStr).trim(), decIn);
         logMsg(`[BUNGEE-FALLBACK chain ${chainId}] Core routers failed, trying Bungee...`);
         return await executeBungeeSwap(signer, chainId, fromToken, toToken, reqWei);
+      } catch (bungeeErr) {
+        logMsg(`[OPENOCEAN-FALLBACK chain ${chainId}] Bungee failed, trying OpenOcean...`);
+        return await executeOpenOceanSwap(signer, chainId, fromToken, toToken, reqWei);
       }
     }
+  }
 
+
+    // 2) Bungee (primary aggregator for 1E)
+if (!execRes) {
+  try {
+    execRes = await executeBungeeSwap(signer, chainId, activeFrom, toToken, rawAmountInWei);
+  } catch (e) { errors.push(`Bungee: ${e?.shortMessage || e?.message || e}`); }
+}
+
+// 2b) OpenOcean fallback (keyless, user pays gas)
+if (!execRes) {
+  try {
+    execRes = await executeOpenOceanSwap(signer, chainId, activeFrom, toToken, rawAmountInWei);
+  } catch (e) { errors.push(`OpenOcean: ${e?.shortMessage || e?.message || e}`); }
+}
+
+
+    
+
+    
+    
     // 1E (Other Chains) path: strictly NO FeeExecutor / FeeCollector
     return await runWithTxSlot(async () => {
       if (!fromToken || !toToken) throw new Error("Select both From and To tokens.");
