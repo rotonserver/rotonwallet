@@ -189,6 +189,7 @@
           <div class="flex gap-2 items-center mt-1">
             <select id="networkSelect" class="!mb-0 flex-1" onchange="switchNetwork()"></select>
             <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('wallet')">+ Add Chain</button>
+            <button id="wallet-remove-chain-btn" type="button" class="ui-btn ui-btn-danger shrink-0" onclick="removeCurrentCustomChain('wallet')">Remove Chain</button>
           </div>
           <div id="wallet-add-chain-panel" style="display:none;" class="mt-3 p-3 rounded-lg bg-slate-950 border border-slate-700 space-y-2">
             <div class="text-xs font-semibold text-emerald-400">Add Custom EVM Network</div>
@@ -312,6 +313,7 @@
             <div class="flex gap-2 items-center mt-1">
               <select id="tradeNetworkSelect" class="!mb-0 flex-1" onchange="syncNetworkFromTrade(this.value)"></select>
               <button type="button" class="ui-btn ui-btn-secondary shrink-0" onclick="toggleAddChainForm('trade')">+ Add Chain</button>
+              <button id="trade-remove-chain-btn" type="button" class="ui-btn ui-btn-danger shrink-0" onclick="removeCurrentCustomChain('trade')">Remove Chain</button>
             </div>
           </div>
           <div>
@@ -1029,15 +1031,93 @@
       for (const ch of saved) {
         const cid = Number(ch.chainId);
         if (!cid || !ch.rpc) continue;
+        const sym = String(ch.symbol || "ETH").toUpperCase();
+        if (!(sym in usdPriceMap)) usdPriceMap[sym] = 0;
         if (!NETWORKS.some(n => Number(n.chainId) === cid)) {
-          NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
+          NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: sym, rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
         }
         if (!CHAIN_META[cid]) {
           const alias = CHAIN_SLUG_ALIASES[cid];
           const derivedSlug = alias?.ds || alias?.oo || (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-");
-          CHAIN_META[cid] = { name: ch.name || `Chain ${cid}`, slug: derivedSlug, nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null, wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: [] };
+          CHAIN_META[cid] = { name: ch.name || `Chain ${cid}`, slug: derivedSlug, nativeSymbol: sym, rpcs: [ch.rpc], rotonRouter: null, v2Router: null, wrappedSymbol: "W" + sym, wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: [] };
         }
       }
+    }
+
+    function syncRemoveChainButtons() {
+      const cid = Number(NETWORKS[activeNetIndex]?.chainId || 0);
+      const isCustom = cid > 0 && !CORE_CHAIN_IDS.has(cid);
+      ["wallet-remove-chain-btn", "trade-remove-chain-btn"].forEach((id) => {
+        const btn = document.getElementById(id);
+        if (btn) {
+          btn.disabled = !isCustom;
+          btn.title = isCustom ? `Remove custom chain ${cid} and its cached tokens` : "Core chains (1, 56, 137, 4663) cannot be removed";
+        }
+      });
+    }
+
+    function removeCurrentCustomChain(source = "wallet") {
+      const net = NETWORKS[activeNetIndex];
+      const cid = Number(net?.chainId || 0);
+      if (!cid || CORE_CHAIN_IDS.has(cid)) {
+        setStatus("Core chains (1, 56, 137, 4663) cannot be removed.");
+        return;
+      }
+
+      // 1) Remove from localStorage custom chains
+      const remainingChains = safeParseJson(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]", [])
+        .filter(c => Number(c.chainId) !== cid);
+      localStorage.setItem(STORAGE_CUSTOM_CHAINS, JSON.stringify(remainingChains));
+
+      // 2) Remove custom tracked tokens for this chain so dropdowns stay clean
+      try {
+        const tokStore = safeParseJson(localStorage.getItem(STORAGE_TOKENS) || "{}", {});
+        delete tokStore[String(cid)];
+        delete tokStore[cid];
+        localStorage.setItem(STORAGE_TOKENS, JSON.stringify(tokStore));
+      } catch (_) {}
+
+      // 3) Remove from runtime arrays/maps/caches
+      const netIdx = NETWORKS.findIndex(n => Number(n.chainId) === cid);
+      if (netIdx !== -1) NETWORKS.splice(netIdx, 1);
+      delete CHAIN_META[cid];
+      nativeBalancesMap.delete(cid);
+      gtWorkingSlugByChain.delete(cid);
+      for (const k of [...heldBalancesMap.keys()]) {
+        if (k.startsWith(`${cid}:`)) heldBalancesMap.delete(k);
+      }
+      for (const k of [...tokenDecimalsCache.keys()]) {
+        if (k.startsWith(`${cid}:`)) tokenDecimalsCache.delete(k);
+      }
+      for (const k of [...tokenUsdCache.keys()]) {
+        if (k.startsWith(`${cid}:`)) tokenUsdCache.delete(k);
+      }
+      for (const k of [...tokenChange24hCache.keys()]) {
+        if (k.startsWith(`${cid}:`)) tokenChange24hCache.delete(k);
+      }
+      dynamicTrendingTokens = dynamicTrendingTokens.filter(t => Number(t.chainId) !== cid);
+
+      // 4) Reset active selection to a core chain (default BSC 56)
+      activeNetIndex = Math.max(0, NETWORKS.findIndex(n => Number(n.chainId) === 56));
+      if (selectedFromToken && Number(selectedFromToken.chainId) === cid) selectedFromToken = null;
+      if (selectedToToken && Number(selectedToToken.chainId) === cid) selectedToToken = null;
+
+      const fallbackNet = NETWORKS[activeNetIndex] || NETWORKS[0];
+      provider = new ethers.JsonRpcProvider(fallbackNet.rpc, fallbackNet.chainId, { staticNetwork: true });
+
+      populateChainSelects();
+      buildDynamicFromTokens();
+      renderUI({ skipBalances: true });
+      syncFromDropdownAndSummary();
+      renderWrapUi();
+      renderTable();
+      updateTradingSuiteCards();
+      refreshAllBalances().catch(() => {});
+
+      const msg = `Removed custom chain ${net.name} (${cid}) and cleared its tokens/pools.`;
+      setStatus(msg);
+      logMsg(`[CHAIN] ${msg}`);
+      void source;
     }
 
     function populateChainSelects() {
@@ -1054,6 +1134,7 @@
         });
       });
       update1EBadge();
+      syncRemoveChainButtons();
     }
 
     function toggleAddChainForm(source) {
@@ -1086,6 +1167,7 @@
       const net = NETWORKS[activeNetIndex];
       provider = new ethers.JsonRpcProvider(net.rpc, net.chainId, { staticNetwork: true });
       setStatus("Switched to " + net.name);
+      syncRemoveChainButtons();
       renderUI({ skipBalances: true });
       syncFromDropdownAndSummary();
       renderWrapUi();
@@ -1372,26 +1454,42 @@
       updateTradeInputUsdHints();
     }
 
-    const NATIVE_COINGECKO_IDS = { 5000: "mantle" };
-
     async function fetchNativeUsdPrice(chainId, symbol) {
-      const sym = String(symbol || "").toUpperCase();
+      const sym = String(symbol || CHAIN_META[chainId]?.nativeSymbol || "").toUpperCase();
       if (usdPriceMap[sym] > 0) return usdPriceMap[sym];
-      const cgId = NATIVE_COINGECKO_IDS[Number(chainId)];
-      if (cgId) {
+      const cachedNative = tokenUsdCache.get(keyFor(chainId, NATIVE_SENTINEL));
+      if (cachedNative && cachedNative > 0) return cachedNative;
+
+      const query = String(CHAIN_META[chainId]?.name || sym || "").trim();
+      if (query) {
         try {
-          const res = await fetchWithTimeout(
-            `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`,
+          const searchRes = await fetchWithTimeout(
+            `https://api.coingecko.com/api/v3/search?query=${encodeURIComponent(query)}`,
             {},
             4000
           );
-          if (res.ok) {
-            const data = await res.json();
-            const px = Number(data?.[cgId]?.usd || 0);
-            if (px > 0) {
-              usdPriceMap[sym] = px;
-              tokenUsdCache.set(keyFor(chainId, NATIVE_SENTINEL), px);
-              return px;
+          if (searchRes.ok) {
+            const searchData = await searchRes.json();
+            const coins = Array.isArray(searchData?.coins) ? searchData.coins : [];
+            const match = coins.find(c => String(c.symbol || "").toUpperCase() === sym)
+              || coins.find(c => String(c.name || "").toLowerCase() === query.toLowerCase())
+              || coins[0];
+            const cgId = match?.id;
+            if (cgId) {
+              const priceRes = await fetchWithTimeout(
+                `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`,
+                {},
+                4000
+              );
+              if (priceRes.ok) {
+                const priceData = await priceRes.json();
+                const px = Number(priceData?.[cgId]?.usd || 0);
+                if (px > 0) {
+                  if (sym) usdPriceMap[sym] = px;
+                  tokenUsdCache.set(keyFor(chainId, NATIVE_SENTINEL), px);
+                  return px;
+                }
+              }
             }
           }
         } catch (_) {}
