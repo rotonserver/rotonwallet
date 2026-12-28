@@ -1142,6 +1142,103 @@
       if (panel) panel.style.display = panel.style.display === "none" ? "block" : "none";
     }
 
+
+    async function refreshCustomChainUsdPrice(chainId, symbol, name = "") {
+  const cid = Number(chainId);
+  const sym = String(symbol || "").toUpperCase().trim();
+  if (!cid || !sym) return 0;
+
+  let px = await fetchNativeUsdPrice(cid, sym).catch(() => 0);
+
+  if (!px || px <= 0) {
+    const seen = new Set(
+      dynamicTrendingTokens
+        .filter((t) => Number(t.chainId) === cid)
+        .map((t) => keyFor(cid, t.address))
+    );
+    const pools = await fetchOtherChainTrendingTokens(cid, seen).catch(() => []);
+    if (pools.length) {
+      const existingKeys = new Set(dynamicTrendingTokens.map((t) => keyFor(t.chainId, t.address)));
+      const fresh = pools.filter((p) => !existingKeys.has(keyFor(p.chainId, p.address)));
+      if (fresh.length) {
+        dynamicTrendingTokens = [...dynamicTrendingTokens, ...fresh];
+      }
+      const wrappedSym = `W${sym}`;
+      const basePool =
+        pools.find((p) => /^(MNT|WMNT|ETH|WETH|POL|WPOL|BNB|WBNB)$/i.test(p.symbol) && Number(p.priceUsd) > 0) ||
+        pools.find((p) => Number(p.priceUsd) > 0);
+      if (basePool && Number(basePool.priceUsd) > 0) {
+        px = Number(basePool.priceUsd);
+        usdPriceMap[sym] = px;
+        usdPriceMap[wrappedSym] = px;
+        tokenUsdCache.set(keyFor(cid, NATIVE_SENTINEL), px);
+      }
+    }
+  }
+
+  if (px > 0) {
+    usdPriceMap[sym] = px;
+    tokenUsdCache.set(keyFor(cid, NATIVE_SENTINEL), px);
+    syncHoldSlotsWithPriceList();
+    STAGE_INPUT_CONFIGS.forEach((cfg) => {
+      if (Number(cfg.chainId) === cid) {
+        const tok = cfg.getToken?.();
+        if (tok) applyUsdInputToField(cfg.usdId, cfg.tokId, tok, cfg.fallbackSym);
+      }
+    });
+    updateTradeInputUsdHints();
+    syncFromDropdownAndSummary();
+    renderTable();
+    logMsg(`[PRICE] Updated ${sym} (${cid}) USD price: $${px}`);
+  } else {
+    logMsg(`[PRICE-WARN] Could not auto-fetch live USD price for ${sym} (${cid}) ${name}.`, true);
+  }
+  return px;
+}
+
+function saveCustomChain(source = "trade") {
+  const isSwap = source === "swap";
+  const nameEl = document.getElementById(isSwap ? "swapCustomChainName" : "customChainName");
+  const idEl = document.getElementById(isSwap ? "swapCustomChainId" : "customChainId");
+  const rpcEl = document.getElementById(isSwap ? "swapCustomChainRpc" : "customChainRpc");
+  const symEl = document.getElementById(isSwap ? "swapCustomChainSymbol" : "customChainSymbol");
+  const expEl = document.getElementById(isSwap ? "swapCustomChainExplorer" : "customChainExplorer");
+
+  const name = (nameEl?.value || "").trim();
+  const chainId = Number(idEl?.value || 0);
+  const rpcUrl = (rpcEl?.value || "").trim();
+  const symbol = (symEl?.value || "ETH").trim().toUpperCase();
+  const explorerUrl = (expEl?.value || "").trim();
+
+  if (!name || !chainId || !rpcUrl) {
+    logMsg("Enter chain name, chain ID, and RPC URL.", true);
+    return;
+  }
+
+  const existing = loadCustomChains();
+  const next = existing.filter((c) => Number(c.chainId) !== chainId);
+  next.push({
+    chainId,
+    name,
+    symbol,
+    rpcUrls: [rpcUrl],
+    blockExplorerUrls: explorerUrl ? [explorerUrl] : [],
+    isCustom: true
+  });
+  saveCustomChains(next);
+  loadCustomChainsIntoRuntime();
+  populateChainSelects();
+
+  const idx = CHAINS.findIndex((c) => Number(c.chainId) === chainId);
+  if (idx >= 0) syncNetworkFromTrade(idx);
+  toggleAddChainForm(source);
+  logMsg(`Added custom chain: ${name} (ID ${chainId})`);
+  refreshCustomChainUsdPrice(chainId, symbol, name).catch(() => {});
+}
+
+
+    
+
     function saveCustomChain(source) {
   const prefix = source === "trade" ? "trade" : "swap";
   const name = document.getElementById(`${prefix}CustomChainName`)?.value.trim();
