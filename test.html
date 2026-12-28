@@ -292,7 +292,7 @@
       <div class="card flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
           <h2 class="text-base font-semibold text-emerald-400">Trading Suite · Signer: <span id="trade-signer-label" class="font-mono text-white">None</span></h2>
-          <p class="text-xs text-slate-400">FeeExecutor wrapping on 1, 56, 137, 4663 + Bungee/OpenOcean 1E path + auto-wrap native gas fallback + balance-aware source picker · 7-router parallel simulation</p>
+          <p class="text-xs text-slate-400">FeeExecutor wrapping on 1, 56, 137, 4663 + KyberSwap/Uniswap/OpenOcean 1E path + auto-wrap native gas fallback + balance-aware source picker · 7-router parallel simulation</p>
         </div>
         <div class="flex flex-wrap gap-2 text-xs font-mono">
           <span id="pill-s1-ready" class="badge">BSC WBNB+BNB: —</span>
@@ -487,7 +487,7 @@
         </div>
 
         <div id="auto-panel" style="display:none;" class="p-3 rounded-lg bg-slate-950 border border-emerald-800/60 space-y-3">
-          <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages pick funded source assets on each chain, select only positive 24h tokens (&gt; 0%), and halt on failures. 1E uses Bungee/OpenOcean without FeeExecutor.</div>
+          <div class="text-[11px] font-mono text-emerald-300">Guardrail active: Auto stages pick funded source assets on each chain, select only positive 24h tokens (&gt; 0%), and halt on failures. 1E uses KyberSwap, Uniswap &amp; OpenOcean without FeeExecutor.</div>
           <div class="btn-row">
             <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1ABsc)">1A · BSC (+24h)</button>
             <button type="button" class="ui-btn" onclick="runGuardedStage(runStage1BPolygon)">1B · Polygon (+24h)</button>
@@ -976,19 +976,18 @@
       return "$" + val.toFixed(2);
     }
 
-   function getTokenUsdPrice(tokenObj) {
-  if (!tokenObj) return 0;
-  if (isNativeToken(tokenObj)) {
-    const nativeCached = tokenUsdCache.get(keyFor(tokenObj.chainId, NATIVE_SENTINEL));
-    if (nativeCached && nativeCached > 0) return nativeCached;
-  } else if (validAddr(tokenObj.address)) {
-    const c = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
-    if (c && c > 0) return c;
-  }
-  if (tokenObj.priceUsd && Number(tokenObj.priceUsd) > 0) return Number(tokenObj.priceUsd);
-  return usdPriceMap[tokenObj.symbol] ?? usdPriceMap[String(tokenObj.symbol || "").toUpperCase()] ?? 0;
-}
-
+    function getTokenUsdPrice(tokenObj) {
+      if (!tokenObj) return 0;
+      if (isNativeToken(tokenObj)) {
+        const nativeCached = tokenUsdCache.get(keyFor(tokenObj.chainId, NATIVE_SENTINEL));
+        if (nativeCached && nativeCached > 0) return nativeCached;
+      } else if (validAddr(tokenObj.address)) {
+        const c = tokenUsdCache.get(keyFor(tokenObj.chainId, tokenObj.address));
+        if (c && c > 0) return c;
+      }
+      if (tokenObj.priceUsd && Number(tokenObj.priceUsd) > 0) return Number(tokenObj.priceUsd);
+      return usdPriceMap[tokenObj.symbol] ?? usdPriceMap[String(tokenObj.symbol || "").toUpperCase()] ?? 0;
+    }
 
     function getPriceHistoryHtml(tok) {
       if (!tok || !validAddr(tok.address)) return `<span class="pct-flat">—</span>`;
@@ -1008,6 +1007,15 @@
       return firstCustom ? Number(firstCustom.chainId) : null;
     }
 
+    function getDynamicChainSlug(chainId, kind = "ks") {
+      const cid = Number(chainId);
+      const alias = CHAIN_SLUG_ALIASES[cid];
+      const meta = CHAIN_META[cid] || {};
+      if (kind === "oo") return alias?.oo || meta.slug || null;
+      if (kind === "ds") return alias?.ds || meta.slug || null;
+      return meta.slug || alias?.ds || alias?.oo || null;
+    }
+
     function update1EBadge() {
       const badge = document.getElementById("pill-1e-chain");
       if (!badge) return;
@@ -1025,7 +1033,9 @@
           NETWORKS.push({ name: ch.name || `Chain ${cid}`, chainId: cid, symbol: ch.symbol || "ETH", rpc: ch.rpc, explorer: ch.explorer || "", tokens: [] });
         }
         if (!CHAIN_META[cid]) {
-          CHAIN_META[cid] = { name: ch.name || `Chain ${cid}`, slug: (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-"), nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null, wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: [] };
+          const alias = CHAIN_SLUG_ALIASES[cid];
+          const derivedSlug = alias?.ds || alias?.oo || (ch.name || `chain-${cid}`).toLowerCase().replace(/\s+/g, "-");
+          CHAIN_META[cid] = { name: ch.name || `Chain ${cid}`, slug: derivedSlug, nativeSymbol: ch.symbol || "ETH", rpcs: [ch.rpc], rotonRouter: null, v2Router: null, wrappedSymbol: "W" + (ch.symbol || "ETH"), wrappedAddress: null, usdtAddress: null, usdcAddress: null, tokens: [] };
         }
       }
     }
@@ -1362,34 +1372,32 @@
       updateTradeInputUsdHints();
     }
 
-    // 1. Seed usdPriceMap (or fetch live)
-const NATIVE_COINGECKO_IDS = { 5000: "mantle" };
+    const NATIVE_COINGECKO_IDS = { 5000: "mantle" };
 
-async function fetchNativeUsdPrice(chainId, symbol) {
-  const sym = String(symbol || "").toUpperCase();
-  if (usdPriceMap[sym] > 0) return usdPriceMap[sym];
-  const cgId = NATIVE_COINGECKO_IDS[Number(chainId)];
-  if (cgId) {
-    try {
-      const res = await fetchWithTimeout(
-        `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`,
-        {},
-        4000
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const px = Number(data?.[cgId]?.usd || 0);
-        if (px > 0) {
-          usdPriceMap[sym] = px;
-          tokenUsdCache.set(keyFor(chainId, NATIVE_SENTINEL), px);
-          return px;
-        }
+    async function fetchNativeUsdPrice(chainId, symbol) {
+      const sym = String(symbol || "").toUpperCase();
+      if (usdPriceMap[sym] > 0) return usdPriceMap[sym];
+      const cgId = NATIVE_COINGECKO_IDS[Number(chainId)];
+      if (cgId) {
+        try {
+          const res = await fetchWithTimeout(
+            `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(cgId)}&vs_currencies=usd`,
+            {},
+            4000
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const px = Number(data?.[cgId]?.usd || 0);
+            if (px > 0) {
+              usdPriceMap[sym] = px;
+              tokenUsdCache.set(keyFor(chainId, NATIVE_SENTINEL), px);
+              return px;
+            }
+          }
+        } catch (_) {}
       }
-    } catch (_) {}
-  }
-  return 0;
-}
-
+      return 0;
+    }
 
     const STAGE_INPUT_CONFIGS = [
       { stage: "1a", chainId: 56, usdId: "usd-input-1a", tokId: "trade-amount", estId: "usd-est-1a", fallbackSym: "WBNB", getToken: () => selectedFromToken?.chainId === 56 ? selectedFromToken : { chainId: 56, address: CHAIN_META[56]?.wrappedAddress, symbol: "WBNB", decimals: 18 } },
@@ -1705,7 +1713,7 @@ async function fetchNativeUsdPrice(chainId, symbol) {
       setElText("to-token-balance", selectedToToken ? getHeldHuman(selectedToToken.chainId, selectedToToken.address, selectedToToken.decimals) : "0.000000");
       if (selectedToToken) {
         setElText("summary-to-label", `${selectedToToken.symbol} (${CHAIN_META[selectedToToken.chainId]?.name || selectedToToken.chainId})`);
-        setElText("selected-engine-label", ROTON_FEE_EXECUTOR_ADDRS[selectedToToken.chainId] ? "FeeExecutor/7-Sim" : "Bungee/OpenOcean");
+        setElText("selected-engine-label", ROTON_FEE_EXECUTOR_ADDRS[selectedToToken.chainId] ? "FeeExecutor/7-Sim" : "KyberSwap/Uniswap/OpenOcean");
       }
       updateTradeInputUsdHints();
     }
@@ -2110,13 +2118,55 @@ async function fetchNativeUsdPrice(chainId, symbol) {
             : isOutNative
               ? (await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn), await v2.swapExactTokensForETHSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline))
               : (await ensureErc20Approval(signer, normIn, routerAddr, rawAmountInWei, symbolIn), await v2.swapExactTokensForTokensSupportingFeeOnTransferTokens(rawAmountInWei, 1n, path, sender, deadline));
-          recordTxHash(chainId, tx.hash, `${symbolIn}->${symbolOut} (V2 fallback)`);
+          recordTxHash(chainId, tx.hash, `${symbolIn}->${symbolOut} (Uniswap V2)`);
           const receipt = await tx.wait();
-          if (!receipt || receipt.status === 0) throw new Error(`V2 fallback reverted: ${tx.hash}`);
-          return { receipt, usedEngine: `V2(${chainId})` };
+          if (!receipt || receipt.status === 0) throw new Error(`Uniswap V2 reverted: ${tx.hash}`);
+          return { receipt, usedEngine: `Uniswap(${chainId})` };
         } catch (err) { lastErr = err; }
       }
-      throw lastErr || new Error(`V2 fallback failed on chain ${chainId}`);
+      throw lastErr || new Error(`Uniswap V2 failed on chain ${chainId}`);
+    }
+
+    async function executeKyberSwap(signer, chainId, fromToken, toToken, rawAmountInWei) {
+      const cid = Number(chainId);
+      const slug = getDynamicChainSlug(cid, "ks");
+      if (!slug) throw new Error(`KyberSwap slug not available for chain ${cid}`);
+      const owner = await signer.getAddress();
+      const isInNative = isNativeToken(fromToken), isOutNative = isNativeToken(toToken);
+      const ksKey = (document.getElementById("ks-api-key")?.value || localStorage.getItem(STORAGE_KS_KEY) || "").trim();
+      const headers = { Accept: "application/json" };
+      if (ksKey) headers["x-api-key"] = ksKey;
+      const qRes = await fetchWithTimeout(
+        `${KS_PUBLIC_BASE_URL}/${encodeURIComponent(slug)}/api/v1/routes?tokenIn=${isInNative ? NATIVE_SENTINEL : normAddr(fromToken.address)}&tokenOut=${isOutNative ? NATIVE_SENTINEL : normAddr(toToken.address)}&amountIn=${rawAmountInWei}`,
+        { headers },
+        5000
+      );
+      if (!qRes.ok) throw new Error(`KyberSwap quote HTTP ${qRes.status}`);
+      const routeSummary = (await qRes.json())?.data?.routeSummary;
+      if (!routeSummary) throw new Error("KyberSwap returned no routeSummary");
+      const bRes = await fetchWithTimeout(
+        `${KS_PUBLIC_BASE_URL}/${encodeURIComponent(slug)}/api/v1/route/build`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            routeSummary,
+            sender: owner,
+            recipient: owner,
+            slippageTolerance: ROUTER_PRIORITY_CONFIG.slippageBps,
+            deadline: Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec
+          })
+        },
+        6000
+      );
+      const built = bRes.ok ? (await bRes.json())?.data : null;
+      if (!built?.data || !built?.routerAddress) throw new Error("KyberSwap returned no executable txData");
+      if (!isInNative) await ensureErc20Approval(signer, fromToken.address, built.routerAddress, rawAmountInWei, fromToken.symbol);
+      const tx = await signer.sendTransaction({ to: normAddr(built.routerAddress), data: built.data, value: isInNative ? rawAmountInWei : 0n });
+      recordTxHash(cid, tx.hash, `${fromToken.symbol}->${toToken.symbol} (KyberSwap)`);
+      const receipt = await tx.wait();
+      if (!receipt || receipt.status === 0) throw new Error(`KyberSwap reverted: ${tx.hash}`);
+      return { receipt, usedEngine: `KyberSwap(${cid})` };
     }
 
     async function executeBungeeSwap(signer, chainId, fromToken, toToken, rawAmountInWei) {
@@ -2145,7 +2195,7 @@ async function fetchNativeUsdPrice(chainId, symbol) {
     }
 
     async function executeOpenOceanSwap(signer, chainId, fromToken, toToken, rawAmountInWei) {
-      const cid = Number(chainId), slug = CHAIN_SLUG_ALIASES[cid]?.oo || CHAIN_META[cid]?.slug;
+      const cid = Number(chainId), slug = getDynamicChainSlug(cid, "oo");
       if (!slug) throw new Error(`OpenOcean slug not mapped for chain ${cid}`);
       const pub = signer.provider, owner = await signer.getAddress(), isInNative = isNativeToken(fromToken);
       const decIn = await resolveTokenDecimals(pub, fromToken, fromToken.decimals ?? 18);
@@ -2205,7 +2255,19 @@ async function fetchNativeUsdPrice(chainId, symbol) {
 
         const errors = [];
         let execRes = null;
-        if (!isOtherChain) {
+        if (isOtherChain) {
+          // 1E / non-core chains: KyberSwap -> Uniswap -> OpenOcean (no FeeExecutor, no fixed chain IDs)
+          try { execRes = await executeKyberSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); }
+          catch (e) { errors.push(`KyberSwap: ${e?.shortMessage || e?.message || e}`); }
+          if (!execRes && validAddr(meta?.v2Router)) {
+            try { execRes = await executeUniswapV2Fallback(signer, chainId, activeFrom.address, toToken.address, rawAmountInWei, activeFrom.symbol, toToken.symbol); }
+            catch (e) { errors.push(`Uniswap: ${e?.shortMessage || e?.message || e}`); }
+          }
+          if (!execRes) {
+            try { execRes = await executeOpenOceanSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); }
+            catch (e) { errors.push(`OpenOcean: ${e?.shortMessage || e?.message || e}`); }
+          }
+        } else {
           const executorAddr = ROTON_FEE_EXECUTOR_ADDRS[chainId] || meta?.feeContract;
           if (executorAddr && meta?.v2Router && document.getElementById("chk-use-fee-executor")?.checked !== false) {
             try { await enforceFeeContractGate(pub, chainId, meta.v2Router, `RotonFeeExecutor(${chainId})+V2`); execRes = await executeWrappedV2OnChain(signer, chainId, activeFrom, toToken, rawAmountInWei); }
@@ -2213,30 +2275,14 @@ async function fetchNativeUsdPrice(chainId, symbol) {
           }
           if (!execRes && meta?.v2Router) {
             try { execRes = await executeUniswapV2Fallback(signer, chainId, activeFrom.address, toToken.address, rawAmountInWei, activeFrom.symbol, toToken.symbol); }
-            catch (e) { errors.push(`V2: ${e?.shortMessage || e?.message || e}`); }
+            catch (e) { errors.push(`Uniswap: ${e?.shortMessage || e?.message || e}`); }
           }
-        }
-        if (!execRes) { try { execRes = await executeBungeeSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); } catch (e) { errors.push(`Bungee: ${e?.shortMessage || e?.message || e}`); } }
-        if (!execRes) { try { execRes = await executeOpenOceanSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); } catch (e) { errors.push(`OpenOcean: ${e?.shortMessage || e?.message || e}`); } }
-        if (!execRes && meta?.slug) {
-          try {
-            const ksKey = localStorage.getItem(STORAGE_KS_KEY) || "", headers = { Accept: "application/json" };
-            if (ksKey) headers["x-api-key"] = ksKey;
-            const qRes = await fetchWithTimeout(`${KS_PUBLIC_BASE_URL}/${meta.slug}/api/v1/routes?tokenIn=${isInNative ? NATIVE_SENTINEL : normAddr(activeFrom.address)}&tokenOut=${isOutNative ? NATIVE_SENTINEL : normAddr(toToken.address)}&amountIn=${rawAmountInWei}`, { headers }, 5000);
-            const routeSummary = qRes.ok ? (await qRes.json())?.data?.routeSummary : null;
-            if (routeSummary) {
-              const bRes = await fetchWithTimeout(`${KS_PUBLIC_BASE_URL}/${meta.slug}/api/v1/route/build`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ routeSummary, sender: owner, recipient: owner, slippageTolerance: ROUTER_PRIORITY_CONFIG.slippageBps, deadline: Math.floor(Date.now() / 1000) + ROUTER_PRIORITY_CONFIG.deadlineSec }) }, 6000);
-              const built = bRes.ok ? (await bRes.json())?.data : null;
-              if (built?.data && built?.routerAddress) {
-                if (!isInNative) await ensureErc20Approval(signer, activeFrom.address, built.routerAddress, rawAmountInWei, activeFrom.symbol);
-                const tx = await signer.sendTransaction({ to: normAddr(built.routerAddress), data: built.data, value: isInNative ? rawAmountInWei : 0n });
-                recordTxHash(chainId, tx.hash, `${activeFrom.symbol}->${toToken.symbol} (KyberSwap)`);
-                const receipt = await tx.wait();
-                if (!receipt || receipt.status === 0) throw new Error(`KyberSwap reverted: ${tx.hash}`);
-                execRes = { receipt, usedEngine: `KyberSwap(${chainId})` };
-              }
-            }
-          } catch (e) { errors.push(`KyberSwap: ${e?.shortMessage || e?.message || e}`); }
+          if (!execRes) { try { execRes = await executeBungeeSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); } catch (e) { errors.push(`Bungee: ${e?.shortMessage || e?.message || e}`); } }
+          if (!execRes) { try { execRes = await executeOpenOceanSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); } catch (e) { errors.push(`OpenOcean: ${e?.shortMessage || e?.message || e}`); } }
+          if (!execRes) {
+            try { execRes = await executeKyberSwap(signer, chainId, activeFrom, toToken, rawAmountInWei); }
+            catch (e) { errors.push(`KyberSwap: ${e?.shortMessage || e?.message || e}`); }
+          }
         }
         if (!execRes) {
           const reason = errors.join(" | ") || `Swap failed on chain ${chainId}`;
