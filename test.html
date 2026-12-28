@@ -1233,23 +1233,6 @@
 
     
 
-    function saveCustomChain(source) {
-      const prefix = source === "trade" ? "trade" : "wallet";
-      const name = document.getElementById(`${prefix}-new-chain-name`)?.value.trim();
-      const chainId = Number(document.getElementById(`${prefix}-new-chain-id`)?.value.trim());
-      const symbol = (document.getElementById(`${prefix}-new-chain-symbol`)?.value.trim() || "ETH").toUpperCase();
-      const rpc = document.getElementById(`${prefix}-new-chain-rpc`)?.value.trim();
-      if (!name || !chainId || !/^https?:\/\//i.test(rpc || "")) { setStatus("Enter a valid Chain Name, numeric Chain ID, and https:// RPC URL."); return; }
-      const existing = safeParseJson(localStorage.getItem(STORAGE_CUSTOM_CHAINS) || "[]", []).filter(c => Number(c.chainId) !== chainId);
-      existing.push({ name, chainId, symbol, rpc });
-      localStorage.setItem(STORAGE_CUSTOM_CHAINS, JSON.stringify(existing));
-      loadCustomChainsIntoRuntime();
-      populateChainSelects();
-      const idx = NETWORKS.findIndex(n => Number(n.chainId) === chainId);
-      if (idx >= 0) syncNetworkFromTrade(idx);
-      toggleAddChainForm(source);
-      logMsg(`Added custom chain: ${name} (ID ${chainId})`);
-    }
 
     function syncNetworkFromTrade(idxVal) {
       activeNetIndex = Math.max(0, Math.min(NETWORKS.length - 1, Number(idxVal) || 0));
