@@ -50,28 +50,10 @@
       width: 100%;
     }
 
-    h1 {
-      font-size: 1.25rem;
-      margin: 0 0 8px;
-    }
-
-    p.sub {
-      color: var(--muted);
-      font-size: 0.9rem;
-      margin: 0 0 20px;
-      line-height: 1.5;
-    }
-
-    .field {
-      margin-bottom: 14px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
+    h1 { font-size: 1.25rem; margin: 0 0 8px; }
+    p.sub { color: var(--muted); font-size: 0.9rem; margin: 0 0 20px; line-height: 1.5; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
 
     input {
       width: 100%;
@@ -83,11 +65,7 @@
       font-size: 0.9rem;
     }
 
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      margin-top: 16px;
-    }
+    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
 
     button {
       flex: 1;
@@ -102,12 +80,7 @@
     }
 
     button:hover { background: var(--accent-hover); }
-
-    button.secondary {
-      background: #1e2638;
-      border: 1px solid var(--border);
-    }
-
+    button.secondary { background: #1e2638; border: 1px solid var(--border); }
     button.secondary:hover { background: #28324a; }
 
     .widget-frame-wrap {
@@ -147,31 +120,30 @@
 <body>
 
   <div class="container">
-    <!-- Left Column: Widget Configuration & Event Monitor -->
     <div class="panel">
       <h1>Roton Chain Bridge Embed Tester</h1>
       <p class="sub">
-        Test the Hyperlane Warp UI <code>/embed</code> widget below. Use the public Hyperlane demo URL to test the UI immediately, then swap in your deployed Warp UI URL once your Roton Warp Routes are live.
+        Test the Hyperlane Warp UI <code>/embed</code> widget below using Hyperlane's hosted template, then replace the URL with your own Vercel deployment once your Roton Warp Routes are configured.
       </p>
 
       <div class="field">
         <label for="baseUrl">Deployed Warp UI Base URL</label>
-        <input id="baseUrl" type="text" value="https://vercel.app" />
+        <input id="baseUrl" type="text" value="https://hyperlane-warp-template.vercel.app" />
       </div>
 
       <div class="field">
-        <label for="originChain">Default Origin Chain (registry name, e.g. binancesmartchain, ethereum, sepolia)</label>
-        <input id="originChain" type="text" value="sepolia" />
+        <label for="originChain">Default Origin Chain (e.g. ethereum, binancesmartchain, sepolia)</label>
+        <input id="originChain" type="text" value="ethereum" />
       </div>
 
       <div class="field">
-        <label for="destChain">Default Destination Chain (e.g. roton, arbitrumsepolia)</label>
-        <input id="destChain" type="text" value="arbitrumsepolia" />
+        <label for="destChain">Default Destination Chain (e.g. arbitrum, roton)</label>
+        <input id="destChain" type="text" value="arbitrum" />
       </div>
 
       <div class="field">
-        <label for="tokenSymbol">Default Token Symbol (optional, e.g. USDT, ETH)</label>
-        <input id="tokenSymbol" type="text" placeholder="Leave blank for default route token" />
+        <label for="tokenSymbol">Default Token Symbol (optional, e.g. USDC, USDT)</label>
+        <input id="tokenSymbol" type="text" value="USDC" />
       </div>
 
       <div class="btn-row">
@@ -182,7 +154,6 @@
       <div class="log-box" id="eventLog">Listening for Hyperlane widget postMessage events...</div>
     </div>
 
-    <!-- Right Column: Embedded Hyperlane Bridge Widget -->
     <div class="widget-frame-wrap">
       <iframe
         id="hyperlaneWidget"
@@ -212,7 +183,10 @@
 
       if (originInput.value.trim()) params.set('origin', originInput.value.trim());
       if (destInput.value.trim()) params.set('destination', destInput.value.trim());
-      if (tokenInput.value.trim()) params.set('token', tokenInput.value.trim());
+      if (tokenInput.value.trim()) {
+        params.set('originToken', tokenInput.value.trim());
+        params.set('destinationToken', tokenInput.value.trim());
+      }
 
       const finalUrl = `${base}/embed?${params.toString()}`;
       iframe.src = finalUrl;
@@ -221,19 +195,16 @@
 
     document.getElementById('reloadBtn').addEventListener('click', updateWidgetUrl);
 
-    // Quick preset for your Roton deployment once hosted
     document.getElementById('rotonPresetBtn').addEventListener('click', () => {
-      baseUrlInput.value = 'https://vercel.app';
       originInput.value = 'binancesmartchain';
       destInput.value = 'roton';
       tokenInput.value = 'USDT';
       updateWidgetUrl();
     });
 
-    // Listen to transfer & lifecycle events emitted by the Hyperlane /embed route
     window.addEventListener('message', (event) => {
       if (!event.data || event.data.type !== 'hyperlane-warp-widget') return;
-      logMessage(`Event "${event.data.event}": ${JSON.stringify(event.data.data || {})}`);
+      logMessage(`Event: ${JSON.stringify(event.data.event || {})}`);
     });
   </script>
 
