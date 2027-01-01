@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Roton Chain — Hyperlane Bridge Widget</title>
+  <title>Bridge to Roton Chain — Hyperlane Widget</title>
   <style>
     :root {
       --bg: #0b0e14;
@@ -55,7 +55,7 @@
     .field { margin-bottom: 14px; }
     label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
 
-    input {
+    input, select {
       width: 100%;
       padding: 10px 12px;
       border-radius: 8px;
@@ -65,11 +65,17 @@
       font-size: 0.9rem;
     }
 
-    .btn-row { display: flex; gap: 10px; margin-top: 16px; }
+    input[readonly] {
+      background: #161d2b;
+      color: #c084fc;
+      font-weight: 600;
+      cursor: not-allowed;
+    }
 
     button {
-      flex: 1;
-      padding: 10px 14px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 11px 14px;
       border: none;
       border-radius: 8px;
       background: var(--accent);
@@ -80,8 +86,6 @@
     }
 
     button:hover { background: var(--accent-hover); }
-    button.secondary { background: #1e2638; border: 1px solid var(--border); }
-    button.secondary:hover { background: #28324a; }
 
     .widget-frame-wrap {
       width: 100%;
@@ -121,54 +125,55 @@
 
   <div class="container">
     <div class="panel">
-      <h1>Roton Chain Bridge Embed Tester</h1>
+      <h1>Bridge to Roton Chain</h1>
       <p class="sub">
-        Test the Hyperlane Warp UI <code>/embed</code> widget below using Hyperlane's hosted template, then replace the URL with your own Vercel deployment once your Roton Warp Routes are configured.
+        Deposit your existing tokens into Hyperlane collateral to receive synthetic tokens directly on <strong>Roton Chain (196647)</strong>.
       </p>
 
       <div class="field">
-        <label for="baseUrl">Deployed Warp UI Base URL</label>
-        <input id="baseUrl" type="text" value="https://hyperlane-warp-template.vercel.app" />
+        <label for="baseUrl">Self-Hosted Roton Warp UI URL</label>
+        <input id="baseUrl" type="text" value="https://vercel.app" />
       </div>
 
       <div class="field">
-        <label for="originChain">Default Origin Chain (e.g. ethereum, binancesmartchain, sepolia)</label>
-        <input id="originChain" type="text" value="ethereum" />
+        <label for="originChain">From Origin Chain</label>
+        <select id="originChain">
+          <option value="bsc" selected>BNB Smart Chain (bsc)</option>
+          <option value="ethereum">Ethereum (ethereum)</option>
+          <option value="polygon">Polygon (polygon)</option>
+        </select>
       </div>
 
       <div class="field">
-        <label for="destChain">Default Destination Chain (e.g. arbitrum, roton)</label>
-        <input id="destChain" type="text" value="arbitrum" />
+        <label for="destChain">To Destination Receiver Chain (Locked)</label>
+        <input id="destChain" type="text" value="roton" readonly />
       </div>
 
       <div class="field">
-        <label for="tokenSymbol">Default Token Symbol (optional, e.g. USDC, USDT)</label>
-        <input id="tokenSymbol" type="text" value="USDC" />
+        <label for="tokenSymbol">Token Symbol</label>
+        <input id="tokenSymbol" type="text" value="USDT" />
       </div>
 
-      <div class="btn-row">
-        <button id="reloadBtn" type="button">Reload Widget</button>
-        <button id="rotonPresetBtn" type="button" class="secondary">Load Roton Preset</button>
-      </div>
+      <button id="reloadBtn" type="button">Load Roton Bridge Widget</button>
 
-      <div class="log-box" id="eventLog">Listening for Hyperlane widget postMessage events...</div>
+      <div class="log-box" id="eventLog">Ready. Set your deployed Roton Warp UI URL above and click Load.</div>
     </div>
 
     <div class="widget-frame-wrap">
       <iframe
         id="hyperlaneWidget"
-        src="https://vercel.app"
+        src="about:blank"
         allow="clipboard-write"
-        title="Hyperlane Bridge Widget"
+        title="Hyperlane Roton Bridge Widget"
       ></iframe>
     </div>
   </div>
 
   <script>
+    const FIXED_DESTINATION = 'roton';
     const iframe = document.getElementById('hyperlaneWidget');
     const baseUrlInput = document.getElementById('baseUrl');
     const originInput = document.getElementById('originChain');
-    const destInput = document.getElementById('destChain');
     const tokenInput = document.getElementById('tokenSymbol');
     const eventLog = document.getElementById('eventLog');
 
@@ -181,11 +186,13 @@
       const base = baseUrlInput.value.trim().replace(/\/+$/, '');
       const params = new URLSearchParams();
 
-      if (originInput.value.trim()) params.set('origin', originInput.value.trim());
-      if (destInput.value.trim()) params.set('destination', destInput.value.trim());
-      if (tokenInput.value.trim()) {
-        params.set('originToken', tokenInput.value.trim());
-        params.set('destinationToken', tokenInput.value.trim());
+      params.set('origin', originInput.value.trim());
+      params.set('destination', FIXED_DESTINATION);
+
+      const token = tokenInput.value.trim();
+      if (token) {
+        params.set('originToken', token);
+        params.set('destinationToken', token);
       }
 
       const finalUrl = `${base}/embed?${params.toString()}`;
@@ -195,17 +202,15 @@
 
     document.getElementById('reloadBtn').addEventListener('click', updateWidgetUrl);
 
-    document.getElementById('rotonPresetBtn').addEventListener('click', () => {
-      originInput.value = 'binancesmartchain';
-      destInput.value = 'roton';
-      tokenInput.value = 'USDT';
-      updateWidgetUrl();
-    });
-
     window.addEventListener('message', (event) => {
       if (!event.data || event.data.type !== 'hyperlane-warp-widget') return;
-      logMessage(`Event: ${JSON.stringify(event.data.event || {})}`);
+      logMessage(`Event: ${JSON.stringify(event.data)}`);
     });
+
+    // Auto-load on startup if URL is already configured
+    if (!baseUrlInput.value.includes('YOUR-ROTON-WARP-UI')) {
+      updateWidgetUrl();
+    }
   </script>
 
 </body>
