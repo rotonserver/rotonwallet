@@ -87,12 +87,13 @@
   import { EthersAdapter } from 'https://esm.sh/@reown/appkit-adapter-ethers';
   import { defineChain, mainnet, bsc, polygon } from 'https://esm.sh/@reown/appkit/networks';
 
-  // =========================================================================
-  // 1. HYPERLANE WARP ROUTERS, CORE CONTRACTS & NETWORK CONFIG
-  // =========================================================================
   const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000';
   const REOWN_PROJECT_ID = 'db6af3372f722385b2e4c5df24341c63';
   const ROTON_DOMAIN_ID = 196647;
+
+  // Optional: plug in a token-indexer endpoint returning [{ symbol, address, decimals, balanceRaw }]
+  // Reown AppKit itself does not return a wallet's full ERC-20 token list.
+  const TOKEN_INDEXER_URL = '';
 
   const ROTON_CORE = {
     mailbox: '0xC3A6E45c2B829A1B5D865fBB872C7FE5D74c44c6',
@@ -108,7 +109,7 @@
 
   const ROTON_CHAIN_CONFIG = {
     chainId: 196647,
-    chainIdHex: '0x' + (196647).toString(16), // 0x30027
+    chainIdHex: '0x' + (196647).toString(16),
     name: 'roton',
     rpc: 'https://roton.store/rpc',
     explorer: 'https://explorer.roton.store',
@@ -121,16 +122,10 @@
     chainNamespace: 'eip155',
     name: ROTON_CHAIN_CONFIG.name,
     nativeCurrency: ROTON_CHAIN_CONFIG.nativeCurrency,
-    rpcUrls: {
-      default: { http: [ROTON_CHAIN_CONFIG.rpc] }
-    },
-    blockExplorers: {
-      default: { name: 'roton Explorer', url: ROTON_CHAIN_CONFIG.explorer }
-    }
+    rpcUrls: { default: { http: [ROTON_CHAIN_CONFIG.rpc] } },
+    blockExplorers: { default: { name: 'roton Explorer', url: ROTON_CHAIN_CONFIG.explorer } }
   });
 
-  // In Hyperlane Warp Routes, each chain's deployed Warp token contract
-  // (EvmHypCollateral / EvmHypSynthetic) IS the bridge router for transferRemote.
   const CHAINS = {
     56: {
       name: 'BNB Smart Chain',
@@ -148,7 +143,7 @@
       }
     },
     137: {
-      name: 'Polygon (Not Deployed)',
+      name: 'Polygon',
       chainIdHex: '0x89',
       rpc: 'https://polygon-rpc.com',
       explorer: 'https://polygonscan.com',
@@ -163,7 +158,7 @@
       }
     },
     1: {
-      name: 'Ethereum (Not Deployed)',
+      name: 'Ethereum',
       chainIdHex: '0x1',
       rpc: 'https://eth.llamarpc.com',
       explorer: 'https://etherscan.io',
@@ -178,7 +173,7 @@
       }
     },
     4663: {
-      name: 'Robinhood Chain (Not Deployed)',
+      name: 'Robinhood Chain',
       chainIdHex: '0x1237',
       rpc: 'https://robinhood.com',
       explorer: 'https://robinhood.com',
@@ -217,9 +212,6 @@
     }
   };
 
-  // =========================================================================
-  // 2. MINIMAL ABIs
-  // =========================================================================
   const ERC20_ABI = [
     'function balanceOf(address owner) view returns (uint256)',
     'function allowance(address owner, address spender) view returns (uint256)',
@@ -231,20 +223,9 @@
     'function transferRemote(uint32 _destination, bytes32 _recipient, uint256 _amountOrId) payable returns (bytes32 messageId)'
   ];
 
-  // =========================================================================
-  // 3. REOWN APPKIT INITIALIZATION
-  // =========================================================================
-  const appKitNetworks = [
-    bsc,
-    polygon,
-    mainnet,
-    CHAINS[4663].appKitNetwork,
-    rotonNetwork
-  ];
-
   const modal = createAppKit({
     adapters: [new EthersAdapter()],
-    networks: appKitNetworks,
+    networks: [bsc, polygon, mainnet, CHAINS[4663].appKitNetwork, rotonNetwork],
     defaultNetwork: bsc,
     projectId: REOWN_PROJECT_ID,
     metadata: {
@@ -253,21 +234,16 @@
       url: window.location.origin,
       icons: []
     },
-    features: {
-      analytics: false
-    }
+    features: { analytics: false }
   });
 
   window.appKitModal = modal;
   window.rotonCore = ROTON_CORE;
 
-  // =========================================================================
-  // 4. UI & BRIDGE LOGIC
-  // =========================================================================
   let walletProvider = null;
   let signer = null;
   let userAddress = null;
-  let currentBalance = 0n;
+  let availableTokens = []; // [{ key, symbol, decimals, tokenAddress, routerAddress, balance }]
   let hasAutoAddedRoton = false;
 
   const chainSelect = document.getElementById('chainSelect');
@@ -289,8 +265,11 @@
     chainSelect.appendChild(opt);
   });
 
-  function isRouteConfigured(chainId, symbol) {
-    const token = CHAINS[chainId]?.tokens?.[symbol];
+  function getSelectedToken() {
+    return availableTokens[Number(tokenSelect.value)] || null;
+  }
+
+  function isRouteConfigured(token) {
     return Boolean(token && ethers.isAddress(token.routerAddress) && token.routerAddress !== ZERO_ADDRESS);
   }
 
@@ -300,16 +279,20 @@
       bridgeBtn.textContent = 'Connect Wallet to Bridge';
       return;
     }
-    const chainId = Number(chainSelect.value);
-    const symbol = tokenSelect.value;
-    if (!isRouteConfigured(chainId, symbol)) {
+    const token = getSelectedToken();
+    if (!token) {
       bridgeBtn.disabled = true;
-      bridgeBtn.textContent = 'Route Not Deployed for This Chain';
-      statusEl.textContent = `No Hyperlane Warp router configured for ${symbol} on ${CHAINS[chainId].name}.`;
+      bridgeBtn.textContent = 'No Token Selected';
+      return;
+    }
+    if (!isRouteConfigured(token)) {
+      bridgeBtn.disabled = true;
+      bridgeBtn.textContent = `No Warp Router for ${token.symbol}`;
+      statusEl.textContent = `${token.symbol} has no Hyperlane Warp router enrolled on ${CHAINS[chainSelect.value].name} yet.`;
       return;
     }
     bridgeBtn.disabled = false;
-    bridgeBtn.textContent = 'Bridge to roton';
+    bridgeBtn.textContent = `Bridge ${token.symbol} to roton`;
   }
 
   function getEip1193Provider() {
@@ -374,33 +357,81 @@
     signer = await walletProvider.getSigner();
   }
 
-  function populateTokens() {
-    const chain = CHAINS[chainSelect.value];
+  async function fetchWalletTokensFromIndexer(address, chainId) {
+    if (!TOKEN_INDEXER_URL) return [];
+    const url = `${TOKEN_INDEXER_URL}?address=${encodeURIComponent(address)}&chainId=${encodeURIComponent(chainId)}`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function populateTokens() {
+    const chainId = Number(chainSelect.value);
+    const chain = CHAINS[chainId];
+    const entries = [];
+
+    // Seed configured Warp routes first
+    for (const [symbol, cfg] of Object.entries(chain.tokens)) {
+      entries.push({
+        key: symbol,
+        symbol,
+        decimals: cfg.decimals,
+        tokenAddress: cfg.tokenAddress,
+        routerAddress: cfg.routerAddress,
+        balance: null
+      });
+    }
+
+    // Merge any tokens returned by your indexer for the connected wallet
+    if (userAddress) {
+      const indexed = await fetchWalletTokensFromIndexer(userAddress, chainId).catch(() => []);
+      for (const item of indexed) {
+        if (!item?.address || !ethers.isAddress(item.address)) continue;
+        const lower = item.address.toLowerCase();
+        const existing = entries.find((e) => e.tokenAddress?.toLowerCase() === lower);
+        if (existing) {
+          if (item.balanceRaw !== undefined) existing.balance = BigInt(item.balanceRaw);
+        } else {
+          entries.push({
+            key: item.symbol || lower.slice(0, 6),
+            symbol: item.symbol || 'TOKEN',
+            decimals: Number(item.decimals ?? 18),
+            tokenAddress: item.address,
+            routerAddress: ZERO_ADDRESS,
+            balance: item.balanceRaw !== undefined ? BigInt(item.balanceRaw) : null
+          });
+        }
+      }
+    }
+
+    availableTokens = entries;
     tokenSelect.innerHTML = '';
-    Object.keys(chain.tokens).forEach((symbol) => {
+    availableTokens.forEach((tok, idx) => {
       const opt = document.createElement('option');
-      opt.value = symbol;
-      opt.textContent = symbol;
+      opt.value = String(idx);
+      opt.textContent = tok.symbol;
       tokenSelect.appendChild(opt);
     });
+
     syncBridgeButtonState();
-    if (userAddress) refreshBalance();
+    if (userAddress) await refreshBalance();
   }
 
   async function refreshBalance() {
     if (!userAddress) return;
+    const token = getSelectedToken();
+    if (!token || !token.tokenAddress || token.tokenAddress === ZERO_ADDRESS) {
+      balanceText.textContent = 'Balance: --';
+      return;
+    }
     try {
       const chain = CHAINS[chainSelect.value];
-      const token = chain.tokens[tokenSelect.value];
-      if (!token || token.tokenAddress === ZERO_ADDRESS) {
-        balanceText.textContent = 'Balance: --';
-        return;
-      }
       const rpcProvider = new ethers.JsonRpcProvider(chain.rpc);
       const erc20 = new ethers.Contract(token.tokenAddress, ERC20_ABI, rpcProvider);
-      currentBalance = await erc20.balanceOf(userAddress);
-      const formatted = Number(ethers.formatUnits(currentBalance, token.decimals)).toFixed(4);
-      balanceText.textContent = `Balance: ${formatted} ${tokenSelect.value}`;
+      token.balance = await erc20.balanceOf(userAddress);
+      const formatted = Number(ethers.formatUnits(token.balance, token.decimals)).toFixed(4);
+      balanceText.textContent = `Balance: ${formatted} ${token.symbol}`;
     } catch (_) {
       balanceText.textContent = 'Balance: 0.00';
     }
@@ -415,7 +446,6 @@
 
     const customRecipient = recipientInput.value.trim();
     const targetRecipient = customRecipient || userAddress;
-
     if (!ethers.isAddress(targetRecipient)) {
       statusEl.textContent = 'Invalid recipient address. Enter a valid 0x EVM address.';
       return;
@@ -423,10 +453,10 @@
 
     const chainId = Number(chainSelect.value);
     const chain = CHAINS[chainId];
-    const token = chain.tokens[tokenSelect.value];
+    const token = getSelectedToken();
 
-    if (!isRouteConfigured(chainId, tokenSelect.value)) {
-      statusEl.textContent = `No Hyperlane router deployed for ${tokenSelect.value} on ${chain.name}.`;
+    if (!isRouteConfigured(token)) {
+      statusEl.textContent = `No Hyperlane Warp router deployed for ${token?.symbol || 'token'} on ${chain.name}.`;
       return;
     }
 
@@ -442,7 +472,7 @@
       statusEl.textContent = 'Checking token allowance...';
       const allowance = await erc20.allowance(userAddress, token.routerAddress);
       if (allowance < parsedAmount) {
-        statusEl.textContent = `Approving ${tokenSelect.value} in wallet...`;
+        statusEl.textContent = `Approving ${token.symbol} in wallet...`;
         const approveTx = await erc20.approve(token.routerAddress, parsedAmount);
         await approveTx.wait();
       }
@@ -489,13 +519,12 @@
         hasAutoAddedRoton = true;
         await addRotonNetwork({ silentIfRejected: true });
       }
-      await refreshBalance();
+      await populateTokens();
     } else {
       userAddress = null;
       window.userAddress = null;
       walletProvider = null;
       signer = null;
-      currentBalance = 0n;
       hasAutoAddedRoton = false;
       connectBtn.textContent = 'Connect Wallet';
       connectBtn.classList.remove('connected');
@@ -512,12 +541,15 @@
   });
   addRotonBtn.addEventListener('click', () => addRotonNetwork({ silentIfRejected: false }));
   chainSelect.addEventListener('change', populateTokens);
-  tokenSelect.addEventListener('change', refreshBalance);
+  tokenSelect.addEventListener('change', () => {
+    syncBridgeButtonState();
+    refreshBalance();
+  });
   bridgeBtn.addEventListener('click', executeBridge);
   document.getElementById('maxBtn').addEventListener('click', () => {
-    const token = CHAINS[chainSelect.value].tokens[tokenSelect.value];
-    if (!token) return;
-    amountInput.value = ethers.formatUnits(currentBalance, token.decimals);
+    const token = getSelectedToken();
+    if (!token || token.balance == null) return;
+    amountInput.value = ethers.formatUnits(token.balance, token.decimals);
   });
 
   populateTokens();
