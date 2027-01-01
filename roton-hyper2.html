@@ -270,8 +270,8 @@
 
     const ROTON_DOMAIN = 196647;
     const ROTON_CHAIN_HEX = '0x30027';
-    const ROTON_RPC = 'https://roton.store';
-    const ROTON_EXPLORER = 'https://roton.store';
+    const ROTON_RPC = 'https://rpc.roton.store';
+    const ROTON_EXPLORER = 'https://explorer.roton.store';
     const ROTON_FACTORY_ADDR = '0x718832B571f40448A8CB543e63042660055Dfc56';
     const DETERMINISTIC_VAULT_ADDR = '0x18991345Cd503aB6fc8fF29911F7e5b83e203d5c';
     const CREATE2_DEPLOYER = '0x4e59b44847b379578588920cA78FbF26c0B4956C';
@@ -482,6 +482,10 @@
       if (typeof val !== 'string') return NaN;
       const clean = val.includes(':') ? val.split(':').pop() : val;
       return clean.startsWith('0x') || clean.startsWith('0X') ? parseInt(clean, 16) : Number(clean);
+    }
+
+    function isValidHex(hex) {
+      return typeof hex === 'string' && /^0x[0-9a-fA-F]+$/.test(hex) && hex.length % 2 === 0;
     }
 
     async function getWorkingProvider(cfg, walletProvider) {
@@ -739,7 +743,7 @@
             chainName: 'Roton',
             nativeCurrency: { name: 'Roton', symbol: 'RTN', decimals: 18 },
             rpcUrls: [ROTON_RPC],
-            blockExplorers: [ROTON_EXPLORER]
+            blockExplorerUrls: [ROTON_EXPLORER]
           }]
         });
         log('Added/switched to Roton Chain (196647).');
@@ -759,6 +763,10 @@
       }
 
       const amountWei = parseUnits(val, activeTokenMeta.decimals);
+      if (amountWei > activeTokenMeta.rawBal) {
+        return log(`Insufficient ${activeTokenMeta.symbol} balance for ${val}.`);
+      }
+
       el('bridgeBtn').disabled = true;
 
       try {
@@ -769,6 +777,9 @@
         const signer = await provider.getSigner();
 
         if (!vaultDeployedOnChain) {
+          if (!isValidHex(CREATE2_SALT) || !isValidHex(VAULT_INIT_CODE)) {
+            throw new Error('Invalid CREATE2_SALT or VAULT_INIT_CODE hex string');
+          }
           el('bridgeBtn').textContent = 'Deploying CREATE2 Vault (1-Time)...';
           log(`Deploying RotonOriginVault to ${DETERMINISTIC_VAULT_ADDR} on ${cfg.name}...`);
           const deployTx = await signer.sendTransaction({
