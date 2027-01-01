@@ -182,7 +182,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.74rem;
       color: #a5b4fc;
-      max-height: 140px;
+      max-height: 160px;
       overflow-y: auto;
       white-space: pre-wrap;
       line-height: 1.4;
@@ -308,7 +308,7 @@
         chainHex: '0x38',
         nativeName: 'BNB',
         nativeSymbol: 'BNB',
-        rpc: 'https://bsc-dataseed.binance.org',
+        rpcs: ['https://bsc-dataseed.binance.org', 'https://bsc-rpc.publicnode.com'],
         mailbox: '0x2971b9Aec44bE4eb673DF1B88cDB57b96eefe8a4',
         presets: [
           { symbol: 'USDT', address: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
@@ -321,7 +321,7 @@
         chainHex: '0x1',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://eth.llamarpc.com',
+        rpcs: ['https://cloudflare-eth.com', 'https://ethereum-rpc.publicnode.com'],
         mailbox: '0xc005dc82818d67AF737725bD4bf75435d065D239',
         presets: [
           { symbol: 'USDT', address: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
@@ -334,7 +334,7 @@
         chainHex: '0x89',
         nativeName: 'Polygon',
         nativeSymbol: 'POL',
-        rpc: 'https://polygon-rpc.com',
+        rpcs: ['https://polygon-bor-rpc.publicnode.com', 'https://polygon-rpc.com'],
         mailbox: '0x5d934f4e2f797775e53561bB72aca21ba36B96BB',
         presets: [
           { symbol: 'USDT', address: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', decimals: 6 },
@@ -346,7 +346,7 @@
         chainHex: '0xa4b1',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://arb1.arbitrum.io/rpc',
+        rpcs: ['https://arb1.arbitrum.io/rpc', 'https://arbitrum-one-rpc.publicnode.com'],
         mailbox: '0x979Ca5202784112f4738403dBec5D0F3B9daabB9',
         presets: [
           { symbol: 'USDT', address: '0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9', decimals: 6 },
@@ -358,7 +358,7 @@
         chainHex: '0x2105',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://mainnet.base.org',
+        rpcs: ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'],
         mailbox: '0xeA87ae93Fa0019a82A727bfd3eBd1cFCa8f64f1D',
         presets: [
           { symbol: 'USDC', address: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913', decimals: 6 }
@@ -369,7 +369,7 @@
         chainHex: '0xa',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://mainnet.optimism.io',
+        rpcs: ['https://mainnet.optimism.io', 'https://optimism-rpc.publicnode.com'],
         mailbox: '0xd4C1905BB1D26BC93DAC913e13CaCC278CdCC80D',
         presets: [
           { symbol: 'USDT', address: '0x94b008aA00579c1307B0EF2c499aD98a8ce58e58', decimals: 6 },
@@ -381,7 +381,7 @@
         chainHex: '0xa86a',
         nativeName: 'Avalanche',
         nativeSymbol: 'AVAX',
-        rpc: 'https://api.avax.network/ext/bc/C/rpc',
+        rpcs: ['https://api.avax.network/ext/bc/C/rpc', 'https://avalanche-c-chain-rpc.publicnode.com'],
         mailbox: '0xFf06aFcaABaDDd1fb08371f9ccA15D73D51FeBD6',
         presets: [
           { symbol: 'USDT', address: '0x9702230A8Ea53601f5cD2dc00fDBc13d4dF4A8c7', decimals: 6 },
@@ -393,7 +393,7 @@
         chainHex: '0x64',
         nativeName: 'xDAI',
         nativeSymbol: 'XDAI',
-        rpc: 'https://rpc.gnosischain.com',
+        rpcs: ['https://rpc.gnosischain.com', 'https://gnosis-rpc.publicnode.com'],
         mailbox: '0x2f2aFaE1139Ce54feFC03593FeE8AB2aDF4a85A7',
         presets: [
           { symbol: 'USDC', address: '0xDDAfbb505ad214D7b80b1f830fcCc89B60fb7A83', decimals: 6 }
@@ -404,7 +404,7 @@
         chainHex: '0xe708',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://rpc.linea.build',
+        rpcs: ['https://rpc.linea.build'],
         mailbox: '0x2f2aFaE1139Ce54feFC03593FeE8AB2aDF4a85A7',
         presets: [
           { symbol: 'USDC', address: '0x176211869cA2b568f2A7D4EE941E073a821EE1ff', decimals: 6 }
@@ -415,7 +415,7 @@
         chainHex: '0x82750',
         nativeName: 'Ether',
         nativeSymbol: 'ETH',
-        rpc: 'https://rpc.scroll.io',
+        rpcs: ['https://rpc.scroll.io'],
         mailbox: '0x2f2aFaE1139Ce54feFC03593FeE8AB2aDF4a85A7',
         presets: [
           { symbol: 'USDC', address: '0x06eFdBFf2a14a7c8E15944D1F4A48F9F95F663A4', decimals: 6 }
@@ -461,6 +461,7 @@
 
     const el = (id) => document.getElementById(id);
     let currentAddress = null;
+    let lastLoggedAddress = null;
     let vaultDeployedOnChain = false;
     let activeTokenMeta = null;
 
@@ -474,6 +475,31 @@
         promise,
         new Promise((_, reject) => setTimeout(() => reject(new Error('RPC timeout')), ms))
       ]);
+    }
+
+    function toChainIdNumber(val) {
+      if (typeof val === 'number') return val;
+      if (typeof val !== 'string') return NaN;
+      const clean = val.includes(':') ? val.split(':').pop() : val;
+      return clean.startsWith('0x') || clean.startsWith('0X') ? parseInt(clean, 16) : Number(clean);
+    }
+
+    async function getWorkingProvider(cfg, walletProvider) {
+      const targetId = Number(el('chainSelect').value);
+      if (walletProvider) {
+        const raw = await walletProvider.request({ method: 'eth_chainId' }).catch(() => null);
+        if (toChainIdNumber(raw) === targetId) {
+          return new BrowserProvider(walletProvider);
+        }
+      }
+      for (const url of cfg.rpcs) {
+        try {
+          const p = new JsonRpcProvider(url);
+          await withTimeout(p.getBlockNumber(), 4000);
+          return p;
+        } catch {}
+      }
+      return new JsonRpcProvider(cfg.rpcs[0]);
     }
 
     Object.entries(HYPERLANE_CHAINS).forEach(([id, cfg]) => {
@@ -501,7 +527,8 @@
 
     async function refreshState() {
       const cfg = HYPERLANE_CHAINS[el('chainSelect').value];
-      const provider = new JsonRpcProvider(cfg.rpc);
+      const wp = modal.getWalletProvider();
+      const provider = await getWorkingProvider(cfg, wp);
 
       try {
         const code = await withTimeout(provider.getCode(DETERMINISTIC_VAULT_ADDR));
@@ -580,7 +607,12 @@
 
     async function loadRotonSyntheticTokens() {
       try {
-        const rotonProvider = new JsonRpcProvider(ROTON_RPC);
+        const wp = modal.getWalletProvider();
+        const rawChain = wp ? await wp.request({ method: 'eth_chainId' }).catch(() => null) : null;
+        const rotonProvider = toChainIdNumber(rawChain) === ROTON_DOMAIN
+          ? new BrowserProvider(wp)
+          : new JsonRpcProvider(ROTON_RPC);
+
         const factory = new Contract(ROTON_FACTORY_ADDR, FACTORY_ABI, rotonProvider);
         const count = Number(await withTimeout(factory.allSyntheticTokensLength()));
 
@@ -610,11 +642,7 @@
     async function ensureOriginChain(walletProvider, cfg) {
       const targetId = Number(el('chainSelect').value);
       if (APP_KIT_NETWORKS[targetId]) {
-        try {
-          await modal.switchNetwork(APP_KIT_NETWORKS[targetId]);
-        } catch {
-          // Fallback to EIP-1193 switch for wallets that reject AppKit network objects
-        }
+        try { await modal.switchNetwork(APP_KIT_NETWORKS[targetId]); } catch {}
       }
 
       try {
@@ -630,7 +658,7 @@
               chainId: cfg.chainHex,
               chainName: cfg.name,
               nativeCurrency: { name: cfg.nativeName, symbol: cfg.nativeSymbol, decimals: 18 },
-              rpcUrls: [cfg.rpc]
+              rpcUrls: cfg.rpcs
             }]
           });
         } else {
@@ -638,29 +666,38 @@
         }
       }
 
-      const activeHex = await walletProvider.request({ method: 'eth_chainId' });
-      if (activeHex?.toLowerCase() !== cfg.chainHex.toLowerCase()) {
-        throw new Error(`Wallet is on ${activeHex}, expected ${cfg.chainHex}`);
+      const rawChain = await walletProvider.request({ method: 'eth_chainId' });
+      const activeId = toChainIdNumber(rawChain);
+      if (activeId !== targetId) {
+        throw new Error(`Wallet is on chain ${activeId} (${String(rawChain)}), expected ${targetId}`);
       }
     }
 
     modal.subscribeAccount((account) => {
-      if (account?.isConnected && account?.address) {
-        currentAddress = account.address;
-        window.userAddress = currentAddress;
+      const nextAddr = account?.isConnected && account?.address ? account.address : null;
+      const addressChanged = (nextAddr || '').toLowerCase() !== (currentAddress || '').toLowerCase();
+      currentAddress = nextAddr;
+      window.userAddress = currentAddress;
+
+      if (currentAddress) {
         el('connectWalletBtn').textContent = `${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`;
         el('disconnectWalletBtn').hidden = false;
-        log(`Connected: ${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`);
+        if (lastLoggedAddress !== currentAddress.toLowerCase()) {
+          lastLoggedAddress = currentAddress.toLowerCase();
+          log(`Connected: ${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`);
+        }
       } else {
-        currentAddress = null;
-        window.userAddress = null;
+        lastLoggedAddress = null;
         el('connectWalletBtn').textContent = 'Connect Wallet';
         el('disconnectWalletBtn').hidden = true;
         el('bridgeBtn').disabled = true;
         el('bridgeBtn').textContent = 'Connect Wallet to Bridge';
       }
-      refreshState();
-      loadRotonSyntheticTokens();
+
+      if (addressChanged) {
+        refreshState();
+        loadRotonSyntheticTokens();
+      }
     });
 
     el('connectWalletBtn').addEventListener('click', () => modal.open());
@@ -706,6 +743,7 @@
           }]
         });
         log('Added/switched to Roton Chain (196647).');
+        loadRotonSyntheticTokens();
       } catch (err) {
         log(`Add Roton failed: ${err.shortMessage || err.message}`);
       }
