@@ -397,6 +397,32 @@ const VAULT_INIT_CODE = '0x608060405234801561001057600080fd5b5061141a80610020600
       'function allSyntheticTokens(uint256) view returns (address)'
     ];
 
+        const ROTON_MAILBOX_ADDR = '0x7f1Aa65d88b3D62Ed5d782F7217c6FD6B036e781';
+
+    const FACTORY_ABI = [
+      'function allSyntheticTokensLength() view returns (uint256)',
+      'function allSyntheticTokens(uint256) view returns (address)',
+      'function syntheticTokens(uint32 originDomain, address originToken) view returns (address)'
+    ];
+
+    const MAILBOX_ABI = [
+      'function deliverMessage(bytes32 messageId, uint32 originDomain, bytes32 sender, address recipient, bytes messageBody) external',
+      'function delivered(bytes32) view returns (bool)',
+      'event Dispatch(address indexed sender, uint32 indexed destination, bytes32 indexed recipient, bytes message)'
+    ];
+
+    function decodeHyperlaneMessageHex(rawHex) {
+      const clean = rawHex.startsWith('0x') ? rawHex.slice(2) : rawHex;
+      const origin = parseInt(clean.slice(10, 18), 16);
+      const sender = '0x' + clean.slice(18, 82);
+      const destination = parseInt(clean.slice(82, 90), 16);
+      const recipient = getAddress('0x' + clean.slice(114, 154));
+      const body = '0x' + clean.slice(154);
+      const messageId = keccak256('0x' + clean);
+      return { messageId, origin, sender, destination, recipient, body };
+    }
+
+
     const modal = createAppKit({
       adapters: [new EthersAdapter()],
       networks: [bsc, mainnet, polygon, arbitrum, base, optimism, avalanche, gnosis, linea, scroll, rotonNetwork],
