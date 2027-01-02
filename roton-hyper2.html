@@ -691,7 +691,8 @@
         amountInput.value = '';
         setTimeout(() => { refreshState(); loadRotonSyntheticTokens(); }, 10000);
       } catch (err) {
-        log(`Bridge error: ${err.shortMessage || err.message}`);
+   log(`Bridge error: ${err.shortMessage || err.message}\n${err.stack || ''}`);
+
       } finally {
         bridgeBtn.disabled = false;
         bridgeBtn.textContent = activeTokenMeta
