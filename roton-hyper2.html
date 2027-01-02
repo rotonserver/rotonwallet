@@ -51,6 +51,12 @@
     h1 { font-size: 1.18rem; margin: 0; }
     .sub { color: var(--muted); font-size: 0.84rem; margin: 0 0 16px; line-height: 1.45; }
 
+    .wallet-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
     .box {
       background: var(--input-bg);
       border: 1px solid var(--border);
@@ -132,6 +138,29 @@
       cursor: pointer;
     }
 
+    button.wallet-btn {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #1d2538;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    button.disconnect-btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #7f1d1d;
+      background: #450a0a;
+      color: #fecaca;
+      font-weight: 600;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
     .syn-list {
       margin-top: 12px;
       padding: 10px 12px;
@@ -153,7 +182,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 0.74rem;
       color: #a5b4fc;
-      max-height: 140px;
+      max-height: 160px;
       overflow-y: auto;
       white-space: pre-wrap;
       line-height: 1.4;
@@ -167,13 +196,18 @@
       <appkit-button balance="hide"></appkit-button>
     </div>
 
+    <div class="wallet-bar">
+      <button id="connectWalletBtn" class="wallet-btn" type="button">Connect Wallet</button>
+      <button id="disconnectWalletBtn" class="disconnect-btn" type="button" hidden>Disconnect</button>
+    </div>
+
     <p class="sub">
-      Bridge <strong>any ERC-20 token or native coin</strong> from 10 Hyperlane chains. Synthetic tokens deploy automatically on <strong>Roton Chain (196647)</strong>.
+      Bridge <strong>any ERC-20 token or native coin</strong> from 10 Hyperlane chains. New synthetic tokens deploy automatically on <strong>Roton Chain (196647)</strong>.
     </p>
 
     <div class="box">
       <div class="box-top">
-        <span>1. Origin Chain &amp; Token</span>
+        <span>1. Origin Chain & Token</span>
         <span>Balance: <strong id="originBalance">--</strong> <span class="bal-link" id="maxBtn">MAX</span></span>
       </div>
 
@@ -204,7 +238,7 @@
 
     <div class="syn-list">
       <h3>Auto-Created Synthetic Tokens on Roton</h3>
-      <div id="rotonTokensList" style="color: var(--muted);">Loading tokens...</div>
+      <div id="rotonTokensList" style="color: var(--muted);">Connect wallet or wait for Roton RPC...</div>
     </div>
 
     <div class="log-box" id="statusLog">Ready. Select any Hyperlane chain and token above.</div>
@@ -423,8 +457,11 @@
       features: { analytics: false }
     });
 
+    window.appKitModal = modal;
+
     const el = (id) => document.getElementById(id);
     let currentAddress = null;
+    let lastLoggedAddress = null;
     let vaultDeployedOnChain = false;
     let activeTokenMeta = null;
 
@@ -436,7 +473,7 @@
     function withTimeout(promise, ms = 8000) {
       return Promise.race([
         promise,
-        new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), ms))
+        new Promise((_, reject) => setTimeout(() => reject(new Error('RPC timeout')), ms))
       ]);
     }
 
@@ -502,7 +539,7 @@
         vaultDeployedOnChain = Boolean(code && code !== '0x');
         el('vaultStatusText').textContent = vaultDeployedOnChain ? 'Active (Ready)' : 'Auto-Deploy on 1st Bridge';
       } catch {
-        el('vaultStatusText').textContent = 'Checking...';
+        el('vaultStatusText').textContent = 'RPC Check Pending';
       }
 
       let tokenAddr = el('tokenPresetSelect').value;
@@ -545,7 +582,7 @@
         el('originBalance').textContent = currentAddress
           ? `${Number(formatUnits(activeTokenMeta.rawBal, activeTokenMeta.decimals)).toFixed(4)} ${activeTokenMeta.symbol}`
           : '--';
-        el('destTokenLabel').textContent = `${activeTokenMeta.symbol} (Auto-Created)`;
+        el('destTokenLabel').textContent = `r${activeTokenMeta.symbol} (Auto-Created)`;
 
         if (vaultDeployedOnChain && currentAddress) {
           try {
@@ -601,8 +638,8 @@
         }));
 
         el('rotonTokensList').innerHTML = rows.join('');
-      } catch {
-        el('rotonTokensList').innerHTML = `<div style="color:var(--muted);">Factory ready (${ROTON_FACTORY_ADDR.slice(0, 8)}...)</div>`;
+      } catch (err) {
+        el('rotonTokensList').innerHTML = `<div style="color:var(--muted);">Roton RPC check failed (${err.shortMessage || err.message})</div>`;
       }
     }
 
@@ -636,7 +673,7 @@
       const rawChain = await walletProvider.request({ method: 'eth_chainId' });
       const activeId = toChainIdNumber(rawChain);
       if (activeId !== targetId) {
-        throw new Error(`Wallet is on chain ${activeId}, expected ${targetId}`);
+        throw new Error(`Wallet is on chain ${activeId} (${String(rawChain)}), expected ${targetId}`);
       }
     }
 
@@ -644,10 +681,19 @@
       const nextAddr = account?.isConnected && account?.address ? account.address : null;
       const addressChanged = (nextAddr || '').toLowerCase() !== (currentAddress || '').toLowerCase();
       currentAddress = nextAddr;
+      window.userAddress = currentAddress;
 
       if (currentAddress) {
-        log(`Connected: ${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`);
+        el('connectWalletBtn').textContent = `${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`;
+        el('disconnectWalletBtn').hidden = false;
+        if (lastLoggedAddress !== currentAddress.toLowerCase()) {
+          lastLoggedAddress = currentAddress.toLowerCase();
+          log(`Connected: ${currentAddress.slice(0, 6)}...${currentAddress.slice(-4)}`);
+        }
       } else {
+        lastLoggedAddress = null;
+        el('connectWalletBtn').textContent = 'Connect Wallet';
+        el('disconnectWalletBtn').hidden = true;
         el('bridgeBtn').disabled = true;
         el('bridgeBtn').textContent = 'Connect Wallet to Bridge';
       }
@@ -655,6 +701,16 @@
       if (addressChanged) {
         refreshState();
         loadRotonSyntheticTokens();
+      }
+    });
+
+    el('connectWalletBtn').addEventListener('click', () => modal.open());
+    el('disconnectWalletBtn').addEventListener('click', async () => {
+      try {
+        await modal.disconnect();
+        log('Wallet disconnected.');
+      } catch (err) {
+        log(`Disconnect error: ${err.shortMessage || err.message}`);
       }
     });
 
@@ -693,7 +749,7 @@
         log('Added/switched to Roton Chain (196647).');
         loadRotonSyntheticTokens();
       } catch (err) {
-        log(`Add chain failed: ${err.shortMessage || err.message}`);
+        log(`Add Roton failed: ${err.shortMessage || err.message}`);
       }
     });
 
@@ -722,7 +778,7 @@
 
         if (!vaultDeployedOnChain) {
           if (!isValidHex(CREATE2_SALT) || !isValidHex(VAULT_INIT_CODE)) {
-            throw new Error('Invalid vault deployment bytecode configuration');
+            throw new Error('Invalid CREATE2_SALT or VAULT_INIT_CODE hex string');
           }
           el('bridgeBtn').textContent = 'Deploying CREATE2 Vault (1-Time)...';
           log(`Deploying RotonOriginVault to ${DETERMINISTIC_VAULT_ADDR} on ${cfg.name}...`);
@@ -774,7 +830,7 @@
 
         log(`Bridge tx sent: ${bridgeTx.hash}`);
         await bridgeTx.wait();
-        log(`Locked on ${cfg.name}! Relayer will auto-create & mint ${activeTokenMeta.symbol} on Roton.`);
+        log(`Locked on ${cfg.name}! Relayer will auto-create & mint r${activeTokenMeta.symbol} on Roton.`);
         el('amountInput').value = '';
         setTimeout(() => { refreshState(); loadRotonSyntheticTokens(); }, 10000);
       } catch (err) {
